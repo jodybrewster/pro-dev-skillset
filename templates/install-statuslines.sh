@@ -207,6 +207,9 @@ fi
 printf "%s\033[36m%s\033[0m \033[35m%s\033[0m ${ctx_color}ctx:%s (%s%%)\033[0m%s \$%s +%s/-%s" \
   "$git_status" "$model" "$effort" "$ctx_tok_fmt" "$ctx_int" "$ctx_alert" "$cost_fmt" "$added" "$removed"
 [ -n "$usage_stats" ] && printf "\n%s" "$usage_stats"
+# The test above returns 1 when there is no usage line. Claude Code drops the
+# output of a status line command that exits non-zero, so exit cleanly.
+exit 0
 STATUSLINE_SCRIPT
   chmod +x "$script_path"
 
