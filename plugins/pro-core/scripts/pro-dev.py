@@ -79,6 +79,10 @@ import subprocess
 import sys
 import tempfile
 
+# Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
+# refuses a symlink instead.
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
 # Windows searches the current directory before PATH, in two places at once: shutil.which
 # inserts os.curdir unless this variable is set, and CreateProcessW looks there when it is
 # given no application name. The cwd here is the repo, so without both halves of the fix a
@@ -294,7 +298,7 @@ def read_answers(repo: str) -> tuple[dict, bool]:
     if not os.path.lexists(path):
         return {}, False
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(path, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
         with os.fdopen(fd, "rb") as fh:
             raw = fh.read(MAX_ANSWERS_BYTES + 1)
         if len(raw) > MAX_ANSWERS_BYTES:
@@ -440,7 +444,7 @@ def read_plugin_file(root: str, path: str, required: bool = False) -> bytes | No
     if not is_inside(path, root):
         raise SurfaceError(f"{rel} resolves outside the plugin folder")
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(path, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
         with os.fdopen(fd, "rb") as fh:
             if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
                 raise SurfaceError(f"{rel} is not a regular file")
@@ -1135,7 +1139,7 @@ def apply_git_exclude(row: dict, repo: str) -> list[str]:
             needs_newline = bool(raw) and not raw.endswith(b"\n")
         fresh = [p for p in good if p not in have]
         if fresh:
-            fd = os.open(target, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o644)
+            fd = os.open(target, os.O_WRONLY | os.O_APPEND | os.O_CREAT | O_NOFOLLOW, 0o644)
             with os.fdopen(fd, "a", encoding="utf-8") as fh:
                 fh.write(("\n" if needs_newline else "") + "".join(p + "\n" for p in fresh))
     except OSError as exc:
@@ -1472,7 +1476,7 @@ def read_repo_file(repo: str, rel: str) -> tuple[bytes | None, str | None]:
         if i == len(parts) - 1 and not stat.S_ISREG(mode):
             return None, "not a regular file"
     try:
-        fd = os.open(cur, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(cur, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
         with os.fdopen(fd, "rb") as fh:
             if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
                 return None, "not a regular file"

@@ -28,6 +28,10 @@ import subprocess
 import sys
 import tempfile
 
+# Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
+# refuses a symlink instead.
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
 ANSWERS_FILE = os.path.join(".claude", "pro-dev.json")
 MAX_ANSWERS_BYTES = 64 * 1024
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -126,7 +130,7 @@ def answers_raw(repo: str, ref: str | None) -> bytes | str:
     if problem:
         return problem
     try:
-        fd = os.open(os.path.join(repo, ANSWERS_FILE), os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(os.path.join(repo, ANSWERS_FILE), os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
         with os.fdopen(fd, "rb") as fh:
             return fh.read(MAX_ANSWERS_BYTES + 1)
     except FileNotFoundError:
