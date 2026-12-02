@@ -35,6 +35,10 @@ import subprocess
 import sys
 import tempfile
 
+# Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
+# refuses a symlink instead.
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
 PLUGIN = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 STARTERS = os.path.join(PLUGIN, "goldfish")
 CAP = 64 * 1024
@@ -157,8 +161,10 @@ def check_starter(path: str, label: str) -> str:
 
 
 def read_capped(path: str, label: str) -> bytes:
+    if os.path.islink(path):
+        raise Refuse(f"{label}: {path} is a symlink")
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(path, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError as exc:
         raise Refuse(f"{label}: cannot open {path} ({exc})")
     try:
@@ -262,8 +268,10 @@ def git_dir(repo: str) -> str:
 
 def load_seen(gdir: str) -> dict:
     path = os.path.join(gdir, SEEN)
+    if os.path.islink(path):
+        return {}
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(path, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError:
         return {}
     try:
@@ -530,7 +538,7 @@ def ensure_dir(repo: str, parts: list[str]) -> str:
 def create_new(path: str, data: bytes) -> str:
     """Create `path` without overwriting. Returns created, exists or symlink."""
     try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | O_NOFOLLOW, 0o644)
     except FileExistsError:
         return "symlink" if stat.S_ISLNK(os.lstat(path).st_mode) else "exists"
     except OSError:

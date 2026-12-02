@@ -1,6 +1,6 @@
 {
   "name": "pro-starter",
-  "version": "1.14.5",
+  "version": "1.14.6",
   "description": "Deprecated: renamed to pro-dev-starter. Run /pro-core:pro-dev update to switch.",
   "author": {
     "name": "pro-dev-skillset"

@@ -129,7 +129,12 @@ def main():
     print(f"pro-core {found} at {script}", file=sys.stderr, flush=True)
     sys.stdout.flush()
     os.chdir(repo)
-    os.execv(sys.executable, [sys.executable, "-I", script, "--owner", owner, *args])
+    cmd = [sys.executable, "-I", script, "--owner", owner, *args]
+    if os.name == "nt":
+        # Windows has no exec: os.execv starts a new process and this one exits at once,
+        # so the caller sees only the trust line and never pro-core's output or exit code.
+        sys.exit(subprocess.run(cmd).returncode)
+    os.execv(sys.executable, cmd)
 
 
 if __name__ == "__main__":

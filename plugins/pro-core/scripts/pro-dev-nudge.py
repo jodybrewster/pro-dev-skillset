@@ -20,6 +20,10 @@ import os
 import stat
 import sys
 
+# Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
+# refuses a symlink instead.
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
 LINE = "pro-dev plugins changed since the last run: run /pro-core:pro-dev update"
 
 
@@ -66,7 +70,7 @@ def main() -> int:
     try:
         if not stat.S_ISREG(os.lstat(answers).st_mode):
             return 0
-        fd = os.open(answers, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(answers, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
         with os.fdopen(fd, "rb") as fh:
             raw = fh.read(64 * 1024 + 1)
         if len(raw) > 64 * 1024:

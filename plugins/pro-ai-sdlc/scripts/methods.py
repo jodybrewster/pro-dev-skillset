@@ -18,6 +18,10 @@ import stat
 import subprocess
 import sys
 
+# Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
+# refuses a symlink instead.
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
 MARKETPLACE = "pro-dev-skillset"
 TRUSTED_REPO = "jodybrewster/pro-dev-skillset"
 STAGES = ("intent", "spec", "plan", "review")
@@ -97,8 +101,10 @@ def read_method_file(install_path):
     if not isinstance(install_path, str) or not install_path:
         return None
     path = os.path.join(install_path, "sdlc-method.json")
+    if os.path.islink(path):
+        return None
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(path, os.O_RDONLY | O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError:
         return None
     try:
