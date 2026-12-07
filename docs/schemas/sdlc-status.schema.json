@@ -8,6 +8,7 @@
   "required": ["schemaVersion", "dir", "folder", "id", "level", "steps", "next", "approve", "branches", "criteriaFile", "writable", "readonlyAgents", "tracked"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "approver": { "type": ["string", "null"], "description": "The name the approval checks used: the host's --approver when it passed one, else the project's git user.name where the methodology checks roles, else null. A repo may name its roles by convention (\"the owner\") instead of by a person, so a host passes --approver with the name the repo uses for the signed-in person." },
     "dir": { "type": ["string", "null"], "description": "Repo-relative change folder. Null in describe mode." },
     "folder": { "type": ["string", "null"] },
     "id": { "type": ["string", "null"], "description": "The change id such as TST-1, null when the intent has none." },
@@ -65,6 +66,7 @@
       "description": "Present when a person can approve the current step from a button. In describe mode it names the plugin's approval and its args omit the change folder."
     },
     "branches": { "type": "array", "items": { "type": "string" }, "description": "Branch names a pull request for this change may use. Empty in describe mode." },
+    "branchRoles": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Each branch in `branches` mapped to the step a pull request on it belongs to: a step key (design, plan, build) or `intent` for the intent's brief branch. A host counts a change as built, or possibly built, only from a pull request on a branch whose role is `build`; a merged design or plan pull request is that step's, never the build's. Empty in describe mode. Optional: a status script without it has only build branches in `branches`." },
     "criteriaFile": { "type": "string", "description": "The file in the change folder that holds the acceptance criteria." },
     "writable": { "type": "array", "items": { "type": "string" }, "description": "Folders a background step may write, relative to the repo root. <slug> is the change folder's name." },
     "readonlyAgents": { "type": "array", "items": { "type": "string" } },

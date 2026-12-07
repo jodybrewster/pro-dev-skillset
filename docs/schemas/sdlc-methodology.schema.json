@@ -36,7 +36,8 @@
       "required": ["script", "args"],
       "properties": {
         "script": { "type": "string", "minLength": 1, "description": "Relative to the plugin root. Runs as python3 <script> <args...> --repo <root> --json [<change dir>] with the project root as the working directory." },
-        "args": { "type": "array", "items": { "type": "string" } }
+        "args": { "type": "array", "items": { "type": "string" } },
+        "approverArg": { "const": "--approver", "description": "Present when the status script accepts --approver <name>: the name the host will approve as. A host that has one passes it; a host that finds this absent calls the script as before." }
       }
     }
   }

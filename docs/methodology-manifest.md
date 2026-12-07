@@ -25,13 +25,21 @@ It names the loop and lists its steps; it carries no rules.
 
 - `steps` are in order and the last one is the build. Each is one of the plugin's own slash commands, written in full with `{dir}` for the repo-relative change folder. `label` is the button, `doing` and `did` are the running and finished wording. `interactive: true` marks a command that asks the person questions and so cannot run in the background.
 - `bare` are the command names a chat may report without the prefix.
-- `status` is a script inside the plugin, relative to its root.
+- `status` is a script inside the plugin, relative to its root. `status.approverArg` is `"--approver"` when the script accepts it (section 2); a manifest without it is called as before.
 
 ## 2. The status script
 
 The host runs `python3 <plugin>/<status.script> <status.args> --repo <root> --json [<change dir>]` with the project root as the working directory, no shell and a timeout.
 The output is validated by [schemas/sdlc-status.schema.json](./schemas/sdlc-status.schema.json).
 Exit 0 prints one JSON object; exit 2 prints a one-line reason on stderr.
+
+A host that knows who is approving passes `--approver <name>` when the manifest has `status.approverArg`.
+The name is one line of 1 to 120 characters with no control characters; anything else is exit 2.
+Every approval check then uses that name instead of `git config user.name`, the returned `approve.args` carry the flag the approval call needs (`--name <name>` for `design.py approve`, `--approver <name>` for `approve-plan`) so the host runs the call as printed, and the output's `approver` says which name the checks used.
+`branchRoles` maps each name in `branches` to the step its pull request belongs to (`design`, `plan`, `build` or `intent`); a host treats a merged pull request as the build only when its branch maps to `build`.
+A design row's reason says which still-missing roles that name can approve and which need someone else.
+A repo may name the roles in its REVIEW.md Roles block by convention (`product_owner: [the owner]`) instead of by a person.
+Only the host knows how the repo names the signed-in person, which is why the name comes from the host and not from git.
 
 Given a change folder (`intent/<folder>`) it reports:
 

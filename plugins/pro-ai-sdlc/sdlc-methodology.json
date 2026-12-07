@@ -9,5 +9,5 @@
     { "key": "build", "command": "/pro-ai-sdlc:execute {dir}/plan.md", "label": "Build", "doing": "Building", "did": "Built" }
   ],
   "bare": ["intent", "spec", "plan", "execute"],
-  "status": { "script": "scripts/sdlc-status.py", "args": [] }
+  "status": { "script": "scripts/sdlc-status.py", "args": [], "approverArg": "--approver" }
 }

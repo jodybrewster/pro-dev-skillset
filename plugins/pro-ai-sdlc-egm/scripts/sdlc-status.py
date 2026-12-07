@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """sdlc-status - where a change stands in this methodology, as JSON a host can read.
 
-  sdlc-status.py [--repo DIR] [--json] [--id ID] [<change dir>]
+  sdlc-status.py [--repo DIR] [--json] [--id ID] [--approver NAME] [<change dir>]
   sdlc-status.py approve-plan [--repo DIR] [--approver NAME] <change dir>
 
 The host (Mieruka, a chat panel, any tool) reads sdlc-methodology.json for the step list and
 calls this script for everything else, so it carries no stage rules of its own. The contract
 is docs/schemas/sdlc-status.schema.json in the marketplace repo (docs/methodology-manifest.md).
 Run it with the project root as the working directory.
+
+`--approver NAME` is the name the host will approve as. When given, every approval check uses it
+instead of `git config user.name`, and the approve call the status returns names it (`--name NAME` for design.py
+approve, `--approver NAME` for approve-plan), so the host runs the call as printed. A repo may name its roles by
+convention ("the owner") rather than by a person; the host knows who is signed in and how the repo names them.
+Without it the behaviour is unchanged.
 
 With a change dir (`intent/<folder>`, repo-relative) it prints that change's status.
 With none it prints the same shape in describe mode: the facts that do not depend on one
@@ -42,6 +48,7 @@ gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
 SCHEMA_VERSION = 1
+MAX_APPROVER = 120
 CRITERIA_FILE = "plan.md"
 WRITABLE = ["intent/<slug>", "docs/decisions", "docs/adr", "docs/designs"]
 READONLY_AGENTS = ["pro-ai-sdlc-egm:researcher"]
@@ -60,6 +67,15 @@ STEPS = [
 
 class Refuse(Exception):
     pass
+
+
+def check_approver(name):
+    """The --approver name when it is one clean line of a sensible length, else exit 2 (Refuse)."""
+    if name is None:
+        return None
+    if not name.strip() or len(name.strip()) > MAX_APPROVER or any(ord(c) < 32 or ord(c) == 127 for c in name):
+        raise Refuse(f"sdlc-status: the approver must be one line of 1 to {MAX_APPROVER} characters with no control characters")
+    return name.strip()
 
 
 def read(path):
@@ -86,14 +102,21 @@ def change_id(path, override):
     return gate.change_id(path)
 
 
+def branch_roles(folder, cid):
+    """Branch name -> the step a pull request on it belongs to, in the order they are tried.
+
+    Only `build` branches count as the change being built. `intent` marks the intent's own brief branch."""
+    slug = factory.slug_of(folder)
+    roles = {}
+    for name, step in (([(f"{cid}/{part}", part) for part in ("build", "plan", "design")] if cid else [])
+                       + [(folder, "build"), (slug, "build"), (f"{slug}-brief", "intent")]):
+        roles.setdefault(name, step)
+    return roles
+
+
 def branches(folder, cid):
     """The branch names a pull request for the change may use."""
-    slug = factory.slug_of(folder)
-    out = []
-    for name in ([f"{cid}/{part}" for part in ("build", "plan", "design")] if cid else []) + [folder, slug, f"{slug}-brief"]:
-        if name not in out:
-            out.append(name)
-    return out
+    return list(branch_roles(folder, cid))
 
 
 def static_facts():
@@ -110,36 +133,63 @@ def step_row(spec, state="todo", reason=""):
             "approval": spec["approval"], "skipAtLevel1": spec["skipAtLevel1"]}
 
 
-def describe():
-    return {"schemaVersion": SCHEMA_VERSION, "dir": None, "folder": None, "id": None, "level": None,
+def used_approver(root, given):
+    """The name the approval checks use: the host's --approver, else the project's git user.name, else None."""
+    if given:
+        return given
+    try:
+        return factory.git(root, "config", "user.name").stdout.strip() or None
+    except (subprocess.SubprocessError, OSError):
+        return None
+
+
+def describe(approver=None):
+    return {"schemaVersion": SCHEMA_VERSION, "approver": approver, "dir": None, "folder": None, "id": None, "level": None,
             "steps": [step_row(s) for s in STEPS], "next": None,
             "approve": {"label": DESIGN_LABEL, "script": "scripts/design.py", "args": ["approve", "--role", "all"],
                         "commitFile": "design-record.json"},
-            "branches": [], **static_facts()}
+            "branches": [], "branchRoles": {}, **static_facts()}
 
 
-def approve_problem(root, st):
+def approve_problem(root, st, given=None):
     """Why `design.py approve --role all` would refuse right now, or None. design.py's own checks run, in its order.
 
-    The approver is `git config user.name` of the project, which is who design.py approve uses when no
-    --name is given; a host that approves as someone else gets design.py's refusal at click time."""
+    The approver is the host's --approver when given, else `git config user.name` of the project, which is
+    who design.py approve uses when no --name is given."""
     if not st["committed"]:
         return f"commit {st['design']} first"
     try:
         problem = design.approval_problem(st)
         if problem:
             return problem.replace("design: ", "", 1)
-        name, held = design.approver(root, st)
+        name, held = design.approver(root, st, given)
     except design.Refuse as e:
         return str(e).replace("design: ", "", 1)
+    who = f"approver {name}" if given else f"git user.name {name}"
     if not held:
-        return f"git user.name {name} holds none of the roles this level needs ({', '.join(st['required'])}) in REVIEW.md"
+        return f"{who} holds none of the roles this level needs ({', '.join(st['required'])}) in REVIEW.md"
     if not any(r in st["missing"] for r in held):
-        return f"git user.name {name} has no role left to approve as"
+        return f"{who} has no role left to approve as"
     return None
 
 
-def status(root, arg, id_override=None):
+def role_note(root, st, given):
+    """For an approver the host named: which missing roles that name can approve and which need someone else."""
+    try:
+        name, held = design.approver(root, st, given)
+    except design.Refuse:
+        return ""
+    mine = [r for r in st["missing"] if r in held]
+    other = [r for r in st["missing"] if r not in held]
+    parts = []
+    if mine:
+        parts.append(f"{name} can approve as {', '.join(mine)}")
+    if other:
+        parts.append(f"{', '.join(other)} need{'s' if len(other) == 1 else ''} someone else")
+    return "; ".join(parts)
+
+
+def status(root, arg, id_override=None, approver=None):
     folder, rel = factory.folder_of(root, arg)
     intent_path = os.path.join(root, rel, "intent.md")
     intent = read(intent_path)
@@ -162,7 +212,7 @@ def status(root, arg, id_override=None):
     pending = set()    # steps written and waiting for an approval or a commit
     approvals = {}     # step key -> the approve entry a person may use for it
 
-    plan_approve = {"label": APPROVE_LABEL, "script": "scripts/sdlc-status.py", "args": ["approve-plan", rel], "commitFile": plan_rel}
+    plan_approve = {"label": APPROVE_LABEL, "script": "scripts/sdlc-status.py", "args": ["approve-plan", rel] + (["--approver", approver] if approver else []), "commitFile": plan_rel}
     if intent is None:
         why = f"{rel}/intent.md does not exist"
         rows = [step_row(s, "blocked", why) for s in STEPS]
@@ -185,7 +235,11 @@ def status(root, arg, id_override=None):
                     design_row = step_row(STEPS[0], "approved")
         design_ok = design_row["state"] in ("approved", "skipped")
         if design_row["state"] == "done":
-            problem = approve_problem(root, dstate)
+            problem = approve_problem(root, dstate, approver)
+            if approver and dstate["design"] and dstate["committed"]:
+                note = role_note(root, dstate, approver)
+                if note and note not in design_row["reason"]:
+                    design_row["reason"] += f"; {note}"
             if problem:
                 # What is missing, said once: design.py's own reasons usually name it already.
                 if problem.split(";")[0] not in design_row["reason"]:
@@ -194,7 +248,7 @@ def status(root, arg, id_override=None):
             else:
                 pending.add("design")
                 approvals["design"] = {"label": DESIGN_LABEL, "script": "scripts/design.py",
-                                       "args": ["--repo", ".", "approve", rel, "--role", "all"], "commitFile": f"{rel}/{design.RECORD}"}
+                                       "args": ["--repo", ".", "approve", rel, "--role", "all"] + (["--name", approver] if approver else []), "commitFile": f"{rel}/{design.RECORD}"}
         if plan is None:
             plan_row = step_row(STEPS[1])
         elif value == "rejected":
@@ -249,15 +303,14 @@ def status(root, arg, id_override=None):
     elif current is not None:
         nxt = {"key": current["key"], "command": command(current["key"], rel), "needsPerson": person(current),
                "blocked": current["reason"] if current["state"] == "blocked" else None}
-    return {"schemaVersion": SCHEMA_VERSION, "dir": rel, "folder": folder, "id": cid, "level": level,
+    return {"schemaVersion": SCHEMA_VERSION, "approver": used_approver(root, approver), "dir": rel, "folder": folder, "id": cid, "level": level,
             "levelReasons": level_why, "steps": rows, "next": nxt, "approve": approve,
-            "branches": branches(folder, cid), **static_facts()}
+            "branches": branches(folder, cid), "branchRoles": branch_roles(folder, cid), **static_facts()}
 
 
 def approve_plan(root, arg, approver):
     folder, rel = factory.folder_of(root, arg)
-    if re.search(r"[\r\n]", approver) or not approver.strip():
-        raise Refuse("sdlc-status: the approver must be one non-empty line")
+    approver = check_approver(approver)
     if read(os.path.join(root, rel, "intent.md")) is None:
         raise Refuse(f"sdlc-status: {rel}/intent.md does not exist")
     path = os.path.join(root, rel, "plan.md")
@@ -299,11 +352,13 @@ def main(argv):
     p.add_argument("--repo", help="a path inside the repo (default: the current directory)")
     p.add_argument("--json", action="store_true", help="accepted for clarity; the output is always JSON")
     p.add_argument("--id", help="the change id, when the intent has none yet")
+    p.add_argument("--approver", help="the name the host will approve as; the approval checks use it instead of git user.name")
     p.add_argument("dir", nargs="?", help="the change folder, intent/<folder>")
     a = p.parse_args(argv)
     try:
+        approver = check_approver(a.approver)
         root = factory.repo_root(a.repo)
-        print(json.dumps(status(root, a.dir, a.id) if a.dir else describe()))
+        print(json.dumps(status(root, a.dir, a.id, approver) if a.dir else describe(used_approver(root, approver))))
     except (Refuse, factory.Refuse) as e:
         print(str(e), file=sys.stderr)
         return 2
