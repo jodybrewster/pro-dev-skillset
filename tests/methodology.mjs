@@ -140,6 +140,12 @@ export function runMethodologyCases() {
       if (!existsSync(join(dir, m.status.script))) missing.push(`status script ${m.status.script}`);
       add(`${name}-manifest-references-exist`, "every command and the status script exist", missing.length === 0, missing.join("; "));
       add(`${name}-step-keys-unique`, "unique step keys", new Set(m.steps.map((s) => s.key)).size === m.steps.length);
+      // The build command makes its own worktree, so the manifest says a host starts it in the main checkout.
+      add(`${name}-build-step-makes-its-own-worktree`, "the last step declares worktree own and no other step does", m.steps.every((s, i) => (s.worktree === "own") === (i === m.steps.length - 1)), JSON.stringify(m.steps.map((s) => [s.key, s.worktree])));
+      const odd = validate({ ...m, steps: m.steps.map((s, i) => (i === 0 ? { ...s, worktree: "elsewhere" } : s)) }, METHOD_SCHEMA);
+      add(`${name}-worktree-value-is-checked`, "a worktree value other than host or own fails the schema", odd.length > 0, "the schema accepted worktree: elsewhere");
+      const host = validate({ ...m, steps: m.steps.map((s, i) => (i === 0 ? { ...s, worktree: "host" } : s)) }, METHOD_SCHEMA);
+      add(`${name}-worktree-host-is-allowed`, "worktree host fits the schema", host.length === 0, host.join("; "));
     }
 
     // --- the status script at every stage -------------------------------------------------------
