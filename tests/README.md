@@ -202,4 +202,6 @@ See `plugins/pro-core/commands/pro-dev.md`.
 
 `tests/sdlc-egm.mjs` covers `plugins/pro-ai-sdlc-egm` in a temp todo-list repo with a bare origin and one intent per level: the level a brief or a design gives an intent, `design.py` (link, review, approve by role, the check, an edit that voids approvals, an open flagged concern, the lead at level 3), the design check in `execute-gate.py` and the runner's open findings check.
 
+`tests/methodology.mjs` covers the methodology contract: both SDLC plugins' `sdlc-methodology.json` against `docs/schemas/sdlc-methodology.schema.json` (commands and the status script exist) and `sdlc-status.py` against `docs/schemas/sdlc-status.schema.json` in a temp repo at each stage of a level 1 and a level 2 change, with the egm design approved through the status's own approve call; `tests/check.mjs` runs it as the `methodology` check.
+
 `tests/goldfish.mjs` covers `plugins/pro-egm/scripts/goldfish.py` in a temp repo with a fake plugin install path: the defaults for `spec` and `plan`, the reading list, a valid `.egm/goldfish.json`, each refused path form and `init`; `tests/check.mjs` runs it as the `goldfish` check.

@@ -59,7 +59,52 @@ def change_id(intent_md):
     return None
 
 
-def main():
+def plan_value(text):
+    """The plan's Status value minus a trailing period, or "missing". The gate needs it to equal "approved"."""
+    status = re.search(r"^Status:\s*(.+?)\s*$", text, re.M)
+    return status.group(1).rstrip(".").strip() if status else "missing"
+
+
+def build_commit(text):
+    """The Build commit named in the plan's Done section, or None while it is empty or a <placeholder>."""
+    done = re.search(r"^## Done\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    built = re.search(r"^-[ \t]*(?:\*\*)?Build commit:(?:\*\*)?[ \t]*(.*?)[ \t]*$", done.group(1), re.M) if done else None
+    return built.group(1) if built and built.group(1) and not built.group(1).startswith("<") else None
+
+
+def plan_unclean(top, rel):
+    """Why the plan file is not committed as it stands, or None when it is tracked with no uncommitted change."""
+    if git(top, "ls-files", "--error-unmatch", "--", rel).returncode != 0:
+        return f"{rel} is not tracked by git; commit the plan first"
+    if git(top, "status", "--porcelain", "--", rel).stdout.strip():
+        return f"{rel} has uncommitted changes; commit the plan first"
+    return None
+
+
+def plan_text_problem(rel, text):
+    """Why the plan text may not be built, or None: Status exactly approved and no Build commit yet."""
+    value = plan_value(text)
+    if value != "approved":
+        return f"plan Status is {value}, not approved; approve it in {rel} and commit"
+    commit = build_commit(text)
+    if commit:
+        return f"plan was already built (Build commit: {commit})"
+    return None
+
+
+def plan_problem(top, rel, plan):
+    """Why this plan may not be built, or None: tracked, clean, Status exactly approved, not built yet.
+
+    The same checks, in the same order, the command line runs. The status script calls the two halves
+    (plan_unclean, plan_text_problem) instead of copying them."""
+    unclean = plan_unclean(top, rel)
+    if unclean:
+        return unclean
+    with open(plan, encoding="utf-8") as fh:
+        return plan_text_problem(rel, fh.read())
+
+
+def check():
     if len(sys.argv) != 2 or not sys.argv[1].strip():
         stop("usage: execute-gate.py <path to plan.md>")
     plan = os.path.abspath(sys.argv[1])
@@ -75,22 +120,9 @@ def main():
     top = os.path.realpath(top)
     rel = os.path.relpath(os.path.realpath(plan), top)
 
-    if git(top, "ls-files", "--error-unmatch", "--", rel).returncode != 0:
-        stop(f"{rel} is not tracked by git; commit the plan first")
-    if git(top, "status", "--porcelain", "--", rel).stdout.strip():
-        stop(f"{rel} has uncommitted changes; commit the plan first")
-
-    with open(plan, encoding="utf-8") as fh:
-        text = fh.read()
-    status = re.search(r"^Status:\s*(.+?)\s*$", text, re.M)
-    value = status.group(1).rstrip(".").strip() if status else "missing"
-    if value != "approved":
-        stop(f"plan Status is {value}, not approved; approve it in {rel} and commit")
-
-    done = re.search(r"^## Done\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
-    built = re.search(r"^-[ \t]*(?:\*\*)?Build commit:(?:\*\*)?[ \t]*(.*?)[ \t]*$", done.group(1), re.M) if done else None
-    if built and built.group(1) and not built.group(1).startswith("<"):
-        stop(f"plan was already built (Build commit: {built.group(1)})")
+    problem = plan_problem(top, rel, plan)
+    if problem:
+        stop(problem)
 
     intent_dir = os.path.dirname(rel)
     # The folder name without its date or change id prefix: PDS-51-fix-greeting gives fix-greeting.
@@ -118,6 +150,15 @@ def main():
 
     print(json.dumps({"slug": slug, "branch": branch, "change_id": cid, "intent_dir": intent_dir,
                       "default_branch": default_branch(top)}))
+
+
+def main():
+    """The command line. A git that times out or cannot run is a one-line stop with exit 2, never a traceback."""
+    try:
+        check()
+    except (subprocess.SubprocessError, OSError) as e:
+        print(f"execute-gate: could not run a check: {e.__class__.__name__}: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

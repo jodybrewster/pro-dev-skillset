@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "pro-ai-sdlc-egm",
+  "name": "AI-native SDLC with an EGM design step",
+  "prefix": "pro-ai-sdlc-egm:",
+  "steps": [
+    { "key": "design", "command": "/pro-ai-sdlc-egm:design {dir}", "label": "Create design", "doing": "Creating design", "did": "Design created", "interactive": true },
+    { "key": "plan", "command": "/pro-ai-sdlc-egm:plan {dir}", "label": "Create plan", "doing": "Creating plan", "did": "Plan created" },
+    { "key": "build", "command": "/pro-ai-sdlc-egm:execute {dir}/plan.md", "label": "Build", "doing": "Building", "did": "Built" }
+  ],
+  "bare": ["intent", "design", "plan", "execute"],
+  "status": { "script": "scripts/sdlc-status.py", "args": [] }
+}

@@ -369,18 +369,31 @@ def cmd_reviewed(args):
     return 0
 
 
+def approval_problem(st):
+    """Why approve refuses this state before it looks at who is approving, or None."""
+    if st["review"] is None:
+        return "design: no review is recorded for this version of the design; run the review first"
+    if st["open_concerns"]:
+        return f"design: {st['open_concerns']} flagged concern(s) still open; the policy owner closes them first"
+    return None
+
+
+def approver(root, st, given=None):
+    """(name, the needed roles that name holds). Refuses with no REVIEW.md roles or no name to approve as."""
+    roles = roles_of(root)
+    name = (given or factory.git(root, "config", "user.name").stdout).strip()
+    if not name:
+        raise Refuse("design: no approver name; set git config user.name")
+    return name, [r for r in st["required"] if name.lower() in {n.lower() for n in roles.get(r, [])}]
+
+
 def cmd_approve(args):
     root = repo_root(args.repo)
     st = need_current(root, args.intent)
-    if st["review"] is None:
-        raise Refuse("design: no review is recorded for this version of the design; run the review first")
-    if st["open_concerns"]:
-        raise Refuse(f"design: {st['open_concerns']} flagged concern(s) still open; the policy owner closes them first")
-    roles = roles_of(root)
-    name = (args.name or factory.git(root, "config", "user.name").stdout).strip()
-    if not name:
-        raise Refuse("design: no approver name; set git config user.name")
-    held = [r for r in st["required"] if name.lower() in {n.lower() for n in roles.get(r, [])}]
+    problem = approval_problem(st)
+    if problem:
+        raise Refuse(problem)
+    name, held = approver(root, st, args.name)
     if args.role == "all":
         wanted = held
         if not wanted:
