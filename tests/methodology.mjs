@@ -8,7 +8,7 @@
 //
 // Exports runMethodologyCases() for tests/check.mjs.
 
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -170,6 +170,102 @@ export function runMethodologyCases() {
       add(`${name}-bad-folder-exits-2`, "exit 2 with a reason on stderr", r0.status === 2 && r0.stderr.trim().length > 0, `${r0.status} ${r0.stderr}`);
 
       const wantFirst = m.steps[0].key;
+      // --- the refusal paths, the same for every methodology -------------------------------------
+      let nextNo = 20;
+      const mk = (slug, files = {}, { extra = "", id, noIntent = false } = {}) => {
+        const n = nextNo++;
+        const dir = `intent/TDO-${n}-${slug}`;
+        if (!noIntent) write(`${dir}/intent.md`, intent({ id: id ?? `TDO-${n}`, title: slug, risk: "low", extra }));
+        for (const [f, t] of Object.entries(files)) write(`${dir}/${f}`, t);
+        commit(slug);
+        return dir;
+      };
+      const planStage = (id, expect, plantext, check) => {
+        const dir = mk(id, { "plan.md": plantext, ...(name === "pro-ai-sdlc" ? { "spec.md": "# Spec\n" } : {}) });
+        at(id, dir, expect, (o) => check(o, dir));
+      };
+      const unapproved = (o) => state(o, "plan") === "done" && state(o, "build") === "blocked" && /not approved/.test(o.steps.find((x) => x.key === "build").reason) && o.approve === null && /not approved/.test(o.next?.blocked ?? "");
+      planStage("capital-approved", "a committed Status: Approved. is not approved", plan("Approved"), unapproved);
+      planStage("approved-with-changes", "Status: approved with changes is not approved", plan("approved with changes"), unapproved);
+      {
+        const dir = mk("uncommitted", { "spec.md": "# Spec\n" });
+        write(`${dir}/plan.md`, plan("approved"));
+        at("uncommitted-approved-plan", dir, "plan not approved and build blocked while the plan is uncommitted", (o) => state(o, "plan") === "done" && /not tracked|uncommitted/.test(o.steps[1].reason) && state(o, "build") === "blocked" && /commit the plan/.test(o.next?.blocked ?? "") && o.approve === null);
+        commit("commit the plan");
+        at("committed-approved-plan", dir, "plan approved once committed", (o) => state(o, "plan") === "approved" && state(o, "build") === "todo" && o.next?.blocked === null);
+      }
+      {
+        const dir = mk("approve-then-commit", { "spec.md": "# Spec\n", "plan.md": plan("draft") });
+        const r1 = run("python3", ["-I", script, "approve-plan", "--repo", repo, dir], repo);
+        add(`${name}-approve-window`, "right after approve-plan the build is still blocked until the commit", r1.status === 0 && status(dir).out?.next?.blocked !== null && state(status(dir).out, "build") === "blocked", r1.stdout + r1.stderr);
+        commit("approved");
+      }
+      {
+        const dir = mk("rejected", { "spec.md": "# Spec\n", "plan.md": plan("rejected") });
+        at("rejected-plan", dir, "plan blocked, build blocked, nothing to approve", (o) => state(o, "plan") === "blocked" && state(o, "build") === "blocked" && o.approve === null);
+        const r = run("python3", ["-I", script, "approve-plan", "--repo", repo, dir], repo);
+        add(`${name}-approve-plan-refuses-rejected`, "exit 2 and the file unchanged", r.status === 2 && /^Status: rejected\.$/m.test(readFileSync(join(repo, dir, "plan.md"), "utf8")), r.stdout + r.stderr);
+      }
+      {
+        const dir = mk("implemented", { "spec.md": "# Spec\n", "plan.md": plan("implemented") });
+        const r = run("python3", ["-I", script, "approve-plan", "--repo", repo, dir], repo);
+        add(`${name}-approve-plan-refuses-implemented`, "exit 2", r.status === 2 && /only a draft/.test(r.stderr), r.stdout + r.stderr);
+        at("implemented-plan", dir, "build done and no approve", (o) => state(o, "build") === "done" && o.approve === null && o.next === null);
+      }
+      {
+        const a = mk("dup-a", { "plan.md": plan("approved"), ...(name === "pro-ai-sdlc" ? { "spec.md": "# Spec\n" } : {}) }, { id: "TDO-90" });
+        mk("dup-b", {}, { id: "TDO-90" });
+        at("duplicate-id-blocks-build", a, "build blocked by the shared id", (o) => state(o, "build") === "blocked" && /TDO-90/.test(o.steps.find((x) => x.key === "build").reason));
+      }
+      {
+        const dir = mk("no-intent", { "spec.md": "# Spec\n" }, { noIntent: true });
+        at("missing-intent", dir, "every row blocked and no level", (o) => o.level === null && o.id === null && o.steps.every((x) => x.state === "blocked" && /intent\.md/.test(x.reason)));
+        const r = run("python3", ["-I", script, "approve-plan", "--repo", repo, dir], repo);
+        add(`${name}-approve-plan-refuses-no-intent`, "exit 2 naming intent.md", r.status === 2 && /intent\.md/.test(r.stderr), r.stdout + r.stderr);
+      }
+      {
+        const dir = mk("no-plan", {});
+        const r = run("python3", ["-I", script, "approve-plan", "--repo", repo, dir], repo);
+        add(`${name}-approve-plan-refuses-missing-plan`, "exit 2", r.status === 2 && /plan\.md does not exist/.test(r.stderr), r.stdout + r.stderr);
+        const d2 = mk("no-status", { "plan.md": "# Plan\n\nNo status here.\n" });
+        const r2 = run("python3", ["-I", script, "approve-plan", "--repo", repo, d2], repo);
+        add(`${name}-approve-plan-refuses-no-status`, "exit 2", r2.status === 2 && /no Status/.test(r2.stderr), r2.stdout + r2.stderr);
+      }
+      {
+        const dir = mk("approver", { "plan.md": plan("draft") });
+        const bad = run("python3", ["-I", script, "approve-plan", "--repo", repo, "--approver", "a\nStatus: rejected", dir], repo);
+        add(`${name}-approve-plan-refuses-newline-name`, "exit 2 and the plan untouched", bad.status === 2 && /^Status: draft\.$/m.test(readFileSync(join(repo, dir, "plan.md"), "utf8")), bad.stdout + bad.stderr);
+        const odd = run("python3", ["-I", script, "approve-plan", "--repo", repo, "--approver", "a\\1 \\g<0>", dir], repo);
+        const text = readFileSync(join(repo, dir, "plan.md"), "utf8");
+        add(`${name}-approve-plan-literal-name`, "a backslash name is written as is", odd.status === 0 && text.includes("Approver: a\\1 \\g<0>,") && /^Status: approved\.$/m.test(text), odd.stdout + odd.stderr + text);
+      }
+      {
+        const dir = mk("bad-id", {}, { id: "bad" });
+        at("malformed-id", dir, "no id and the slug names the branches", (o) => o.id === null && !o.branches.some((b) => b.includes("bad/")) && o.branches.includes("bad-id"));
+        const r = run("python3", ["-I", script, "--repo", repo, "--json", "--id", "x/../y", dir], repo);
+        let o = {}; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
+        add(`${name}-malformed-id-argument`, "a malformed --id is ignored", r.status === 0 && o.id === null && !JSON.stringify(o.branches).includes(".."), r.stdout + r.stderr);
+      }
+      if (name === "pro-ai-sdlc") {
+        const dir = mk("plan-no-spec", { "plan.md": plan("draft") });
+        at("plan-without-spec", dir, "spec is next, the plan does not skip it", (o) => state(o, "spec") === "todo" && o.next?.key === "spec");
+      } else {
+        for (const [slug, bad] of [["design-dotdot", "../x.md"], ["design-home", "~/x.md"]]) {
+          const dir = mk(slug, {}, { extra: `design: ${bad}\n` });
+          const r = run("python3", ["-I", script, "--repo", repo, "--json", dir], repo);
+          let o = null; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
+          add(`${name}-bad-design-path-${slug}`, "exit 0, design blocked with a reason and no traceback", r.status === 0 && o && state(o, "design") === "blocked" && o.steps[0].reason.length > 0 && !/Traceback/.test(r.stderr), r.stdout + r.stderr);
+        }
+        {
+          const dir = mk("design-symlink", {}, { extra: "design: docs/designs/link.md\n" });
+          mkdirSync(join(repo, "docs/designs"), { recursive: true });
+          try { symlinkSync("/etc/hosts", join(repo, "docs/designs/link.md")); } catch { /* no symlinks here */ }
+          const r = run("python3", ["-I", script, "--repo", repo, "--json", dir], repo);
+          let o = null; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
+          add(`${name}-bad-design-path-symlink`, "exit 0 or a clean exit 2, never a traceback", (r.status === 0 || r.status === 2) && !/Traceback/.test(r.stderr), r.stdout + r.stderr);
+        }
+      }
+
       if (name === "pro-ai-sdlc") {
         at("level1-intent-only", low, `spec is next and a machine can run it`, (o) => o.level === 1 && o.next?.key === "spec" && o.next.needsPerson === false && o.next.command === "/pro-ai-sdlc:spec intent/TDO-1-low/intent.md" && !o.approve);
         at("branches-with-id", low, "id/build, folder and slug", (o) => JSON.stringify(o.branches) === JSON.stringify(["TDO-1/build", "TDO-1-low", "low"]));
@@ -204,9 +300,11 @@ export function runMethodologyCases() {
         add(`${name}-link-design`, "exit 0", r.status === 0, r.stdout + r.stderr);
         run("python3", ["-I", join(ROOT, "plugins", name, "scripts", "factory.py"), "level", med, "--repo", repo, "--write"], repo);
         commit("design written");
-        at("design-written", med, "design done, not approved, plan is next but blocked, approve offered", (o) => state(o, "design") === "done" && o.next?.key === "plan" && !!o.next.blocked && o.next.needsPerson === true && o.approve?.label === "Approve design" && o.approve.commitFile === `${med}/design-record.json`);
+        at("design-written-unreviewed", med, "design done, no approve button and next points back at the design", (o) => state(o, "design") === "done" && o.approve === null && o.next?.key === wantFirst && o.next.needsPerson === true && /no review/.test(o.steps[0].reason));
         r = d("reviewed", "TDO-2", "--open", "0", "--reviewers", "a,b");
         add(`${name}-review-design`, "exit 0", r.status === 0, r.stdout + r.stderr);
+        commit("review recorded");
+        at("design-reviewed", med, "design done, approve offered, plan next but blocked", (o) => state(o, "design") === "done" && o.next?.key === "plan" && !!o.next.blocked && o.next.needsPerson === true && o.approve?.label === "Approve design" && o.approve.commitFile === `${med}/design-record.json`);
         // The approve call the status names, run as it says: python3 <script> <args> from the repo root.
         const st = status(med).out;
         r = run("python3", ["-I", join(ROOT, "plugins", name, st.approve.script), ...st.approve.args, "--name", "Eve Engineer"], repo);

@@ -12,26 +12,34 @@ Run it with the project root as the working directory.
 With a change dir (`intent/<folder>`, repo-relative) it prints that change's status.
 With none it prints the same shape in describe mode: the facts that do not depend on one
 change (step markers, criteria file, writable folders, subagents, tracked files).
-The level comes from factory.py, ids.py is the duplicate-id rule and the build state follows
-the plan the way execute-gate.py reads it. This script never writes except `approve-plan`,
-which sets `Status: approved.` in plan.md; the host commits the file the status names.
+The rules are the plugin's own and are called, not copied: the level is factory.py's, the
+duplicate-id rule is ids.py's, the plan checks and the change id are execute-gate.py's and the
+slash commands are the ones in sdlc-methodology.json. The one check the gate also makes that this
+script skips is the branch name on the local repo and origin, which needs the network.
+This script writes only in `approve-plan`, which sets `Status: approved.` in a plan whose Status is
+exactly draft; the host commits the file the status names.
 
 Exit 0 with one JSON object, or exit 2 with a one-line reason on stderr.
 """
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import factory  # noqa: E402
 import ids  # noqa: E402
 
+_spec = importlib.util.spec_from_file_location("execute_gate", os.path.join(HERE, "execute-gate.py"))
+gate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gate)
+
 SCHEMA_VERSION = 1
-PREFIX = "pro-ai-sdlc:"
 CRITERIA_FILE = "spec.md"
 WRITABLE = ["intent/<slug>", "docs/decisions", "docs/adr"]
 READONLY_AGENTS = ["pro-ai-sdlc:researcher"]
@@ -58,16 +66,20 @@ def read(path):
         return None
 
 
-def plan_status(text):
-    m = re.search(r"^Status:[ \t]*([A-Za-z-]+)", text or "", re.M)
-    return m.group(1).lower() if m else None
+def command(key, rel):
+    """The step's slash command from sdlc-methodology.json, {dir} filled in."""
+    manifest = json.loads(read(os.path.join(os.path.dirname(HERE), "sdlc-methodology.json")) or "{}")
+    for s in manifest.get("steps", []):
+        if s.get("key") == key:
+            return s["command"].replace("{dir}", rel)
+    raise Refuse(f"sdlc-status: sdlc-methodology.json has no {key} step")
 
 
-def built(text):
-    """True when the plan's Done section names a build commit, the same rule execute-gate.py applies."""
-    done = re.search(r"^## Done\s*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
-    m = re.search(r"^-[ \t]*(?:\*\*)?Build commit:(?:\*\*)?[ \t]*(.*?)[ \t]*$", done.group(1), re.M) if done else None
-    return bool(m and m.group(1) and not m.group(1).startswith("<"))
+def change_id(path, override):
+    """A well-formed --id, else the intent's id the way execute-gate.py reads it, else None (the slug names the branch)."""
+    if override and gate.ID_RE.match(override):
+        return override
+    return gate.change_id(path)
 
 
 def branches(folder, cid):
@@ -102,21 +114,15 @@ def describe():
             "branches": [], **static_facts()}
 
 
-def command(key, rel):
-    return {"spec": f"/{PREFIX}spec {rel}/intent.md",
-            "plan": f"/{PREFIX}plan {rel}/spec.md",
-            "build": f"/{PREFIX}execute {rel}/plan.md"}[key]
-
-
-def status(root, arg, cid_override=None):
+def status(root, arg, id_override=None):
     folder, rel = factory.folder_of(root, arg)
     intent = read(os.path.join(root, rel, "intent.md"))
-    fm = factory.frontmatter(intent)[0] if intent is not None else {}
-    cid = cid_override or fm.get("id") or None
+    cid = change_id(os.path.join(root, rel, "intent.md"), id_override) if intent is not None else None
     spec = read(os.path.join(root, rel, "spec.md"))
-    plan = read(os.path.join(root, rel, "plan.md"))
-    pstatus = plan_status(plan)
-    plan_ok = pstatus in ("approved", "implemented")
+    plan_rel = f"{rel}/plan.md"
+    plan_path = os.path.join(root, plan_rel)
+    plan = read(plan_path)
+    value = gate.plan_value(plan) if plan is not None else None
     level, level_why = None, []
     if intent is not None:
         tip, _ = factory.default_tip(root)
@@ -124,51 +130,57 @@ def status(root, arg, cid_override=None):
         level, level_why = res["level"], res["reasons"]
     dup = [ids.duplicate_line(s, f).replace("ids: ", "", 1) for s, f in (ids.duplicates(root) if cid else []) if s == cid]
 
-    rows = []
+    awaiting = None
+    needs_person = False
     if intent is None:
         why = f"{rel}/intent.md does not exist"
         rows = [step_row(s, "blocked", why) for s in STEPS]
     else:
         spec_row = step_row(STEPS[0], "done" if spec is not None else "todo")
-        if plan is not None:
-            plan_row = step_row(STEPS[1], "approved" if plan_ok else "done",
-                                "" if plan_ok else "plan.md is not approved yet" if pstatus != "rejected" else "plan.md was rejected")
-        elif spec is None:
-            plan_row = step_row(STEPS[1], "blocked", "there is no spec.md to plan from")
+        if plan is None:
+            plan_row = step_row(STEPS[1], "blocked", "there is no spec.md to plan from") if spec is None else step_row(STEPS[1])
+        elif value == "rejected":
+            plan_row = step_row(STEPS[1], "blocked", "plan.md was rejected")
+            needs_person = True
+        elif value == "implemented" or gate.build_commit(plan):
+            plan_row = step_row(STEPS[1], "done", "plan.md is already built")
+        elif value == "approved" and not gate.plan_unclean(root, plan_rel):
+            plan_row = step_row(STEPS[1], "approved")
+        elif value == "approved":
+            plan_row = step_row(STEPS[1], "done", gate.plan_unclean(root, plan_rel))
+            awaiting = plan_row
         else:
-            plan_row = step_row(STEPS[1], "todo")
-        if built(plan) or pstatus == "implemented":
-            build_row = step_row(STEPS[2], "done")
-        elif plan is None:
+            plan_row = step_row(STEPS[1], "done", f"plan.md Status is {value}, not approved")
+            awaiting = plan_row
+            needs_person = value != "draft" or (level or 1) > 1
+        if plan is None:
             build_row = step_row(STEPS[2], "blocked", "there is no plan.md to build")
-        elif not plan_ok:
-            build_row = step_row(STEPS[2], "blocked", f"plan.md Status is {pstatus or 'missing'}, not approved")
-        elif dup:
-            build_row = step_row(STEPS[2], "blocked", dup[0])
+        elif value == "implemented" or gate.build_commit(plan):
+            build_row = step_row(STEPS[2], "done")
         else:
-            build_row = step_row(STEPS[2], "todo")
+            why = gate.plan_problem(root, plan_rel, plan_path) or (dup[0] if dup else "")
+            build_row = step_row(STEPS[2], "blocked", why) if why else step_row(STEPS[2])
         rows = [spec_row, plan_row, build_row]
 
     nxt = None
     approve = None
-    awaiting = next((r for r in rows if r["approval"] and r["state"] == "done"), None)
-    if awaiting:
+    if awaiting is not None and value == "draft":
         approve = {"label": APPROVE_LABEL, "script": "scripts/sdlc-status.py",
-                   "args": ["approve-plan", rel], "commitFile": f"{rel}/plan.md"}
+                   "args": ["approve-plan", rel], "commitFile": plan_rel}
     for r in rows:
-        if r["state"] in ("done", "approved", "skipped") and not (r is awaiting):
+        if r["state"] in ("approved", "skipped") or (r["state"] == "done" and r is not awaiting):
             continue
-        key = r["key"]
         if r is awaiting:
-            # The step is written and waits for a person (above level 1) or the host (level 1); the one after it is next.
+            # Written and waiting for approval or a commit: the step after it is next, blocked until that lands.
             later = rows[rows.index(r) + 1]
-            nxt = {"key": later["key"], "command": command(later["key"], rel), "needsPerson": (level or 1) > 1,
+            nxt = {"key": later["key"], "command": command(later["key"], rel), "needsPerson": needs_person,
                    "blocked": later["reason"] or None}
         else:
-            nxt = {"key": key, "command": command(key, rel),
-                   "needsPerson": False, "blocked": r["reason"] if r["state"] == "blocked" else None}
+            nxt = {"key": r["key"], "command": command(r["key"], rel),
+                   "needsPerson": needs_person if r["key"] == "plan" else False,
+                   "blocked": r["reason"] if r["state"] == "blocked" else None}
             # Above level 1 a person reads the spec before the plan is written.
-            if key == "plan" and (level or 1) > 1:
+            if r["key"] == "plan" and (level or 1) > 1:
                 nxt["needsPerson"] = True
         break
     return {"schemaVersion": SCHEMA_VERSION, "dir": rel, "folder": folder, "id": cid, "level": level,
@@ -178,16 +190,25 @@ def status(root, arg, cid_override=None):
 
 def approve_plan(root, arg, approver):
     folder, rel = factory.folder_of(root, arg)
+    if re.search(r"[\r\n]", approver) or not approver.strip():
+        raise Refuse("sdlc-status: the approver must be one non-empty line")
+    if read(os.path.join(root, rel, "intent.md")) is None:
+        raise Refuse(f"sdlc-status: {rel}/intent.md does not exist")
     path = os.path.join(root, rel, "plan.md")
     text = read(path)
     if text is None:
         raise Refuse(f"sdlc-status: {rel}/plan.md does not exist")
-    if not re.search(r"^Status:.*$", text, re.M):
+    value = gate.plan_value(text)
+    if value == "missing":
         raise Refuse(f"sdlc-status: {rel}/plan.md has no Status: line")
-    line = f"Approver: {approver}, {factory.today()}."
-    out = re.sub(r"^Status:.*$", "Status: approved.", text, count=1, flags=re.M)
-    out = re.sub(r"^Approver:.*$", line, out, count=1, flags=re.M) if re.search(r"^Approver:.*$", out, re.M) \
-        else out.replace("Status: approved.", f"Status: approved.\n{line}", 1)
+    if value != "draft":
+        raise Refuse(f"sdlc-status: {rel}/plan.md Status is {value}; only a draft plan can be approved")
+    line = f"Approver: {approver.strip()}, {factory.today()}."
+    out = re.sub(r"^Status:.*$", lambda m: "Status: approved.", text, count=1, flags=re.M)
+    if re.search(r"^Approver:.*$", out, re.M):
+        out = re.sub(r"^Approver:.*$", lambda m: line, out, count=1, flags=re.M)
+    else:
+        out = re.sub(r"^Status: approved\.$", lambda m: f"{m.group(0)}\n{line}", out, count=1, flags=re.M)
     factory.evidence.write_atomic(path, out)
     print(json.dumps({"approved": f"{rel}/plan.md"}))
 

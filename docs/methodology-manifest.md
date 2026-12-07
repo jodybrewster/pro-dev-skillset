@@ -50,7 +50,7 @@ Given a change folder (`intent/<folder>`) it reports:
 With no change folder the script prints the same shape in describe mode: `dir`, `level` and `next` are null and `branches` is empty, so a host can read the facts that do not depend on one change.
 Each step also carries `marker` and `approval` hints for screens that list files before a change exists; the `state` is the authority.
 
-Reuse the plugin's own scripts for the rules (`factory.py` for the level, `design.py` for a design check, `execute-gate.py` for the build gate) and do not copy them.
+Reuse the plugin's own scripts for the rules and do not copy them: `factory.py` for the level, `design.py` for the design state, `ids.py` for duplicate ids and `execute-gate.py` for the build gate (the status script imports its `plan_problem`, `plan_value`, `build_commit` and `change_id`, so a plan the gate refuses is never reported as buildable). Build the commands in `next.command` from the manifest's templates. A status script never crashes: a problem with one change (a bad design path, a missing intent) is a blocked row with a reason, and a refusal is exit 2 with one line.
 
 ## Becoming a drop-in
 
