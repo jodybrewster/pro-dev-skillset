@@ -154,6 +154,12 @@ export function runMethodologyCases() {
         try { out = JSON.parse(r.stdout); } catch { /* reported by the case */ }
         return { r, out };
       };
+      const statusAs = (dir, approver) => {
+        const r = run("python3", ["-I", script, ...m.status.args, "--repo", repo, "--json", "--approver", approver, dir], repo);
+        let out = null;
+        try { out = JSON.parse(r.stdout); } catch { /* reported by the case */ }
+        return { r, out };
+      };
       const at = (id, dir, expect, check) => {
         const { r, out } = status(dir);
         if (!out) return add(`${name}-${id}`, expect, false, `exit ${r.status}: ${r.stdout}${r.stderr}`);
@@ -171,6 +177,10 @@ export function runMethodologyCases() {
       const low = "intent/TDO-1-low";
       const med = "intent/TDO-2-medium";
 
+      at("branch-roles", low, "branchRoles names every branch and only the build's are build", (o) => JSON.stringify(Object.keys(o.branchRoles)) === JSON.stringify(o.branches)
+        && (name === "pro-ai-sdlc" ? Object.values(o.branchRoles).every((v) => v === "build")
+          : o.branchRoles["TDO-1/build"] === "build" && o.branchRoles["TDO-1/plan"] === "plan" && o.branchRoles["TDO-1/design"] === "design" && o.branchRoles["low-brief"] === "intent"
+            && Object.entries(o.branchRoles).filter(([, v]) => v === "build").map(([k]) => k).join() === "TDO-1/build,TDO-1-low,low"));
       at("describe-mode", null, "the manifest's step keys and no change", (o) => o.dir === null && JSON.stringify(keys(o)) === JSON.stringify(m.steps.map((s) => s.key)));
       const dm = status(null).out;
       add(`${name}-describe-facts`, "criteria file, writable folders, tracked files and a readonly agent",
@@ -178,6 +188,18 @@ export function runMethodologyCases() {
       const r0 = run("python3", ["-I", script, "--repo", repo, "--json", "intent/nope"], repo);
       add(`${name}-bad-folder-exits-2`, "exit 2 with a reason on stderr", r0.status === 2 && r0.stderr.trim().length > 0, `${r0.status} ${r0.stderr}`);
 
+      {
+        // --approver is one clean line; anything else is exit 2 and no JSON.
+        const long = "x".repeat(121);
+        for (const [label, bad] of [["newline", "a\nb"], ["control", "a\u0007b"], ["blank", "   "], ["too-long", long]]) {
+          const r = run("python3", ["-I", script, "--repo", repo, "--json", "--approver", bad, low], repo);
+          add(`${name}-bad-approver-${label}`, "exit 2 with a one-line reason and no JSON", r.status === 2 && r.stdout === "" && /approver/.test(r.stderr) && r.stderr.trim().split("\n").length === 1, `${r.status} ${r.stdout}${r.stderr}`);
+        }
+        const d0 = run("python3", ["-I", script, "--repo", repo, "--json", "--approver", "the owner"], repo);
+        let o0 = {}; try { o0 = JSON.parse(d0.stdout); } catch { /* reported */ }
+        add(`${name}-describe-names-approver`, "describe mode reports the approver", d0.status === 0 && o0.approver === "the owner" && validate(o0, STATUS_SCHEMA).length === 0, d0.stdout + d0.stderr);
+        add(`${name}-manifest-declares-approver-arg`, "status.approverArg is --approver", m.status.approverArg === "--approver", JSON.stringify(m.status));
+      }
       const wantFirst = m.steps[0].key;
       // --- the refusal paths, the same for every methodology -------------------------------------
       let nextNo = 20;
@@ -318,6 +340,15 @@ export function runMethodologyCases() {
         at("spec-written", low, "spec done and plan next", (o) => state(o, "spec") === "done" && o.next?.key === "plan" && o.next.command === "/pro-ai-sdlc:plan intent/TDO-1-low/spec.md");
         write(`${low}/plan.md`, plan("draft")); commit("plan");
         at("plan-draft-level1", low, "plan done, approvable, build blocked, no person needed at level 1", (o) => state(o, "plan") === "done" && o.approve?.commitFile === `${low}/plan.md` && o.next?.key === "build" && !!o.next.blocked && o.next.needsPerson === false && state(o, "build") === "blocked");
+        {
+          const { r, out } = statusAs(low, "the owner");
+          const ok = out && validate(out, STATUS_SCHEMA).length === 0 && out.approver === "the owner" && out.approve?.args.join(" ") === `approve-plan ${low} --approver the owner`;
+          add(`${name}-approver-in-approve-args`, "approve.args carry --approver and the output names it", ok, r.stdout + r.stderr);
+          const call = run("python3", ["-I", join(ROOT, "plugins", name, out.approve.script), ...out.approve.args, "--repo", repo], repo);
+          const text = readFileSync(join(repo, low, "plan.md"), "utf8");
+          add(`${name}-approver-call-records-name`, "the returned call approves under that name", call.status === 0 && /^Approver: the owner, /m.test(text) && /^Status: approved\.$/m.test(text), call.stdout + call.stderr + text);
+          git(repo, "checkout", "--", `${low}/plan.md`);
+        }
         const ap = run("python3", ["-I", script, "approve-plan", "--repo", repo, "--approver", "the owner", low], repo);
         add(`${name}-approve-plan-writes`, "exit 0 and Status: approved.", ap.status === 0 && /^Status: approved\.$/m.test(readFileSync(join(repo, low, "plan.md"), "utf8")), ap.stdout + ap.stderr);
         commit("approve");
@@ -350,6 +381,33 @@ export function runMethodologyCases() {
         add(`${name}-review-design`, "exit 0", r.status === 0, r.stdout + r.stderr);
         commit("review recorded");
         at("design-reviewed", med, "design done, approve offered, plan next but blocked", (o) => state(o, "design") === "done" && o.next?.key === "plan" && !!o.next.blocked && o.next.needsPerson === true && o.approve?.label === "Approve design" && o.approve.commitFile === `${med}/design-record.json`);
+        {
+          // A repo that names its roles by convention: the git user holds none, the host's --approver does.
+          const record = `${med}/design-record.json`;
+          const roles = (po, eng) => REVIEW.replace("product_owner: [Pat Product]", `product_owner: [${po}]`).replace("engineer: [Eve Engineer]", `engineer: [${eng}]`);
+          git(repo, "config", "user.name", "Someone Else");
+          write("REVIEW.md", roles("the owner", "the owner"));
+          commit("roles by convention");
+          at("convention-roles-no-flag", med, "no approve button without --approver, and the reason says why", (o) => o.approve === null && o.approver === "Someone Else" && /holds none of the roles/.test(o.steps[0].reason));
+          const withFlag = statusAs(med, "the owner");
+          const o1 = withFlag.out;
+          add(`${name}-convention-roles-approver-flag`, "approve offered for the owner with --name in its args",
+            o1 && validate(o1, STATUS_SCHEMA).length === 0 && o1.approver === "the owner" && o1.approve?.label === "Approve design" && o1.approve.args.slice(-2).join(" ") === "--name the owner", withFlag.r.stdout + withFlag.r.stderr);
+          const call = run("python3", ["-I", join(ROOT, "plugins", name, o1.approve.script), ...o1.approve.args], repo);
+          const rec = JSON.parse(readFileSync(join(repo, record), "utf8"));
+          add(`${name}-convention-roles-call-records-name`, "running the returned call records the approval under the owner", call.status === 0 && rec.approvals.length === 2 && rec.approvals.every((x) => x.name === "the owner"), call.stdout + call.stderr + JSON.stringify(rec));
+          git(repo, "checkout", "--", record);
+          // Only part of the roles: the reason names what the approver can approve and what needs someone else.
+          write("REVIEW.md", roles("the owner", "Eve Engineer"));
+          commit("roles split");
+          const part = statusAs(med, "the owner").out;
+          add(`${name}-convention-roles-partial`, "approve offered and the reason names both sides", part && !!part.approve && /the owner can approve as product_owner/.test(part.steps[0].reason) && /engineer needs someone else/.test(part.steps[0].reason), JSON.stringify(part));
+          const none = statusAs(med, "Nobody Here");
+          add(`${name}-approver-without-role`, "no button and a clear reason for an approver with no role", none.out && none.out.approve === null && none.out.approver === "Nobody Here" && /approver Nobody Here holds none of the roles/.test(none.out.steps[0].reason), none.r.stdout + none.r.stderr);
+          git(repo, "config", "user.name", "Eve Engineer");
+          write("REVIEW.md", REVIEW);
+          commit("restore roles");
+        }
         {
           // Roles: the button is absent where design.py approve would refuse.
           git(repo, "config", "user.name", "Nobody Here");
