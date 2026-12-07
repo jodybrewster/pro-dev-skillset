@@ -81,15 +81,8 @@ def plan_unclean(top, rel):
     return None
 
 
-def plan_problem(top, rel, plan):
-    """Why this plan may not be built, or None: tracked, clean, Status exactly approved, not built yet.
-
-    The same checks, in the same order, the command line runs. The status script calls this instead of copying it."""
-    unclean = plan_unclean(top, rel)
-    if unclean:
-        return unclean
-    with open(plan, encoding="utf-8") as fh:
-        text = fh.read()
+def plan_text_problem(rel, text):
+    """Why the plan text may not be built, or None: Status exactly approved and no Build commit yet."""
     value = plan_value(text)
     if value != "approved":
         return f"plan Status is {value}, not approved; approve it in {rel} and commit"
@@ -99,7 +92,19 @@ def plan_problem(top, rel, plan):
     return None
 
 
-def main():
+def plan_problem(top, rel, plan):
+    """Why this plan may not be built, or None: tracked, clean, Status exactly approved, not built yet.
+
+    The same checks, in the same order, the command line runs. The status script calls the two halves
+    (plan_unclean, plan_text_problem) instead of copying them."""
+    unclean = plan_unclean(top, rel)
+    if unclean:
+        return unclean
+    with open(plan, encoding="utf-8") as fh:
+        return plan_text_problem(rel, fh.read())
+
+
+def check():
     if len(sys.argv) != 2 or not sys.argv[1].strip():
         stop("usage: execute-gate.py <path to plan.md>")
     plan = os.path.abspath(sys.argv[1])
@@ -145,6 +150,15 @@ def main():
 
     print(json.dumps({"slug": slug, "branch": branch, "change_id": cid, "intent_dir": intent_dir,
                       "default_branch": default_branch(top)}))
+
+
+def main():
+    """The command line. A git that times out or cannot run is a one-line stop with exit 2, never a traceback."""
+    try:
+        check()
+    except (subprocess.SubprocessError, OSError) as e:
+        print(f"execute-gate: could not run a check: {e.__class__.__name__}: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

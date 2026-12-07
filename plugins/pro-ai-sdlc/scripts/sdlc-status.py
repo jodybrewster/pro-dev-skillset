@@ -28,6 +28,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -116,22 +117,29 @@ def describe():
 
 def status(root, arg, id_override=None):
     folder, rel = factory.folder_of(root, arg)
-    intent = read(os.path.join(root, rel, "intent.md"))
-    cid = change_id(os.path.join(root, rel, "intent.md"), id_override) if intent is not None else None
+    intent_path = os.path.join(root, rel, "intent.md")
+    intent = read(intent_path)
+    # The intent's own id the way execute-gate.py reads it; a well-formed --id only fills in when there is none.
+    cid = None
+    if intent is not None:
+        cid = gate.change_id(intent_path) or (id_override if id_override and gate.ID_RE.match(id_override) else None)
     spec = read(os.path.join(root, rel, "spec.md"))
     plan_rel = f"{rel}/plan.md"
-    plan_path = os.path.join(root, plan_rel)
-    plan = read(plan_path)
+    plan = read(os.path.join(root, plan_rel))
     value = gate.plan_value(plan) if plan is not None else None
+    unclean = gate.plan_unclean(root, plan_rel) if plan is not None else None  # once; the gate's own check
+    built = plan is not None and (value == "implemented" or bool(gate.build_commit(plan)))
     level, level_why = None, []
     if intent is not None:
         tip, _ = factory.default_tip(root)
         res = factory.level_for(root, tip, rel)
         level, level_why = res["level"], res["reasons"]
     dup = [ids.duplicate_line(s, f).replace("ids: ", "", 1) for s, f in (ids.duplicates(root) if cid else []) if s == cid]
+    stuck = set()      # steps written but missing something only the step itself can supply
+    pending = set()    # steps written and waiting for an approval or a commit
+    approvals = {}     # step key -> the approve entry a person may use for it
 
-    awaiting = None
-    needs_person = False
+    plan_approve = {"label": APPROVE_LABEL, "script": "scripts/sdlc-status.py", "args": ["approve-plan", rel], "commitFile": plan_rel}
     if intent is None:
         why = f"{rel}/intent.md does not exist"
         rows = [step_row(s, "blocked", why) for s in STEPS]
@@ -141,48 +149,52 @@ def status(root, arg, id_override=None):
             plan_row = step_row(STEPS[1], "blocked", "there is no spec.md to plan from") if spec is None else step_row(STEPS[1])
         elif value == "rejected":
             plan_row = step_row(STEPS[1], "blocked", "plan.md was rejected")
-            needs_person = True
-        elif value == "implemented" or gate.build_commit(plan):
+        elif built:
             plan_row = step_row(STEPS[1], "done", "plan.md is already built")
-        elif value == "approved" and not gate.plan_unclean(root, plan_rel):
+        elif value == "approved" and not unclean:
             plan_row = step_row(STEPS[1], "approved")
         elif value == "approved":
-            plan_row = step_row(STEPS[1], "done", gate.plan_unclean(root, plan_rel))
-            awaiting = plan_row
+            plan_row = step_row(STEPS[1], "done", unclean)
+            pending.add("plan")
         else:
             plan_row = step_row(STEPS[1], "done", f"plan.md Status is {value}, not approved")
-            awaiting = plan_row
-            needs_person = value != "draft" or (level or 1) > 1
+            pending.add("plan")
+            if value == "draft":
+                approvals["plan"] = plan_approve
         if plan is None:
             build_row = step_row(STEPS[2], "blocked", "there is no plan.md to build")
-        elif value == "implemented" or gate.build_commit(plan):
+        elif built:
             build_row = step_row(STEPS[2], "done")
         else:
-            why = gate.plan_problem(root, plan_rel, plan_path) or (dup[0] if dup else "")
+            why = unclean or gate.plan_text_problem(plan_rel, plan) or (dup[0] if dup else "")
             build_row = step_row(STEPS[2], "blocked", why) if why else step_row(STEPS[2])
         rows = [spec_row, plan_row, build_row]
 
+    def person(r):
+        """True when a person must act before the step after r can run."""
+        key = r["key"]
+        if key == "plan":
+            if r["state"] == "blocked":
+                return True
+            if r["state"] == "done" and key in pending:
+                return value != "approved" and (value != "draft" or (level or 1) > 1)
+            return (level or 1) > 1
+        return False
+
+    # The current step is the earliest one that is not finished. Approval is only ever offered for it.
     nxt = None
     approve = None
-    if awaiting is not None and value == "draft":
-        approve = {"label": APPROVE_LABEL, "script": "scripts/sdlc-status.py",
-                   "args": ["approve-plan", rel], "commitFile": plan_rel}
-    for r in rows:
-        if r["state"] in ("approved", "skipped") or (r["state"] == "done" and r is not awaiting):
-            continue
-        if r is awaiting:
-            # Written and waiting for approval or a commit: the step after it is next, blocked until that lands.
-            later = rows[rows.index(r) + 1]
-            nxt = {"key": later["key"], "command": command(later["key"], rel), "needsPerson": needs_person,
-                   "blocked": later["reason"] or None}
-        else:
-            nxt = {"key": r["key"], "command": command(r["key"], rel),
-                   "needsPerson": needs_person if r["key"] == "plan" else False,
-                   "blocked": r["reason"] if r["state"] == "blocked" else None}
-            # Above level 1 a person reads the spec before the plan is written.
-            if r["key"] == "plan" and (level or 1) > 1:
-                nxt["needsPerson"] = True
-        break
+    current = next((r for r in rows if not (r["state"] in ("approved", "skipped") or (r["state"] == "done" and r["key"] not in pending and r["key"] not in stuck))), None)
+    if current is not None and current["key"] in pending:
+        approve = approvals.get(current["key"])
+        # The step is written and waits for approval or a commit: the next one that still has to run follows it.
+        later = next((r for r in rows[rows.index(current) + 1:] if r["state"] in ("todo", "blocked")), None)
+        if later is not None:
+            nxt = {"key": later["key"], "command": command(later["key"], rel), "needsPerson": person(current),
+                   "blocked": later["reason"] or f"the {current['key']} is not approved yet"}
+    elif current is not None:
+        nxt = {"key": current["key"], "command": command(current["key"], rel), "needsPerson": person(current),
+               "blocked": current["reason"] if current["state"] == "blocked" else None}
     return {"schemaVersion": SCHEMA_VERSION, "dir": rel, "folder": folder, "id": cid, "level": level,
             "levelReasons": level_why, "steps": rows, "next": nxt, "approve": approve,
             "branches": branches(folder, cid), **static_facts()}
@@ -225,6 +237,9 @@ def main(argv):
         except (Refuse, factory.Refuse) as e:
             print(str(e), file=sys.stderr)
             return 2
+        except (subprocess.SubprocessError, OSError) as e:
+            print(f"sdlc-status: could not run a check: {e.__class__.__name__}: {e}", file=sys.stderr)
+            return 2
         return 0
     p = argparse.ArgumentParser(prog="sdlc-status.py", description=__doc__.split("\n")[0])
     p.add_argument("--repo", help="a path inside the repo (default: the current directory)")
@@ -237,6 +252,9 @@ def main(argv):
         print(json.dumps(status(root, a.dir, a.id) if a.dir else describe()))
     except (Refuse, factory.Refuse) as e:
         print(str(e), file=sys.stderr)
+        return 2
+    except (subprocess.SubprocessError, OSError) as e:
+        print(f"sdlc-status: could not run a check: {e.__class__.__name__}: {e}", file=sys.stderr)
         return 2
     return 0
 

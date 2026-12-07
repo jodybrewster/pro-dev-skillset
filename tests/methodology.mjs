@@ -97,14 +97,18 @@ function makeRepo(base) {
   git(repo, "config", "user.email", "eve@example.com");
   git(repo, "config", "commit.gpgsign", "false");
   const write = (rel, text) => { mkdirSync(dirname(join(repo, rel)), { recursive: true }); writeFileSync(join(repo, rel), text); };
-  const commit = (msg) => { git(repo, "add", "-A"); return git(repo, "commit", "-q", "-m", msg); };
+  const origin = join(base, "origin.git");
+  git(base, "init", "-q", "--bare", "-b", "main", origin);
+  const commit = (msg) => { git(repo, "add", "-A"); const r = git(repo, "commit", "-q", "-m", msg); git(repo, "push", "-q", "origin", "main"); return r; };
   write("REVIEW.md", REVIEW);
   write("PRODUCT.md", "# Product\n");
   write("SECURITY.md", "# Security\n");
   write("intent/project.json", JSON.stringify({ shortcode: "TDO" }) + "\n");
   write("intent/TDO-1-low/intent.md", intent({ id: "TDO-1", title: "Low", risk: "low" }));
   write("intent/TDO-2-medium/intent.md", intent({ id: "TDO-2", title: "Medium", risk: "medium" }));
+  git(repo, "remote", "add", "origin", origin);
   commit("start");
+  git(repo, "remote", "set-head", "origin", "main");
   return { repo, write, commit };
 }
 
@@ -156,6 +160,11 @@ export function runMethodologyCases() {
         const problems = validate(out, STATUS_SCHEMA);
         if (problems.length) return add(`${name}-${id}`, `${expect} (fits the schema)`, false, problems.join("; "));
         add(`${name}-${id}`, expect, check(out), JSON.stringify(out));
+        // The property: wherever status says the build is unblocked, the gate itself accepts the plan.
+        if (dir && out.steps.find((x) => x.key === "build")?.state === "todo") {
+          const g = run("python3", ["-I", join(ROOT, "plugins", name, "scripts", "execute-gate.py"), `${dir}/plan.md`], repo);
+          add(`${name}-${id}-gate-agrees`, "execute-gate.py accepts a plan status calls buildable", g.status === 0, g.stdout + g.stderr);
+        }
       };
       const keys = (o) => o.steps.map((s) => s.key);
       const state = (o, k) => o.steps.find((s) => s.key === k)?.state;
@@ -172,10 +181,10 @@ export function runMethodologyCases() {
       const wantFirst = m.steps[0].key;
       // --- the refusal paths, the same for every methodology -------------------------------------
       let nextNo = 20;
-      const mk = (slug, files = {}, { extra = "", id, noIntent = false } = {}) => {
+      const mk = (slug, files = {}, { extra = "", id, noIntent = false, risk = "low" } = {}) => {
         const n = nextNo++;
         const dir = `intent/TDO-${n}-${slug}`;
-        if (!noIntent) write(`${dir}/intent.md`, intent({ id: id ?? `TDO-${n}`, title: slug, risk: "low", extra }));
+        if (!noIntent) write(`${dir}/intent.md`, intent({ id: id ?? `TDO-${n}`, title: slug, risk, extra }));
         for (const [f, t] of Object.entries(files)) write(`${dir}/${f}`, t);
         commit(slug);
         return dir;
@@ -246,10 +255,46 @@ export function runMethodologyCases() {
         let o = {}; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
         add(`${name}-malformed-id-argument`, "a malformed --id is ignored", r.status === 0 && o.id === null && !JSON.stringify(o.branches).includes(".."), r.stdout + r.stderr);
       }
+      {
+        const dir = mk("own-id", {}, { id: "TDO-77" });
+        const r = run("python3", ["-I", script, "--repo", repo, "--json", "--id", "TDO-99", dir], repo);
+        let o = {}; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
+        add(`${name}-intent-id-beats-argument`, "the intent's own id wins over --id", o.id === "TDO-77" && o.branches.includes("TDO-77/build") && !JSON.stringify(o.branches).includes("TDO-99"), r.stdout + r.stderr);
+        const bare = mk("no-own-id", {});
+        const fm = join(repo, bare, "intent.md");
+        writeFileSync(fm, readFileSync(fm, "utf8").replace(/^id:.*\n/m, ""));
+        commit("drop the id");
+        const r2 = run("python3", ["-I", script, "--repo", repo, "--json", "--id", "TDO-98", bare], repo);
+        let o2 = {}; try { o2 = JSON.parse(r2.stdout); } catch { /* reported */ }
+        add(`${name}-argument-fills-missing-id`, "--id is used when the intent has none", o2.id === "TDO-98", r2.stdout + r2.stderr);
+      }
+      {
+        // A git that cannot run is a one-line exit 2 in the gate and the status script, never a traceback.
+        const py = run("python3", ["-c", "import sys;print(sys.executable)"], repo).stdout.trim();
+        const empty = join(base, "empty-path");
+        mkdirSync(empty, { recursive: true });
+        const dir = mk("no-git", { "plan.md": plan("approved") });
+        const nogit = (args) => spawnSync(py, args, { cwd: repo, env: { ...ENV, PATH: empty }, encoding: "utf8", timeout: 60000 });
+        const g = nogit(["-I", join(ROOT, "plugins", name, "scripts", "execute-gate.py"), `${dir}/plan.md`]);
+        add(`${name}-gate-no-git-exits-2`, "exit 2, one line, no traceback", g.status === 2 && !/Traceback/.test(g.stderr), `${g.status} ${g.stderr}`);
+        const st = nogit(["-I", script, "--repo", repo, "--json", dir]);
+        add(`${name}-status-no-git-no-traceback`, "no traceback", !/Traceback/.test(st.stderr) && (st.status === 0 || st.status === 2), `${st.status} ${st.stderr}`);
+      }
       if (name === "pro-ai-sdlc") {
         const dir = mk("plan-no-spec", { "plan.md": plan("draft") });
         at("plan-without-spec", dir, "spec is next, the plan does not skip it", (o) => state(o, "spec") === "todo" && o.next?.key === "spec");
       } else {
+        for (const q of ['""', "''", '"  "']) {
+          const dir = mk(`design-empty-${q.length}-${q.charCodeAt(0)}`, { "plan.md": plan("approved") }, { extra: `design: ${q}\n` });
+          at(`level1-quoted-empty-design-${q.length}-${q.charCodeAt(0)}`, dir, "a design: line the gate sees as named keeps the build blocked", (o) => state(o, "design") !== "skipped" && state(o, "build") === "blocked");
+          const g = run("python3", ["-I", join(ROOT, "plugins", name, "scripts", "execute-gate.py"), `${dir}/plan.md`], repo);
+          add(`${name}-gate-refuses-quoted-empty-design-${q.length}-${q.charCodeAt(0)}`, "the gate refuses too", g.status === 1, g.stdout + g.stderr);
+        }
+        {
+          // A draft plan never gets its approve button while the design is still to do.
+          const dir = mk("draft-plan-no-design", { "plan.md": plan("draft") }, { risk: "medium" });
+          at("draft-plan-design-todo", dir, "design is current: no approve, next is the design", (o) => state(o, "design") === "todo" && o.approve === null && o.next?.key === "design" && o.next.needsPerson === true);
+        }
         for (const [slug, bad] of [["design-dotdot", "../x.md"], ["design-home", "~/x.md"]]) {
           const dir = mk(slug, {}, { extra: `design: ${bad}\n` });
           const r = run("python3", ["-I", script, "--repo", repo, "--json", dir], repo);
@@ -262,7 +307,7 @@ export function runMethodologyCases() {
           try { symlinkSync("/etc/hosts", join(repo, "docs/designs/link.md")); } catch { /* no symlinks here */ }
           const r = run("python3", ["-I", script, "--repo", repo, "--json", dir], repo);
           let o = null; try { o = JSON.parse(r.stdout); } catch { /* reported */ }
-          add(`${name}-bad-design-path-symlink`, "exit 0 or a clean exit 2, never a traceback", (r.status === 0 || r.status === 2) && !/Traceback/.test(r.stderr), r.stdout + r.stderr);
+          add(`${name}-bad-design-path-symlink`, "exit 0 with the design row blocked, or a clean exit 2", !/Traceback/.test(r.stderr) && ((r.status === 0 && o && state(o, "design") === "blocked" && /symlink/.test(o.steps[0].reason)) || r.status === 2), r.stdout + r.stderr);
         }
       }
 
@@ -305,6 +350,23 @@ export function runMethodologyCases() {
         add(`${name}-review-design`, "exit 0", r.status === 0, r.stdout + r.stderr);
         commit("review recorded");
         at("design-reviewed", med, "design done, approve offered, plan next but blocked", (o) => state(o, "design") === "done" && o.next?.key === "plan" && !!o.next.blocked && o.next.needsPerson === true && o.approve?.label === "Approve design" && o.approve.commitFile === `${med}/design-record.json`);
+        {
+          // Roles: the button is absent where design.py approve would refuse.
+          git(repo, "config", "user.name", "Nobody Here");
+          at("design-reviewed-approver-without-role", med, "no approve button for a git user who holds no role", (o) => o.approve === null && o.next?.key === "design" && /holds none of the roles/.test(o.steps[0].reason));
+          git(repo, "config", "user.name", "Eve Engineer");
+          git(repo, "rm", "-q", "REVIEW.md");
+          commit("drop REVIEW.md");
+          at("design-reviewed-no-roles", med, "no approve button with no REVIEW.md on the default tip", (o) => o.approve === null && /REVIEW\.md/.test(o.steps[0].reason));
+          write("REVIEW.md", REVIEW);
+          commit("restore REVIEW.md");
+          // Design awaiting approval with the plan already approved: next is the build, never the approved plan.
+          write(`${med}/plan.md`, plan("approved"));
+          commit("plan approved early");
+          at("design-awaits-plan-approved", med, "approve is the design's and next is the blocked build", (o) => o.approve?.label === "Approve design" && o.next?.key === "build" && !!o.next.blocked && state(o, "plan") === "approved");
+          git(repo, "rm", "-q", `${med}/plan.md`);
+          commit("plan removed again");
+        }
         // The approve call the status names, run as it says: python3 <script> <args> from the repo root.
         const st = status(med).out;
         r = run("python3", ["-I", join(ROOT, "plugins", name, st.approve.script), ...st.approve.args, "--name", "Eve Engineer"], repo);
