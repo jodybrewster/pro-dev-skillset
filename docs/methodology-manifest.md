@@ -23,7 +23,7 @@ It names the loop and lists its steps; it carries no rules.
 }
 ```
 
-- `steps` are in order and the last one is the build. Each is one of the plugin's own slash commands, written in full with `{dir}` for the repo-relative change folder. `label` is the button, `doing` and `did` are the running and finished wording. `interactive: true` marks a command that asks the person questions and so cannot run in the background.
+- `steps` are in order and the last one is the build. Each is one of the plugin's own slash commands, written in full with `{dir}` for the repo-relative change folder. `label` is the button, `doing` and `did` are the running and finished wording. `interactive: true` marks a command that asks the person questions and so cannot run in the background. `worktree` says where a host starts the step's session: `"host"` (the default) in a git worktree the host made for the change, `"own"` in the project's main checkout, because the command creates and works in a git worktree of its own (a build does this). A host that starts an `own` step keeps the main checkout's branch and files as they were and may let the command run `git worktree add` and write inside the worktree it made.
 - `bare` are the command names a chat may report without the prefix.
 - `status` is a script inside the plugin, relative to its root. `status.approverArg` is `"--approver"` when the script accepts it (section 2); a manifest without it is called as before.
 
