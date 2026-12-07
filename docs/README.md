@@ -13,6 +13,7 @@ The agent file is [CLAUDE.md](../CLAUDE.md); the review policy is [REVIEW.md](..
 - [version-bump-law.md](./version-bump-law.md): the version-bump law in detail.
 - [hook-loading.md](./hook-loading.md): the hook-loading law in detail, including blocking on `Stop`.
 - [command-naming.md](./command-naming.md): the command-naming law in detail, every command's full name, what the check covers and how a block opts out.
+- [methodology-manifest.md](./methodology-manifest.md): how an SDLC plugin becomes a drop-in methodology for a host such as Mieruka: `sdlc-methodology.json`, the status script and the two JSON Schemas in [schemas/](./schemas/).
 - [factory.md](./factory.md): the software factory step by step, with a validation after each step: escalation levels, the role map, the runner and mieruka.
 - [factory-demo.md](./factory-demo.md): a fifteen-minute demo script of the factory on the factory-demo repo.
 - [ship-preflight.md](./ship-preflight.md): the record contract that `/pro-ship:ship` writes and the ship gate, the merge gate and pro-legal's release gate read.

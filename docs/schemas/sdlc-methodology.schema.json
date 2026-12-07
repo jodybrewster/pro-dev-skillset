@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jodybrewster/pro-dev-skillset/docs/schemas/sdlc-methodology.schema.json",
+  "title": "sdlc-methodology.json",
+  "description": "A plugin's description of its SDLC loop for a host such as Mieruka: the ordered steps (each one of the plugin's own slash commands) and the script that reports a change's state. No stage logic lives here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "prefix", "steps", "bare", "status"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The plugin name, without the marketplace." },
+    "name": { "type": "string", "minLength": 1 },
+    "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:$", "description": "The slash command prefix, the plugin name and a colon." },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "In order. The last step is the build.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "command", "label", "doing", "did"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "command": { "type": "string", "pattern": "^/[a-z][a-z0-9-]*:[a-z][a-z0-9-]* ?.*\\{dir\\}", "description": "The full slash command. {dir} is the repo-relative change folder." },
+          "label": { "type": "string", "minLength": 1, "description": "The button." },
+          "doing": { "type": "string", "minLength": 1 },
+          "did": { "type": "string", "minLength": 1 },
+          "interactive": { "type": "boolean", "description": "True when the command asks the person questions and so cannot run in the background." }
+        }
+      }
+    },
+    "bare": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "Command names a chat may report without the prefix." },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["script", "args"],
+      "properties": {
+        "script": { "type": "string", "minLength": 1, "description": "Relative to the plugin root. Runs as python3 <script> <args...> --repo <root> --json [<change dir>] with the project root as the working directory." },
+        "args": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

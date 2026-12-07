@@ -21,6 +21,7 @@ import { runExecuteCases } from "./execute.mjs";
 import { runFactoryCases } from "./factory.mjs";
 import { runIdsCases, changeIdProblems } from "./ids.mjs";
 import { runSdlcEgmCases } from "./sdlc-egm.mjs";
+import { runMethodologyCases } from "./methodology.mjs";
 import { runDemoKitCases } from "./demo-kit.mjs";
 import { runQualityHookCases } from "./quality-hooks.mjs";
 import { runShipHookCases } from "./ship-hooks.mjs";
@@ -1613,6 +1614,17 @@ checks["sdlc-egm"] = () => {
   if (skipped) { warnings.push(`sdlc-egm cases skipped - ${skipped}`); return { failures, warnings }; }
   if (!results.length) failures.push("tests/sdlc-egm.mjs produced no cases to run");
   for (const r of results) if (!r.ok) failures.push(`sdlc-egm ${r.id}: expected ${r.expect}${r.reason ? ` - ${r.reason}` : ""}`);
+  return { failures, warnings };
+};
+
+// methodology: each SDLC plugin's sdlc-methodology.json fits its schema and names real commands and a status script,
+// and sdlc-status.py prints schema-valid JSON at every stage of a change (cases in tests/methodology.mjs, docs/methodology-manifest.md).
+checks["methodology"] = () => {
+  const failures = [], warnings = [];
+  const { skipped, results } = runMethodologyCases();
+  if (skipped) { warnings.push(`methodology cases skipped - ${skipped}`); return { failures, warnings }; }
+  if (!results.length) failures.push("tests/methodology.mjs produced no cases to run");
+  for (const r of results) if (!r.ok) failures.push(`methodology ${r.id}: expected ${r.expect}${r.reason ? ` - ${r.reason}` : ""}`);
   return { failures, warnings };
 };
 

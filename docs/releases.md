@@ -4,12 +4,12 @@ The current version of every plugin, when it shipped and what it shipped.
 A release row is added or updated in the same PR as the version bump, and each version is tagged `<plugin>--v<version>` after the PR merges (see [RELEASING.md](../RELEASING.md)).
 Dates and commits come from `git log -- plugins/<name>`; the last tag column shows where tagging stood before this table existed.
 
-Marketplace `metadata.version`: 1.108.0.
+Marketplace `metadata.version`: 1.109.0.
 
 | Plugin | Version | Date | What shipped | Commit | Last tag before this table |
 |---|---|---|---|---|---|
-| pro-ai-sdlc | 0.23.2 | 2026-12-02 | Windows fix: scripts no longer crash on the missing `os.O_NOFOLLOW`; a symlink is refused by an lstat check there instead (`codex-run.py`, `methods.py`) | this PR | |
-| pro-ai-sdlc-egm | 0.3.1 | 2026-12-02 | Windows fix: scripts no longer crash on the missing `os.O_NOFOLLOW`; a symlink is refused by an lstat check there instead (`codex-run.py`) | this PR | none |
+| pro-ai-sdlc | 0.24.0 | 2026-12-07 | `sdlc-methodology.json` and `scripts/sdlc-status.py`: the plugin describes its loop and reports a change's state for any host, so Mieruka hardcodes no plugin name. Earlier: Windows fix: scripts no longer crash on the missing `os.O_NOFOLLOW`; a symlink is refused by an lstat check there instead (`codex-run.py`, `methods.py`) | this PR | |
+| pro-ai-sdlc-egm | 0.4.0 | 2026-12-07 | `sdlc-methodology.json` and `scripts/sdlc-status.py`: the plugin describes its loop and reports a change's state for any host, so Mieruka hardcodes no plugin name. Earlier: Windows fix: scripts no longer crash on the missing `os.O_NOFOLLOW`; a symlink is refused by an lstat check there instead (`codex-run.py`) | this PR | none |
 | pro-astro | 0.1.1 | 2026-10-16 | Standard original-skill footer on the four Astro skills | this PR | none |
 | pro-core | 0.30.1 | 2026-12-02 | Windows fix: `scripts/pro-dev.py` and `pro-dev-nudge.py` no longer crash on the missing `os.O_NOFOLLOW`, which broke every `/pro-core:pro-dev` call; a symlink is refused by the existing lstat checks there instead | this PR | |
 | pro-data | 0.4.5 | 2026-07-26 | Hooks merged into one `hooks/hooks.json` | 8597453 (PR 34) | pro-data--v0.2.0 |

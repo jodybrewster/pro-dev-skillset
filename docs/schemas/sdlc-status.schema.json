@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jodybrewster/pro-dev-skillset/docs/schemas/sdlc-status.schema.json",
+  "title": "sdlc-status output",
+  "description": "What a methodology's status script prints for one change folder, or in describe mode (no folder) for the facts that do not depend on a change. A host reads this and nothing else to know where a change stands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "dir", "folder", "id", "level", "steps", "next", "approve", "branches", "criteriaFile", "writable", "readonlyAgents", "tracked"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "dir": { "type": ["string", "null"], "description": "Repo-relative change folder. Null in describe mode." },
+    "folder": { "type": ["string", "null"] },
+    "id": { "type": ["string", "null"], "description": "The change id such as TST-1, null when the intent has none." },
+    "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 3 },
+    "levelReasons": { "type": "array", "items": { "type": "string" } },
+    "steps": {
+      "type": "array",
+      "description": "Every step of the manifest, in the manifest's order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "state", "reason", "marker", "approval", "skipAtLevel1"],
+        "properties": {
+          "key": { "type": "string" },
+          "state": { "enum": ["todo", "done", "approved", "blocked", "skipped"], "description": "todo: not started. done: written, and for a step that needs approval still waiting for it. approved: written and approved. blocked: cannot run, see reason. skipped: not needed at this level. A running step is the host's to know." },
+          "reason": { "type": "string", "description": "Why, for blocked, and what a done step still waits for. Empty otherwise." },
+          "marker": { "oneOf": [{ "type": "null" }, { "type": "object", "additionalProperties": false, "required": ["file"], "properties": { "file": { "type": "string" } } }, { "type": "object", "additionalProperties": false, "required": ["frontmatter"], "properties": { "frontmatter": { "type": "string" } } }], "description": "A hint for screens that list files: the file in the change folder the step leaves, or the intent frontmatter line that names it." },
+          "approval": { "oneOf": [{ "type": "null" }, { "type": "object", "additionalProperties": false, "required": ["planStatus"], "properties": { "planStatus": { "const": true } } }, { "type": "object", "additionalProperties": false, "required": ["script", "args"], "properties": { "script": { "type": "string" }, "args": { "type": "array", "items": { "type": "string" } } } }], "description": "How the step is approved, as a hint: the plan's Status line or a script check. Null when the step needs none." },
+          "skipAtLevel1": { "type": "boolean" }
+        }
+      }
+    },
+    "next": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "command", "needsPerson", "blocked"],
+          "properties": {
+            "key": { "type": "string" },
+            "command": { "type": "string", "description": "The slash command to run, {dir} already filled in." },
+            "needsPerson": { "type": "boolean", "description": "True when a person must act first: an interactive step, or an approval only a person gives." },
+            "blocked": { "type": ["string", "null"], "description": "Why the command cannot run yet, null when it can." }
+          }
+        }
+      ],
+      "description": "The first step that is not finished, or null when every step is."
+    },
+    "approve": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "script", "args", "commitFile"],
+          "properties": {
+            "label": { "type": "string" },
+            "script": { "type": "string", "description": "Relative to the plugin root. Run with python3 and the project root as the working directory." },
+            "args": { "type": "array", "items": { "type": "string" } },
+            "commitFile": { "type": "string", "description": "The file the call writes and the host commits. Repo-relative for a change; relative to the change folder in describe mode." }
+          }
+        }
+      ],
+      "description": "Present when a person can approve the current step from a button. In describe mode it names the plugin's approval and its args omit the change folder."
+    },
+    "branches": { "type": "array", "items": { "type": "string" }, "description": "Branch names a pull request for this change may use. Empty in describe mode." },
+    "criteriaFile": { "type": "string", "description": "The file in the change folder that holds the acceptance criteria." },
+    "writable": { "type": "array", "items": { "type": "string" }, "description": "Folders a background step may write, relative to the repo root. <slug> is the change folder's name." },
+    "readonlyAgents": { "type": "array", "items": { "type": "string" } },
+    "tracked": { "type": "array", "items": { "type": "string" }, "description": "Files in the change folder a host watches for changes." }
+  }
+}

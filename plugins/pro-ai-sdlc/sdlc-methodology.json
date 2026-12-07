@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "pro-ai-sdlc",
+  "name": "AI-native SDLC",
+  "prefix": "pro-ai-sdlc:",
+  "steps": [
+    { "key": "spec", "command": "/pro-ai-sdlc:spec {dir}/intent.md", "label": "Create spec", "doing": "Creating spec", "did": "Spec created" },
+    { "key": "plan", "command": "/pro-ai-sdlc:plan {dir}/spec.md", "label": "Create plan", "doing": "Creating plan", "did": "Plan created" },
+    { "key": "build", "command": "/pro-ai-sdlc:execute {dir}/plan.md", "label": "Build", "doing": "Building", "did": "Built" }
+  ],
+  "bare": ["intent", "spec", "plan", "execute"],
+  "status": { "script": "scripts/sdlc-status.py", "args": [] }
+}
