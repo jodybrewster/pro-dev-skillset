@@ -616,14 +616,86 @@ def enabled_install(root: str, plugin: str, rel: str) -> str | None:
     return user[-1] if user else None
 
 
+METHOD_PREFIX = re.compile(r"[a-z][a-z0-9-]*:")
+
+
+def method_prefix(base: str) -> str | None:
+    """The command prefix (`pro-ai-sdlc-egm:`) of the methodology manifest in a plugin folder, or None."""
+    try:
+        data = json.loads(read(os.path.join(base, "sdlc-methodology.json")))
+    except ValueError:
+        return None
+    prefix = data.get("prefix") if isinstance(data, dict) else None
+    return prefix if isinstance(prefix, str) and METHOD_PREFIX.fullmatch(prefix) else None
+
+
+def methodology_candidates(root: str) -> list[tuple[str, str, str]]:
+    """(plugin, prefix, folder) for each methodology plugin this repo has enabled: a plugin whose folder holds an
+    `sdlc-methodology.json` and that `enabledPlugins` (user settings, then the committed project settings) turns on,
+    or that is installed for this project and not turned off. The prefix is the one the manifest names, so no plugin
+    name is listed here. A folder beside this script counts when no settings name a methodology plugin at all (the
+    repo layout the tests and a development checkout use). Empty when none is found."""
+    enabled = enabled_plugins(root)
+    installed = read_installed()
+    mkt = own_marketplace(installed)
+    roots = (root, main_checkout(root))
+    out: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    for key, recs in installed.items():
+        name, _, m = key.partition("@")
+        if (mkt and m != mkt) or not isinstance(recs, list):
+            continue
+        setting = enabled.get(key, (None, None))[0]
+        if setting is False:
+            continue
+        for r in recs:
+            if not isinstance(r, dict) or not r.get("installPath"):
+                continue
+            scope = r.get("scope")
+            covers = scope == "user" or (scope in ("project", "local") and r.get("projectPath")
+                                         and any(is_under(r0, os.path.realpath(str(r["projectPath"]))) for r0 in roots))
+            if not covers or (scope == "user" and setting is not True):
+                continue
+            prefix = method_prefix(str(r["installPath"]))
+            if prefix and name not in seen:
+                seen.add(name)
+                out.append((name, prefix, str(r["installPath"])))
+    named = {k.partition("@")[0] for k, (v, _l) in enabled.items() if v is True}
+    plugins_dir = os.path.dirname(OWN_ROOT)
+    try:
+        siblings = sorted(os.listdir(plugins_dir))
+    except OSError:
+        siblings = []
+    dev_layout = not out and not named
+    for name in siblings:
+        base = os.path.join(plugins_dir, name)
+        prefix = method_prefix(base) if os.path.isdir(base) else None
+        if prefix and name not in seen and (name in named or dev_layout):
+            seen.add(name)
+            out.append((name, prefix, base))
+    return out
+
+
+def verifier_agents(root: str) -> list[str]:
+    """The agent names a done verifier result may carry: `<prefix>verifier` of each enabled methodology plugin,
+    else the default plugin's."""
+    names = [prefix + "verifier" for _p, prefix, _b in methodology_candidates(root)]
+    return names or [VERIFIER_AGENT]
+
+
 def verifier_state(root: str) -> tuple[bool, str | None]:
-    """(available, disabled_by): whether pro-ai-sdlc's verifier can be dispatched, and which settings
+    """(available, disabled_by): whether the enabled methodology's verifier can be dispatched, and which settings
     source disabled an install that would otherwise have counted (None when none did).
-    Available means the in-place sibling or an install record (project or local scope covering root,
-    then user scope) whose plugin settings do not disable.
+    Available means an `agents/verifier.md` in an enabled methodology plugin: a folder beside this script or an install
+    record (project or local scope covering root, then user scope) whose plugin settings do not disable.
+    With no methodology plugin found, pro-ai-sdlc is the one asked about, as before.
     The repo's own plugins/ folder never counts, it proves a file and not an install."""
     rel = os.path.join("agents", "verifier.md")
-    if os.path.isfile(os.path.join(os.path.dirname(OWN_ROOT), "pro-ai-sdlc", rel)):
+    candidates = methodology_candidates(root)
+    if any(os.path.isfile(os.path.join(base, rel)) for _p, _x, base in candidates):
+        return True, None
+    names = [p for p, _x, _b in candidates] or ["pro-ai-sdlc"]
+    if not candidates and os.path.isfile(os.path.join(os.path.dirname(OWN_ROOT), "pro-ai-sdlc", rel)):
         return True, None
     installed = read_installed()
     mkt = own_marketplace(installed)
@@ -631,7 +703,7 @@ def verifier_state(root: str) -> tuple[bool, str | None]:
     disabled_by = None
     for key, recs in installed.items():
         name, _, m = key.partition("@")
-        if name != "pro-ai-sdlc" or (mkt and m != mkt) or not isinstance(recs, list):
+        if name not in names or (mkt and m != mkt) or not isinstance(recs, list):
             continue
         off = enabled.get(key, (None, None))
         for r in recs:
@@ -950,6 +1022,77 @@ def model_mode():
 # --- review model: end -------------------------------------------------------------------------
 
 
+# --- review evidence --------------------------------------------------------------------------
+# A reviewer's status is written by the caller. The script records what it could confirm for itself:
+# `evidence` is `classifier` (it ran pro-security's classifier over the diff and found no surface), `report`
+# (the saved report file holds the tally the record claims) or `asserted` (nothing confirms it).
+
+def evidence_mode():
+    """warn or enforce, from `mode.review-evidence` in the guard folder alone; warn by default (ADR-0016)."""
+    d = os.environ.get("CLAUDE_GUARD_DIR") or os.path.join(os.path.expanduser("~"), ".claude", "hooks")
+    try:
+        with open(os.path.join(d, "mode.review-evidence"), encoding="utf-8") as fh:
+            return "enforce" if fh.readline().strip() == "enforce" else "warn"
+    except OSError:
+        return "warn"
+
+
+CODE_TALLY = re.compile(r"important: (\d+)  nits: \d+  pre-existing: \d+  skipped: \d+")
+SECURITY_TALLY = re.compile(r"blocking: (\d+)  should-fix: (\d+)  notes: \d+")
+
+
+def report_evidence(root: str, which: str, rec: dict) -> str:
+    """`report` when `.pro-dev/ship/review-<which>.md` holds a tally line that matches the record's counts, else `asserted`."""
+    lines = [l for l in read(os.path.join(root, ".pro-dev", "ship", f"review-{which}.md")).splitlines() if l.strip()]
+    if not lines:
+        return "asserted"
+    if which == "code":
+        m = CODE_TALLY.fullmatch(lines[0].strip())
+        return "report" if m and int(m.group(1)) == rec["important"] == rec["blocking"] else "asserted"
+    m = SECURITY_TALLY.fullmatch(lines[-1].strip())
+    return "report" if m and int(m.group(1)) == rec["blocking"] and int(m.group(2)) == rec["important"] else "asserted"
+
+
+def security_surface(root: str, base: str, head: str) -> str:
+    """`none`, `surface` or `unknown`, from pro-security's classifier run over the diff by this script. The caller's
+    word that there is no surface is never taken."""
+    classifier = find_sibling(root, "pro-security", "security_surface.py")
+    if classifier == "not-installed":
+        return "unknown"
+    try:
+        # Bytes both ways: a diff may hold bytes that are not UTF-8.
+        diff = subprocess.run(["git", "diff", f"{base}...{head}"], cwd=root, capture_output=True, timeout=60)
+        if diff.returncode != 0:
+            return "unknown"
+        out = subprocess.run([sys.executable, classifier], input=diff.stdout, capture_output=True, cwd=root, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    if out.returncode != 0:
+        return "unknown"
+    return "surface" if out.stdout.strip() else "none"
+
+
+def add_evidence(root: str, reviewers: dict, base: str, head: str) -> list[str]:
+    """Set `evidence` on the code and security records. Refuses a security `skipped-no-surface` when the classifier
+    finds surface. Returns the reviewers whose status rests on nothing but the caller's word."""
+    asserted = []
+    for which in ("code", "security"):
+        rec = reviewers[which]
+        if rec["status"] == "skipped-no-surface":
+            seen = security_surface(root, base, head)
+            if seen == "surface":
+                raise Refuse("pr-check: reviewers.security.status skipped-no-surface is refused, the classifier finds security surface in this diff. Dispatch the security reviewer.")
+            rec["evidence"] = "classifier" if seen == "none" else "asserted"
+        elif rec["status"] in ("done", "inline"):
+            rec["evidence"] = report_evidence(root, which, rec)
+        else:
+            rec["evidence"] = None
+        if rec["evidence"] == "asserted":
+            asserted.append(which)
+    return asserted
+# --- review evidence: end ------------------------------------------------------------------------
+
+
 # ---------------------------------------------------------------------------
 # stamp (R11 to R15): the one writer of .pro-dev/ship/pr-check.json. The contract is
 # docs/pr-check-stamp.md; pr-gate.py and pro-security's push gate read the file.
@@ -1049,13 +1192,14 @@ def verifier_record(raw, root: str) -> dict:
     # Checked before any git call sees it, so a value such as `--output=x` never reaches an argv.
     if vhead is not None and not (isinstance(vhead, str) and SHA_RE.fullmatch(vhead)):
         raise Refuse("pr-check: reviewers.verifier.head must be 40 lowercase hex characters or null")
-    if status == "done" and agent != VERIFIER_AGENT:
-        raise Refuse(f"pr-check: a done verifier result needs agent {VERIFIER_AGENT}")
+    accepted = verifier_agents(root)
+    if status == "done" and agent not in accepted:
+        raise Refuse(f"pr-check: a done verifier result needs agent {' or '.join(accepted)}, the verifier of the methodology this repo has enabled")
     disabled_by = None
     if status == "not-installed":
         available, disabled_by = verifier_state(root)
         if available:
-            raise Refuse("pr-check: reviewers.verifier.status not-installed is refused, pro-ai-sdlc's verifier is installed and enabled. Dispatch it.")
+            raise Refuse("pr-check: reviewers.verifier.status not-installed is refused, the methodology's verifier is installed and enabled. Dispatch it.")
     rec = {"agent": agent, "status": status, "verdict": verdict, "head": vhead}
     if disabled_by:
         rec["disabled_by"] = disabled_by
@@ -1141,7 +1285,7 @@ def verifier_counts(root: str, v: dict, head: str) -> bool:
     intent/ paths changed since (the deleted side of a rename included, so --no-renames). A symlink,
     a mode change or a submodule in that set voids it."""
     vhead = v.get("head")
-    if v.get("status") != "done" or v.get("agent") != VERIFIER_AGENT or not vhead:
+    if v.get("status") != "done" or v.get("agent") not in verifier_agents(root) or not vhead:
         return False
     if vhead == head:
         return True
@@ -1314,7 +1458,8 @@ def codex_record(raw) -> dict:
 
 
 def compute_result(checks: list, floor: str, mutation: dict, reviewers: dict, missing: list | None = None,
-                   verifier_counted: bool = False, verifier_needed: bool = True, model_enforce: bool = False) -> str:
+                   verifier_counted: bool = False, verifier_needed: bool = True, model_enforce: bool = False,
+                   asserted: bool = False) -> str:
     """The result rule of docs/pr-check-stamp.md; the first match wins. verifier_counted is
     verifier_counts() for reviewers.verifier (R12); verifier_needed is False for an intent-only range.
     model_enforce is true when mode.review-model is enforce: a reviewer with model_ok false is then
@@ -1327,6 +1472,9 @@ def compute_result(checks: list, floor: str, mutation: dict, reviewers: dict, mi
     if missing:
         return "incomplete"
     if model_enforce and any(reviewers[k].get("model_ok") is False for k in ("code", "security")):
+        return "incomplete"
+    # A reviewer status nothing but the caller's word backs is never a clean pass.
+    if asserted:
         return "incomplete"
     mutation_ok = mutation.get("status") in ("killed", "skipped") or (
         mutation.get("status") == "survived" and mutation.get("accepted") is True)
@@ -1410,6 +1558,12 @@ def cmd_stamp(root: str, args: list[str]) -> dict:
         missing.append("floor")
     if not isinstance(run.get("mutation"), dict):
         missing.append("mutation")
+    asserted_by = add_evidence(root, reviewers, base, head)
+    # `skipped-no-surface` rests on the classifier alone: asserted, it is never a pass. A done or inline report with no
+    # matching report file is asserted too; that only blocks a pass under mode.review-evidence enforce (warn by default).
+    blocking_asserted = bool([w for w in asserted_by if reviewers[w]["status"] == "skipped-no-surface"]) or (evidence_mode() == "enforce" and bool(asserted_by))
+    for which in asserted_by:
+        print(f"pr-check: warn, {which} review status {reviewers[which]['status']} is asserted: nothing the script could read confirms it", file=sys.stderr)
     for line in model_lines(reviewers, rules):
         print(line, file=sys.stderr)
         if ", REVIEW.md names no model" not in line:
@@ -1433,7 +1587,7 @@ def cmd_stamp(root: str, args: list[str]) -> dict:
         "mutation": mutation,
         "reviewers": reviewers,
         "result": compute_result(checks, floor, mutation, reviewers, missing, verifier_counts(root, reviewers["verifier"], head),
-                                 not intent_only(root, base, head), mode == "enforce"),
+                                 not intent_only(root, base, head), mode == "enforce", blocking_asserted),
         "sources": run.get("sources") if isinstance(run.get("sources"), dict) else {"floor-guard": "not-installed"},
     }
     if risk is not None:

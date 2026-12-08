@@ -121,7 +121,7 @@ git diff <base>...HEAD | python3 "$SURFACE"
 
 Any output means security surface.
 `find` reporting `not-installed` means the security reviewer is recorded `not-installed`.
-No surface means it is recorded `skipped-no-surface`.
+No surface means it is recorded `skipped-no-surface`, and `stamp` runs the classifier over the diff again itself: it refuses the record when surface is found, and an unconfirmed one is stored with `evidence` `asserted` and never gives `pass`. Never choose `skipped-no-surface` by looking at the diff yourself.
 
 ### Handoff
 
@@ -198,12 +198,13 @@ Choose from the agents the host offers:
 
 - Code review: `pro-quality:code-reviewer` (plus every other reviewer in `demands.reviewers`), else `pro-ai-sdlc:reviewer`, else record `not-installed` (not `could-not-run`) in `--reviewers`.
 - Security review, only on surface: `pro-security:security-architect` in diff mode.
-- Verifier: `pro-ai-sdlc:verifier`, when `python3 "$CHECK" find pro-ai-sdlc agents/verifier.md` prints a path.
+- Verifier: the `verifier` agent of the methodology plugin the repo has enabled, named `<prefix>verifier` after the `prefix` in that plugin's `sdlc-methodology.json` (`pro-ai-sdlc:verifier`, `pro-ai-sdlc-egm:verifier`), when `python3 "$CHECK" find --enabled <that plugin> agents/verifier.md` prints a path. `stamp` accepts the enabled plugin's agent name and refuses another.
   Hand it the same four fields as the reviewers (ADR-0012) and nothing else.
   It runs the repo's verify command and exercises the change, so start it in the same turn as the reviewers and let it run beside them.
   It writes nothing.
 
-Save the code reviewer's report verbatim to `.pro-dev/ship/review-code.md`.
+Save the code reviewer's report verbatim to `.pro-dev/ship/review-code.md` and the security reviewer's to `.pro-dev/ship/review-security.md`: `stamp` reads their tally lines as the evidence for `done` and `inline`.
+The lines `documents`, `floor` and the others in the report print exactly what the script or the checker exit code gave; none is written from your own reading.
 
 When the host cannot dispatch subagents, say so.
 Apply each reviewer's own skill in this session instead, record the reviewer as `inline` and note that the context was not fresh.
@@ -222,7 +223,7 @@ Build the `verifier` record from the report's own lines, never from your reading
 - `head`: the 40 hex sha on its first line, `HEAD: <sha>`.
 - `verdict`: the last line, `VERDICT: pass`, `VERDICT: fail` or `VERDICT: incomplete`.
   A report with no `HEAD:` line, no verdict line or a non-hex sha is `could-not-run` with `verdict` and `head` null.
-- Done: `{"agent": "pro-ai-sdlc:verifier", "status": "done", "verdict": <verdict>, "head": <sha>}`.
+- Done: `{"agent": "<prefix>verifier", "status": "done", "verdict": <verdict>, "head": <sha>}`.
 - The `find` above printed `not-installed`: `{"agent": null, "status": "not-installed", "verdict": null, "head": null}`.
   `stamp` looks for the agent file itself and refuses this record when the file is there.
 - The dispatch failed or the host cannot dispatch subagents: `status` `could-not-run`.

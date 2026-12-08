@@ -105,22 +105,24 @@ Each element of `checks` is one command that `run` executed or could not find.
 | `host` | string | `claude` or `codex`, the host that ran the reviewer; `stamp` reads a missing value as `claude` and refuses any other |
 | `model` | string or null | the model id the reviewer ran on (letters, digits and `._:/@[]-`, at most 100 characters); null when nobody recorded one |
 | `model_ok` | boolean or null | for a `done` or `inline` reviewer, whether `model` meets the host's rule in `REVIEW.md`; null for a reviewer that did not run or a host with no rule |
+| `evidence` | string or null | what the script confirmed for itself: `classifier` (it ran pro-security's classifier over the diff and found no surface), `report` (`.pro-dev/ship/review-code.md` or `review-security.md` holds the tally line the record claims) or `asserted` (nothing the script could read confirms the status); null for a reviewer that did not run |
 
 `host`, `model` and `model_ok` came with the reaching-done change (spec-m2); a stamp written before it has none of them and readers ignore their absence.
-`skipped-no-surface` is only valid for `security`.
+`skipped-no-surface` is only valid for `security`, and the caller does not get to say it: `stamp` runs the classifier itself over `<base>...<head>`. Surface found refuses the stamp. No classifier to ask records `evidence` `asserted`, and an asserted `skipped-no-surface` never gives `pass`.
+A `done` or `inline` reviewer whose report file is missing or holds another tally records `evidence` `asserted` and `stamp` prints a warning. That blocks `pass` only when `mode.review-evidence` holds `enforce` in the guard folder alone; it is warn by default ([ADR-0016](./decisions/0016-gate-enforce-rule.md)).
 `inline` means the host could not dispatch a subagent and the skill applied the reviewer's skill in the same session, with a context that was not fresh.
 A reviewer that was not dispatched has `blocking` 0 and `important` 0.
 
 ### The verifier
 
-`reviewers.verifier` is the independent verifier pass of `pro-ai-sdlc:verifier`.
+`reviewers.verifier` is the independent verifier pass of the enabled methodology's verifier agent: `<prefix>verifier`, where `<prefix>` is the `prefix` of the `sdlc-methodology.json` in each plugin the repo has enabled (`pro-ai-sdlc:verifier`, `pro-ai-sdlc-egm:verifier`). No plugin name is listed in the script. A repo with no methodology plugin found is asked about `pro-ai-sdlc:verifier`.
 `schema` stays 1.
 A stamp written before the field existed has no `verifier` key and the readers ignore it because they read only `result`.
 `stamp` writes the key every time: when the caller passes none it records `{"agent": null, "status": "could-not-run", "verdict": null, "head": null}`.
 
 | Field | Type | Allowed values |
 |---|---|---|
-| `agent` | string or null | `pro-ai-sdlc:verifier` for `done`, which `stamp` requires; null otherwise |
+| `agent` | string or null | the enabled methodology's `<prefix>verifier` for `done`, which `stamp` requires; null otherwise |
 | `status` | string | `done`, `not-installed` or `could-not-run` |
 | `verdict` | string or null | `pass`, `fail` or `incomplete` from the report's last line; null when there was no verdict |
 | `head` | string or null | the 40 lowercase hex sha from the report's first line, `HEAD: <sha>`; null when there was none |
@@ -128,9 +130,9 @@ A stamp written before the field existed has no `verifier` key and the readers i
 `stamp` checks the record before it uses it:
 
 - `head` must be 40 lowercase hex characters or null and is refused otherwise, before any git command sees it.
-- A `done` record needs `agent` `pro-ai-sdlc:verifier`.
+- A `done` record needs `agent` to be the verifier of an enabled methodology plugin (`<prefix>verifier`). A plugin counts as enabled when `enabledPlugins` (user settings, then the HEAD copy of the committed project settings) turns it on or it is installed for the project and not turned off; a folder beside the script counts when no settings name a methodology plugin.
 - `not-installed` is refused when `verifier_available` is true, so a session cannot declare a dispatchable verifier absent.
-  The verifier is available when `pro-ai-sdlc` has `agents/verifier.md` as an in-place sibling or in an install record (project or local scope covering the repo, then user scope).
+  The verifier is available when an enabled methodology plugin (`pro-ai-sdlc` when none is found) has `agents/verifier.md` as an in-place sibling or in an install record (project or local scope covering the repo, then user scope).
   The repo's own `plugins/` folder never counts, because it proves a file and not an install.
   An install that `enabledPlugins` sets to false is not available.
   Only two sources are read: `~/.claude/settings.json`, then the HEAD copy of the repo's `.claude/settings.json` (`git show HEAD:.claude/settings.json`), with the later one winning.
@@ -230,7 +232,7 @@ The first rule that matches wins.
    - `floor` is `pass`, `not-installed` or `not-found`;
    - `mutation.status` is `killed` or `skipped`, or it is `survived` with `accepted` true;
    - `reviewers.code.status` is `done` or `inline`;
-   - `reviewers.security.status` is `done`, `inline` or `skipped-no-surface`;
+   - `reviewers.security.status` is `done`, `inline` or `skipped-no-surface` (not an asserted `skipped-no-surface`, and, only under `mode.review-evidence` enforce, not a `done` or `inline` reviewer whose `evidence` is `asserted`);
    - `reviewers.verifier.status` is `not-installed`, or it counts for HEAD and has `verdict` `pass`.
 4. `incomplete` in every other case.
 
