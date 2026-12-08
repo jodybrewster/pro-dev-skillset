@@ -127,6 +127,9 @@ When `/merge-pr` runs on a PR, use the classifier this way:
    A `gh api .../pulls/<n>/merge` call pins with `-f sha=<headRefOid>`.
 5. When `gh` cannot answer, the gate treats the PR as high and says why.
    Fix the cause (sign in, reach the network, name the repo with `-R`) and run the merge again.
+6. After the merge lands, the last step is the cleanup.
+   From the main checkout run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py"` for a dry run, then again with `--apply`.
+   It removes the clean worktrees and the branches the merged PR leaves behind and keeps anything with unsaved work, an open PR or unmerged changes, with a reason for each.
 
 ## Overrides
 

@@ -18,6 +18,7 @@ import { runGuardCases } from "./guards.mjs";
 import { runSecurityHookCases } from "./security-hooks.mjs";
 import { runSdlcHookCases } from "./sdlc-hooks.mjs";
 import { runExecuteCases } from "./execute.mjs";
+import { runCleanupCases } from "./cleanup.mjs";
 import { runFactoryCases } from "./factory.mjs";
 import { runIdsCases, changeIdProblems } from "./ids.mjs";
 import { runSdlcEgmCases } from "./sdlc-egm.mjs";
@@ -1482,6 +1483,21 @@ checks["execute-scripts"] = () => {
   }
   if (!results.length) failures.push("tests/execute.mjs produced no cases to run");
   for (const r of results) if (!r.ok) failures.push(`execute ${r.id}: expected ${r.expect}${r.reason ? ` - ${r.reason}` : ""}`);
+  return { failures, warnings };
+};
+
+// cleanup-merged.py removes worktrees and branches after a merge, so a removal of dirty work,
+// of an open PR's base or of anything still unmerged is the failure to catch. The case table
+// lives in tests/cleanup.mjs, which also checks the copies in the plugins match pro-core's.
+checks["cleanup-scripts"] = () => {
+  const failures = [], warnings = [];
+  const { skipped, results } = runCleanupCases();
+  if (skipped) {
+    warnings.push(`cleanup script cases skipped - ${skipped}`);
+    return { failures, warnings };
+  }
+  if (!results.length) failures.push("tests/cleanup.mjs produced no cases to run");
+  for (const r of results) if (!r.ok) failures.push(`cleanup ${r.id}${r.reason ? ` - ${r.reason}` : ""}`);
   return { failures, warnings };
 };
 

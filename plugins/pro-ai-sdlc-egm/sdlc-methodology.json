@@ -9,5 +9,6 @@
     { "key": "build", "command": "/pro-ai-sdlc-egm:execute {dir}/plan.md", "label": "Build", "doing": "Building", "did": "Built", "worktree": "own" }
   ],
   "bare": ["intent", "design", "plan", "execute"],
+  "afterMerge": { "script": "scripts/cleanup-merged.py", "args": ["--apply"], "label": "Clean up merged worktrees and branches" },
   "status": { "script": "scripts/sdlc-status.py", "args": [], "approverArg": "--approver" }
 }

@@ -52,13 +52,19 @@ Run every command from the repo root.
    python3 "$SHIP" deployed --target <id> --deployed-at <iso> [--env <env>] [--url <url>] [--commit <sha>] [--outcome succeeded|failed|rolled-back] --checks .pro-dev/ship/deploy-checks.json
    ```
 
-   Each form also takes `--confirm-pr <n>` or `--confirm-commit <sha>` (step 6).
+   Each form also takes `--confirm-pr <n>` or `--confirm-commit <sha>` (step 7).
 
    `--from-tag` and `--from-github` fill the facts themselves, so leave out `--url`, `--commit`, `--outcome` and `--deployed-at`.
    `--from-tag` with no `--checks` records `partial`, because a tag proves nothing ran.
 5. Print the status, the evidence key, the path it wrote and, when one was written, the mieruka copy.
    When the status is `fail` or a check is a `finding`, point at the rollback triggers and steps in the record and leave the decision to the person.
-6. When a check is still `confirm`, offer once to post a confirmation request and wait for the answer.
+6. Clean up.
+   A shipped change leaves worktrees and merged branches behind, so cleaning them is the final step of shipping.
+   From the main checkout run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py"` and show the table, then run it again with `--apply`.
+   It removes only a worktree with no uncommitted or untracked changes whose branch has a merged pull request (or that is detached on a commit already on the default branch), a local branch whose changes are on the default branch or merged and a remote branch with a merged pull request that no open pull request uses as head or base.
+   It keeps everything else and says why.
+   Skip it only when the deploy failed or was rolled back, and say so.
+7. When a check is still `confirm`, offer once to post a confirmation request and wait for the answer.
    It goes on the PR when the deploy came from one and otherwise on the deployed commit, such as the tagged sha of a tag release.
    Only on a yes run `python3 "$SHIP" confirm request --head <the PR head or the deployed commit> --items '<JSON list of the confirm items>' [--pr <n>]` and print the URL it returns.
    The items are the check names, such as `rollback dry run` or `tests on a clean checkout of the tag`.

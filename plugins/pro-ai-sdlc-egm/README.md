@@ -14,6 +14,11 @@ It is a Claude Code only plugin: its commands target Claude Code and make no pro
 | Say what you want | `/pro-ai-sdlc-egm:intent` | product, or anyone with an idea or a bug | `intent/<ID>-<slug>/intent.md` |
 | Agree the solution | `/pro-ai-sdlc-egm:design` | design and engineering, with product signing the goals | `docs/designs/<feature>.md` and `design-record.json` beside the intent |
 | Build it | `/pro-ai-sdlc-egm:execute` | engineering, or the factory for small work | `plan.md` beside the intent, the code, the tests and an open PR; never a merge |
+| Clean up | `scripts/cleanup-merged.py --apply` | whoever merges, or the factory after its merge | the final step of shipping: removes the clean worktrees and the merged local and remote branches the change leaves behind and keeps the rest, with a reason |
+
+The cleanup is the last step after the merge.
+`/pro-ai-sdlc-egm:pr-babysit` runs it on a PR it finds merged and the factory runner runs it after its own merge.
+It is a dry run unless `--apply` is given and it removes only a worktree with no uncommitted or untracked changes whose branch has a merged pull request (or that is detached on a commit already on the default branch), a local branch whose changes are on the default branch or merged and a remote branch with a merged pull request that no open pull request uses as head or base.
 
 A person always creates an intent and a person always accepts it.
 A brainstorm is a depth of `/pro-ai-sdlc-egm:intent` and `/pro-ai-sdlc-egm:intent` also reads a brief, a PRD or notes and asks only what they leave open.
@@ -98,7 +103,7 @@ A headless run also needs `git add` and `git commit` allowed.
 | `/pro-ai-sdlc-egm:adr` | an ADR for a decision with no change behind it |
 | `/pro-ai-sdlc-egm:review` | findings, a local finding ledger and, on a yes, one line in the agent file when a class of finding repeats |
 | `/pro-ai-sdlc-egm:incident` | `incident.md` beside a new `intent.md`, with the raw evidence kept out of git |
-| `/pro-ai-sdlc-egm:pr-babysit` | fixes on the PR branch, never a merge |
+| `/pro-ai-sdlc-egm:pr-babysit` | fixes on the PR branch, never a merge; on a merged PR it runs the cleanup |
 | `/pro-ai-sdlc-egm:auto brief\|build` | one unattended phase for the factory |
 
 ## Templates

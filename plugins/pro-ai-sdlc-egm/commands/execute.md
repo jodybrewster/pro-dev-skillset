@@ -2,7 +2,7 @@
 description: "Build an approved plan in its own worktree: gate the plan, branch off the default branch, copy the git-ignored env files, prove a green baseline, build test-first, fill in Done and open a pull request. Never merges. Writes the build ticket from the approved design first when there is none. Usage: /pro-ai-sdlc-egm:execute <change id, intent folder or path to plan.md>"
 argument-hint: "<change id, intent folder or path to plan.md>"
 model: opus
-allowed-tools: Bash(git fetch:*), Bash(git worktree:*), Bash(git branch:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git push:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(npm install:*), Bash(npm ci:*), Bash(npm run:*), Bash(npm test:*), Bash(pnpm install:*), Bash(pnpm run:*), Bash(pnpm test:*), Bash(yarn install:*), Bash(yarn run:*), Bash(yarn test:*), Bash(bun install:*), Bash(bun run:*), Bash(bun test:*), Bash(make:*), Bash(date:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/visual.py" record:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Read, Edit, Write, Glob, Grep, Agent, EnterWorktree
+allowed-tools: Bash(git fetch:*), Bash(git worktree:*), Bash(git branch:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git push:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(npm install:*), Bash(npm ci:*), Bash(npm run:*), Bash(npm test:*), Bash(pnpm install:*), Bash(pnpm run:*), Bash(pnpm test:*), Bash(yarn install:*), Bash(yarn run:*), Bash(yarn test:*), Bash(bun install:*), Bash(bun run:*), Bash(bun test:*), Bash(make:*), Bash(date:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/visual.py" record:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py":*), Read, Edit, Write, Glob, Grep, Agent, EnterWorktree
 ---
 
 ## Context
@@ -237,6 +237,23 @@ If `gh` fails, give the compare URL for the branch instead.
 
 The PR URL, the worktree path, the checks that ran with their results, any departures and the doubted steps with their rounds.
 Suggest `/pro-ai-sdlc-egm:pr-babysit` as the next step.
+Say that the last step of shipping comes after the merge: the worktree this command made and the branch are removed by `cleanup-merged.py`, so nothing is left behind.
+
+### 10. After the merge
+
+This command stops at the open pull request and never merges, so this stage runs after the merge: when `/pro-ai-sdlc-egm:pr-babysit` is run on the PR and finds it merged, when the factory runner has merged it or when a person says it is merged.
+It is the final step of shipping.
+From the main checkout (never from inside a worktree it would remove) run the cleanup as a dry run and show the table:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py" --repo <main checkout>
+```
+
+Then run it again with `--apply`.
+The script removes only a worktree with no uncommitted or untracked changes whose branch has a merged pull request (or that sits detached on a commit already on the default branch), deletes local branches whose changes are on the default branch or merged and deletes remote branches with a merged pull request that no open pull request uses as head or base.
+Anything else it keeps and says why.
+Without `gh` it skips the pull request rules and says so.
+Print what it removed and what it kept.
 
 Never merge, never push to the default branch, never force-push and never pass `--no-verify`.
 
