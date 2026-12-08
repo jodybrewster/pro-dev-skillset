@@ -1,6 +1,6 @@
 ---
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git fetch:*), Bash(git merge:*), Bash(git rev-parse:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Bash(gh run view:*), Bash(gh api graphql:*), Bash(gh repo view:*)
-description: "Loop on the current PR - fix failing checks, answer review threads, verify, push and re-check until it is green and waiting only on approval. Never merges."
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git fetch:*), Bash(git merge:*), Bash(git rev-parse:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Bash(gh run view:*), Bash(gh api graphql:*), Bash(gh repo view:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py":*)
+description: "Loop on the current PR - fix failing checks, answer review threads, verify, push and re-check until it is green and waiting only on approval. Never merges. On a PR that has merged it runs the cleanup, the final step of shipping."
 argument-hint: "[pr-number | url | branch]  (default: the PR for the current branch)"
 ---
 
@@ -19,7 +19,9 @@ It gets a PR to the point where the only thing missing is a human approval, then
 
 ### 1. Gate
 
-Stop and report if the PR lookup failed or the PR is not `OPEN`.
+Stop and report if the PR lookup failed.
+If the PR is `MERGED`, skip the loop and go to step 5, the cleanup.
+Stop and report if the PR is `CLOSED`.
 If the current branch is not the PR's `headRefName`, switch to it when the tree is clean and stop otherwise.
 Never touch the base branch.
 
@@ -80,3 +82,17 @@ If a draft PR is otherwise ready, say so; do not mark it ready yourself.
 A few lines: the PR link, the rounds used, each fix with its commit hash, each thread answered without a code change and why, each Pre-existing thread skipped, the verify command result and the current `reviewDecision`.
 If you stopped at the cap of three rounds, list what is still failing or open, what you think it needs and ask the maintainer whether to reconsider the approach.
 When everything is green, say it is waiting on approval and that a person merges.
+
+### 5. After the merge: clean up
+
+This step runs only when the PR is `MERGED`, which is the final step of shipping.
+Go to the main checkout (the first entry of `git worktree list`), never a worktree the cleanup would remove, and run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py" --apply
+```
+
+The first is a dry run: show its table.
+The second removes the clean worktrees and the branches whose pull request merged and keeps everything else with a reason.
+Add what it removed and kept to the report.

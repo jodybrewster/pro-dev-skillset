@@ -21,7 +21,8 @@ Reference architecture: `ai-sdlc-kit-sample-repo`, a checkout kept beside this o
 | Decision | `/pro-ai-sdlc:adr` | an ADR for a decision with no change behind it |
 | Review | `/pro-ai-sdlc:review` | findings, a local finding ledger and, on a yes, one line in the agent file when a class of finding repeats |
 | Incident | `/pro-ai-sdlc:incident` | `incident.md` beside a new `intent.md`, with the raw evidence kept out of git |
-| PR | `/pro-ai-sdlc:pr-babysit` | fixes on the PR branch, never a merge |
+| PR | `/pro-ai-sdlc:pr-babysit` | fixes on the PR branch, never a merge; on a merged PR it runs the cleanup |
+| Cleanup | `scripts/cleanup-merged.py --apply`, run by `/pro-ai-sdlc:pr-babysit` on a merged PR and by the factory runner after its merge | the final step of shipping: removes the clean worktrees and the local and remote branches a merged pull request leaves behind and keeps everything else, with a reason; a dry run is the default |
 | Setup | `/pro-core:pro-dev install` | the agent file block, `intent/`, `REVIEW.md`; commits nothing |
 
 ## Templates

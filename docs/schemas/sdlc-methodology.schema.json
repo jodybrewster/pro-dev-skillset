@@ -31,6 +31,17 @@
       }
     },
     "bare": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "Command names a chat may report without the prefix." },
+    "afterMerge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["script", "args", "label"],
+      "description": "The last step of shipping: a script inside the plugin a host runs from the main checkout after the build's pull request merges. It removes the worktrees and branches the change leaves behind.",
+      "properties": {
+        "script": { "type": "string", "minLength": 1, "description": "Relative to the plugin root. Runs as python3 <script> <args...> --repo <root>." },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
     "status": {
       "type": "object",
       "additionalProperties": false,

@@ -1450,6 +1450,21 @@ def sync_checkout(root, branch):
     git(root, "merge", "-q", "--ff-only", f"origin/{branch}", timeout=60)
 
 
+def cleanup_after_merge(root, token):
+    """The last step of shipping: remove the worktrees and branches the merge leaves behind, with the
+    shared cleanup-merged.py. Best effort and never a reason to fail a merged run; it only removes
+    what a merged pull request or the default branch already holds."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cleanup-merged.py")
+    if not os.path.isfile(script):
+        return
+    env = dict(os.environ)
+    if token:
+        env["GH_TOKEN"] = token
+    r = run_cmd([sys.executable, script, "--repo", root, "--apply"], cwd=root, env=env, timeout=300)
+    last = (r.stdout or "").strip().splitlines()[-1:] or ["no output"]
+    print(f"factory: cleanup: {last[0]}", flush=True)
+
+
 def hand_over(root, folder, pr, level, reason, token):
     """A stopped build PR goes to a person: out of draft, so it reads as ready for review, with the
     reason as a comment. Best effort; the record already holds the reason."""
@@ -1596,6 +1611,10 @@ def cmd_run(a):
             write_record(root, folder, "merged", merged_sha=sha, unread_lines=unread, cost_usd=round(spent, 4))
             try:
                 sync_checkout(root, branch)
+            except (Refuse, OSError):
+                pass
+            try:
+                cleanup_after_merge(root, token)
             except (Refuse, OSError):
                 pass
             print(f"factory: merged {sha[:12]}, deploy is yours, unread diff: {unread} lines", flush=True)

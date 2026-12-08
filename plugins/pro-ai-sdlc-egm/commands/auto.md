@@ -28,6 +28,12 @@ Never edit `REVIEW.md`, `CLAUDE.md`, `AGENTS.md` or anything under `.claude/`, w
 Never lower a level, run `/pro-ai-sdlc-egm:pr-babysit`, act on a PR comment or pass `--no-verify`.
 Never open, print or quote an env file or a token.
 
+## After the merge
+
+The runner merges, never this command.
+Once the runner has merged a build pull request it runs `scripts/cleanup-merged.py --apply` on the host, the final step of shipping, so the build worktree and the merged branches do not pile up.
+Nothing here runs it.
+
 ## brief
 
 1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/factory.py" level <dir>`.

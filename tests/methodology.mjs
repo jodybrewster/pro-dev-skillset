@@ -138,6 +138,7 @@ export function runMethodologyCases() {
       }
       for (const b of m.bare) if (!existsSync(join(dir, "commands", `${b}.md`))) missing.push(`bare ${b}: commands/${b}.md`);
       if (!existsSync(join(dir, m.status.script))) missing.push(`status script ${m.status.script}`);
+      if (m.afterMerge && !existsSync(join(dir, m.afterMerge.script))) missing.push(`afterMerge script ${m.afterMerge.script}`);
       add(`${name}-manifest-references-exist`, "every command and the status script exist", missing.length === 0, missing.join("; "));
       add(`${name}-step-keys-unique`, "unique step keys", new Set(m.steps.map((s) => s.key)).size === m.steps.length);
       // The build command makes its own worktree, so the manifest says a host starts it in the main checkout.
