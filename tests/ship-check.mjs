@@ -68,6 +68,12 @@ export function runShipCheckCases() {
     return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "", json };
   };
   const bytes = (f) => readFileSync(f);
+  // pro-security's classifier as a layout without it would lack: reads the diff and prints nothing (no surface). The stamp runs
+  // it itself, so a layout that lacks it cannot give `skipped-no-surface` a clean pass.
+  const classifierStub = (base) => {
+    mkdirSync(join(base, "plugins", "pro-security", "scripts"), { recursive: true });
+    writeFileSync(join(base, "plugins", "pro-security", "scripts", "security_surface.py"), "import sys\nsys.stdin.buffer.read()\n");
+  };
 
   try {
     discoverCases();
@@ -1037,6 +1043,7 @@ export function runShipCheckCases() {
     mkdirSync(join(lay.base, "plugins", "pro-ship", "scripts"), { recursive: true });
     mkdirSync(join(lay.base, "plugins", "pro-quality", "scripts"), { recursive: true });
     copyFileSync(PRCHECK, join(lay.base, "plugins", "pro-ship", "scripts", "pr-check.py"));
+    classifierStub(lay.base);
     writeFileSync(join(lay.base, "plugins", "pro-quality", "scripts", "floor-guard.py"), "import sys\nsys.exit(0)\n");
     lay.script = join(lay.base, "plugins", "pro-ship", "scripts", "pr-check.py");
     const e = mkrepo({ "CLAUDE.md": "## Verify\n\n```bash\necho built\n```\n", "a.txt": "1\n" });
@@ -1060,6 +1067,7 @@ export function runShipCheckCases() {
         const b = join(sandbox, name);
         mkdirSync(join(b, "plugins", "pro-ship", "scripts"), { recursive: true });
         copyFileSync(PRCHECK, join(b, "plugins", "pro-ship", "scripts", "pr-check.py"));
+        classifierStub(b);
         if (withVerifier) {
           mkdirSync(join(b, "plugins", "pro-ai-sdlc", "agents"), { recursive: true });
           writeFileSync(join(b, "plugins", "pro-ai-sdlc", "agents", "verifier.md"), "---\nname: verifier\n---\n");
@@ -1226,6 +1234,75 @@ export function runShipCheckCases() {
       git(q.repo, "add", "-A"); git(q.repo, "commit", "-q", "-m", "mode change");
       o = run(finish(q), vr(q.first));
       want("v11 a mode change under intent/ voids it", "incomplete", o, "incomplete");
+
+      // The enabled methodology's own verifier: the agent is named by the prefix its sdlc-methodology.json carries.
+      const methodLayout = (name, plugins) => {
+        const b = join(sandbox, name);
+        mkdirSync(join(b, "plugins", "pro-ship", "scripts"), { recursive: true });
+        copyFileSync(PRCHECK, join(b, "plugins", "pro-ship", "scripts", "pr-check.py"));
+        classifierStub(b);
+        for (const m of plugins) {
+          mkdirSync(join(b, "plugins", m.name, "agents"), { recursive: true });
+          writeFileSync(join(b, "plugins", m.name, "agents", "verifier.md"), "---\nname: verifier\n---\n");
+          writeFileSync(join(b, "plugins", m.name, "sdlc-methodology.json"), JSON.stringify({ schemaVersion: 1, id: m.name, prefix: m.prefix }));
+        }
+        return { script: join(b, "plugins", "pro-ship", "scripts", "pr-check.py") };
+      };
+      const BASIC = { name: "pro-ai-sdlc", prefix: "pro-ai-sdlc:" }, EGM = { name: "pro-ai-sdlc-egm", prefix: "pro-ai-sdlc-egm:" };
+      const egmOnly = methodLayout("lay-egm", [EGM]);
+      q = finish(prepV());
+      o = run(q, vr(q.head, { agent: "pro-ai-sdlc-egm:verifier" }), egmOnly);
+      want("m1 the enabled methodology's own verifier is credited", "pass", o, "pass");
+      q = finish(prepV());
+      o = run(q, vr(q.head), egmOnly);
+      add("m2 the verifier of a methodology that is not enabled is refused, naming the right one", "exit 1 naming pro-ai-sdlc-egm:verifier", o.x.status === 1 && /pro-ai-sdlc-egm:verifier/.test(o.x.stderr) && o.st === null, o.x.stdout + o.x.stderr);
+      const bothPlugins = methodLayout("lay-both", [BASIC, EGM]);
+      // The committed settings turn on one of the two: only its verifier counts.
+      const enableOnly = (key) => { const r = prepV(); commit(r.repo, { ".claude/settings.json": JSON.stringify({ enabledPlugins: { [key]: true } }) }, "settings"); return finish(r); };
+      q = enableOnly("pro-ai-sdlc-egm@mkt");
+      o = run(q, vr(q.head, { agent: "pro-ai-sdlc-egm:verifier" }), bothPlugins);
+      want("m3 with both present, the one the settings enable is credited", "pass", o, "pass");
+      q = enableOnly("pro-ai-sdlc-egm@mkt");
+      o = run(q, vr(q.head), bothPlugins);
+      add("m4 with both present, the one the settings do not enable is refused", "exit 1", o.x.status === 1 && o.st === null, o.x.stdout + o.x.stderr);
+      q = finish(prepV());
+      o = run(q, vr(q.head, { agent: "pro-ai-sdlc-egm:verifier" }), bothPlugins);
+      want("m5 with both present and no settings naming either, either is credited", "pass", o, "pass");
+
+      // Reviewer statuses the caller sets: the script reads what it can for itself.
+      const classifierLayout = (name, mode) => {
+        const l = methodLayout(name, [BASIC]);
+        const f = join(sandbox, name, "plugins", "pro-security", "scripts", "security_surface.py");
+        if (mode === "absent") rmSync(join(sandbox, name, "plugins", "pro-security"), { recursive: true, force: true });
+        if (mode === "surface") writeFileSync(f, "import sys\nsys.stdin.buffer.read()\nprint('src/auth.ts auth')\n");
+        return l;
+      };
+      const none = classifierLayout("lay-class-none", "none"), surface = classifierLayout("lay-class-surface", "surface"), absent2 = classifierLayout("lay-class-absent", "absent");
+      q = finish(prepV());
+      o = run(q, vr(q.head), none);
+      add("e1 skipped-no-surface rests on the script's own classifier run: evidence classifier, pass", "pass, evidence classifier", o.st?.result === "pass" && o.st?.reviewers?.security?.evidence === "classifier", o.x.stdout + o.x.stderr);
+      q = finish(prepV());
+      o = run(q, vr(q.head), surface);
+      add("e2 skipped-no-surface is refused when the classifier finds surface, whatever the caller says", "exit 1, no stamp", o.x.status === 1 && o.st === null && /security surface/.test(o.x.stderr), o.x.stdout + o.x.stderr);
+      q = finish(prepV());
+      o = run(q, vr(q.head), absent2);
+      add("e3 skipped-no-surface with no classifier to ask is asserted and never a clean pass", "incomplete, evidence asserted", o.st?.result === "incomplete" && o.st?.reviewers?.security?.evidence === "asserted" && /asserted/.test(o.x.stderr), o.x.stdout + o.x.stderr);
+      // A done review confirmed by its saved report.
+      const report = (r, file, text) => { mkdirSync(join(r, ".pro-dev", "ship"), { recursive: true }); writeFileSync(join(r, ".pro-dev", "ship", file), text); };
+      q = finish(prepV());
+      report(q.repo, "review-code.md", "important: 0  nits: 1  pre-existing: 0  skipped: 0\n\nLooks fine.\n");
+      o = run(q, vr(q.head), none);
+      add("e4 a done code review with its report file holding the same tally has evidence report", "report", o.st?.reviewers?.code?.evidence === "report" && o.st?.result === "pass", o.x.stdout + o.x.stderr);
+      q = finish(prepV());
+      report(q.repo, "review-code.md", "important: 3  nits: 1  pre-existing: 0  skipped: 0\n");
+      o = run(q, vr(q.head), none);
+      add("e5 a report whose tally differs from the record is asserted, a warning in warn mode and still a pass", "asserted, pass, warn", o.st?.reviewers?.code?.evidence === "asserted" && o.st?.result === "pass" && /code review status done is asserted/.test(o.x.stderr), o.x.stdout + o.x.stderr);
+      const guardDir = join(sandbox, "guard-evidence");
+      mkdirSync(guardDir, { recursive: true });
+      writeFileSync(join(guardDir, "mode.review-evidence"), "enforce\n");
+      q = finish(prepV());
+      o = run(q, vr(q.head), { script: none.script, env: { CLAUDE_GUARD_DIR: guardDir } });
+      add("e6 under mode.review-evidence enforce an asserted done review is incomplete", "incomplete", o.st?.result === "incomplete", o.x.stdout + o.x.stderr);
       q = prepV();
       git(q.repo, "update-index", "--add", "--cacheinfo", `160000,${q.first},intent/k/sub`);
       mkdirSync(join(q.repo, "intent", "k", "sub"), { recursive: true });
