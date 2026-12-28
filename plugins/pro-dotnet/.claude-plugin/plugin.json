@@ -1,0 +1,15 @@
+{
+  "name": "pro-dotnet",
+  "version": "0.1.0",
+  "description": "Opt-in C# and .NET expertise. /pro-dotnet:async covers async and cancellation, sync over async, BackgroundService and hosted services with graceful shutdown, Service Bus consumers that complete after commit and handle redelivery, and DI lifetimes. /pro-dotnet:web covers ASP.NET Core authentication and authorization with tenant isolation, IHttpClientFactory and resilience that never retries a non-idempotent call without a key, structured logging and OpenTelemetry, EF Core versus Dapper and API versioning. /pro-dotnet:modernise ports .NET Framework (System.Web, WCF, config) to modern .NET and carries a C# review checklist. The read-only dotnet-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. dotnet-skills-bridge routes to the official dotnet/skills (Web API, EF Core queries, refactoring, performance, test review; opt-in version migrations and diagnostics), pinned and installed with /pro-dotnet:install.",
+  "author": {
+    "name": "pro-dev-skillset"
+  },
+  "keywords": [
+    "specialist",
+    "dotnet"
+  ],
+  "experimental": {
+    "evals": "evals"
+  }
+}

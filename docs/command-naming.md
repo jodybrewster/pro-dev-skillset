@@ -20,7 +20,7 @@ Ten command names in this marketplace are owned by more than one plugin:
 - `design`: `pro-ai-sdlc-egm`, `pro-azure`, `pro-database`
 - `execute`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `incident`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `install`: `pro-azure`, `pro-design`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-ship`, `pro-speckit`, `pro-testing`
+- `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-ship`, `pro-speckit`, `pro-testing`
 - `intent`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
@@ -67,6 +67,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:adr` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:adr` | `pro-ai-sdlc-egm` |
 | `/pro-quality:api-docs` | `pro-quality` |
+| `/pro-dotnet:async` | `pro-dotnet` |
 | `/pro-ai-sdlc:auto` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:auto` | `pro-ai-sdlc-egm` |
 | `/pro-egm:bootstrap` | `pro-egm` |
@@ -91,6 +92,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc-egm:incident` | `pro-ai-sdlc-egm` |
 | `/pro-azure:install` | `pro-azure` |
 | `/pro-design:install` | `pro-design` |
+| `/pro-dotnet:install` | `pro-dotnet` |
 | `/pro-egm:install` | `pro-egm` |
 | `/pro-electron:install` | `pro-electron` |
 | `/pro-nextjs:install` | `pro-nextjs` |
@@ -106,6 +108,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-research:lead-research` | `pro-research` |
 | `/pro-legal:legal-review` | `pro-legal` |
 | `/pro-egm:lite` | `pro-egm` |
+| `/pro-dotnet:modernise` | `pro-dotnet` |
 | `/pro-database:operations` | `pro-database` |
 | `/pro-ai-sdlc:plan` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:plan` | `pro-ai-sdlc-egm` |
@@ -137,3 +140,4 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-security:threat-model` | `pro-security` |
 | `/pro-quality:validate` | `pro-quality` |
 | `/pro-quality:verify` | `pro-quality` |
+| `/pro-dotnet:web` | `pro-dotnet` |

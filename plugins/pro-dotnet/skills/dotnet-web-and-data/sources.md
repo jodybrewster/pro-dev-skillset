@@ -1,0 +1,32 @@
+# Sources
+
+Checked 2026-12-28.
+Pages were fetched from learn.microsoft.com and summarised in the author's own words.
+Check current documentation before quoting a default or an API name.
+
+- Policy-based authorization in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies
+  Used for policy registration and requirements.
+- Resource-based authorization: https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resourcebased
+  Used for `IAuthorizationService` with a loaded resource.
+- Simple authorization: https://learn.microsoft.com/en-us/aspnet/core/security/authorization/simple
+  Used for the `[Authorize]` attribute.
+- Protected web API overview (Microsoft identity platform): https://learn.microsoft.com/en-us/entra/identity-platform/scenario-protected-web-api-overview
+  Used for the recommendation of Microsoft.Identity.Web for ASP.NET Core web APIs.
+- Build resilient HTTP apps: https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience
+  Used for the standard resilience handler, removing handlers and disabling retries for unsafe methods.
+- IHttpClientFactory: https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory
+  Used for typed clients and handler recycling.
+- Logging in .NET: https://learn.microsoft.com/en-us/dotnet/core/extensions/logging
+  Used for message templates and scopes.
+- .NET observability with OpenTelemetry: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel
+  Used for traces, metrics and the OpenTelemetry approaches.
+- Enable Azure Monitor OpenTelemetry: https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable
+  Used for the Azure Monitor distro route to Application Insights.
+- ADO.NET data access overview: https://learn.microsoft.com/en-us/dotnet/standard/data/
+  Used for the ADO.NET position.
+- Handle errors in ASP.NET Core APIs: https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors
+  Used for problem details and the exception handler.
+- OpenAPI in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview
+  Used for the API description context only.
+
+Dapper and Asp.Versioning have no learn.microsoft.com page used here; their guidance is from general practice and should be checked against each project's own documentation.
