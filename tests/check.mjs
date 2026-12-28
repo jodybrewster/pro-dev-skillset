@@ -75,6 +75,9 @@ const BRIDGES = [
   "next-skills-bridge", "egm-bridge", "spec-kit-bridge",
   "vercel-skills-bridge", "vercel-deploy-bridge", "react-patterns-bridge",
 ];
+// Bridges with no engines.json row, on purpose: their upstream skills ship inside the
+// project's own dependencies, so nothing is installed for /pro-core:pro-dev to manage (ADR-0033).
+const ROWLESS_BRIDGES = new Set(["tanstack-intent-bridge"]);
 const CLAUDE_ONLY_AGGREGATORS = new Set(["pro-starter", "pro-dev-starter"]);
 const COMMANDS = new Set(["code-review", "simplify", "pro-dev", "validate", "document", "api-docs", "critique-screen", "security-audit", "security-review", "threat-model"]);
 // Wikilink targets that resolve outside the skill set (bridged routers).
@@ -393,6 +396,7 @@ checks.router = (m) => {
     // skip plugins the router references by family/abbreviation, not exact slug
     if (["pro-starter", "pro-dev-starter", "pro-nextjs", "pro-astro", "pro-electron",
          "pro-data", "pro-design", "pro-spdd", "pro-research"].includes(p.name)) continue;
+    if (p.name === "pro-tanstack") continue; // stack plugin not routed by using-pro-dev
     // specialist plugins are opt-in domains the router does not route into
     if (isSpecialist(p)) continue;
     for (const s of p.skills) {
@@ -405,7 +409,7 @@ checks.router = (m) => {
 
 // pro-dev-starter dependency integrity: all same-marketplace deps resolve, all
 // default-stack plugins are covered. Stack and method plugins (pro-nextjs,
-// pro-astro, pro-spdd, pro-legal) are opt-in; the pro-starter shim and
+// pro-astro, pro-tanstack, pro-spdd, pro-legal) are opt-in; the pro-starter shim and
 // pro-dev-starter itself are never listed as their own dependency.
 checks["pro-dev-starter"] = (m) => {
   const failures = [], warnings = [];
@@ -425,7 +429,7 @@ checks["pro-dev-starter"] = (m) => {
       failures.push(`pro-dev-starter: dependency "${name}" not found in marketplace`);
   }
   // opt-in plugins are intentionally excluded from the default stack
-  const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
+  const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-tanstack", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
   for (const p of m.plugins) {
     if (OPT_IN.has(p.name) || isSpecialist(p)) continue;
     if (!sameMktDeps.has(p.name))
@@ -814,6 +818,18 @@ checks.bridges = (m) => {
         if (!ok) failures.push(`bridge ${p.name}/${s.slug}: line ${i + 1} names deploy-to-vercel outside the result hand-off, an install command or the do-not-commit line`);
       });
     }
+  }
+  // rowless bridges (ADR-0033): present, absent from the registry, honest about it, ask before npx
+  const regPath = join(ROOT, "plugins", "pro-core", "registry", "engines.json");
+  const regText = existsSync(regPath) ? readFileSync(regPath, "utf8") : "";
+  for (const slug of ROWLESS_BRIDGES) {
+    const skill = m.plugins.flatMap((p) => p.skills.map((s) => ({ p, s }))).find((x) => x.s.slug === slug);
+    if (!skill) { failures.push(`rowless bridge ${slug}: skill not found`); continue; }
+    if (regText.includes(`"${slug}"`)) failures.push(`rowless bridge ${slug}: appears in engines.json (ADR-0033)`);
+    const body = readFileSync(skill.s.path, "utf8");
+    if (!/no registry row/i.test(body)) failures.push(`rowless bridge ${slug}: body does not say it has no registry row`);
+    if (!/ask(s)? (the person )?before (the first run|running)/i.test(body) || !/npx/.test(body))
+      failures.push(`rowless bridge ${slug}: body does not say it asks before running npx`);
   }
   return { failures, warnings };
 };
