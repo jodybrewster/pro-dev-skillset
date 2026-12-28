@@ -152,7 +152,7 @@ changelog: generated
   `/pro-egm:goldfish` 0.1.0 shipped that way and could not start EGM's review loop until 0.1.1 read the skill's `SKILL.md` and followed it, as EGM's own guide says.
 - Writing a slash command without its plugin namespace.
   The install command is `/pro-core:pro-dev install`; drop the `pro-core:` and Claude Code has no such command, so typing it does nothing.
-  Nine command names are owned by more than one plugin, so a bare name is not even unambiguous.
+  Ten command names are owned by more than one plugin, so a bare name is not even unambiguous.
   The `commandNamespace` check fails on a bare one.
 - Naming an upstream skill in a registry row that does not exist upstream.
   The `owl` row asked the skills CLI for `screen-critique` and `perception-laws`, which are this repo's own aggregating forks and have never been upstream skill names.

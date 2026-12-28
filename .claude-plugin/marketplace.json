@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.116.0"
+    "version": "1.117.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -16,7 +16,7 @@
       "name": "pro-core",
       "source": "./plugins/pro-core",
       "description": "Universal base skills and guardrails: find-skills, using-pro-dev (the cross-lifecycle router that maps a task to the right phase and skill, including bridge skills like impeccable-bridge, qa-suite, and lavish), and dream (memory consolidation over Claude Code auto-memory: scans session transcripts for corrections, decisions, preferences, and patterns, merges the findings into the memory files, and rebuilds a lean MEMORY.md index under 200 lines). /pro-core:gh universal GitHub workflow command (briefing, new, commit, push, pr, ship, sync, resolve). /pro-core:dream runs a consolidation on demand, with dry-run and status modes. /pro-core:kaizen raises the bar one notch per run from a planning repo: it judges each tracked project against its own profile and current practice, red-teams it, applies one reversible improvement, briefs the rest and writes a dated ledger and HTML report; /pro-core:kaizen init scaffolds the planning repo. PreToolUse hook blocks dangerous Bash (force-push to main, rm -rf /, .env redirects, sudo, chmod 777, curl|bash) and reads each git push for the forms that block misses (a delete of a protected branch, refs/heads/main, a bare push on main, git -C, --all, the default branch or a declared one), which it flags under its own protected-push mode: warn by default, deny only when mode.protected-push says enforce. A second PreToolUse hook on Read, Grep and Bash flags a read of a dotenv file (not .env.example), a private SSH key, a .pem file, .npmrc, a credentials file or a service-account JSON under its own secret-read mode: warn by default, deny only when mode.secret-read says enforce. scripts/env-check.py says whether a key is set (present, empty or missing) and never prints its value. A second PreToolUse Bash hook flags rm, rmdir, unlink, find -delete, find -exec rm and git clean whose target resolves outside the project root, with the temp folders and the pro-dev state folder exempt, under its own delete-outside mode: warn by default, deny only when mode.delete-outside says enforce. SessionStart hook nudges parallel subagent dispatch. A Stop hook flags when a 24h memory consolidation is due, per project, and a SessionStart hook nudges the next session to run /dream. A UserPromptSubmit hook recalls the memories relevant to each prompt, ranking the project's memory notes with BM25 and injecting nothing when nothing clears the score floor. A second Stop hook keeps a dated session ledger under the memory directory so consolidation knows which transcripts to read. /pro-core:pro-dev (install, update, check) installs the engines, updates the plugins and health-checks an installed marketplace (plugin coverage, strict validation, routing smoke check).",
-      "version": "0.30.3",
+      "version": "0.30.4",
       "category": "development",
       "strict": true
     },
@@ -81,6 +81,14 @@
       "source": "./plugins/pro-architecture",
       "description": "Opt-in architecture expertise with four entry points. /pro-architecture:enterprise maps business capabilities to systems, owners, data and costs across explicitly scoped repositories, finds duplication and portfolio risk and writes current, target and transition states with retirement criteria. /pro-architecture:solution turns outcomes and constraints into compared options (keeping the existing system is always one), boundaries, integration contracts, data ownership, quality targets, recovery objectives and rollout. /pro-architecture:technical works at module and runtime level: dependencies, API compatibility, concurrency, failure handling, consistency, idempotency, observability and deployability. /pro-architecture:review dispatches the read-only architecture-reviewer agent to challenge a proposal, repository or diff with evidence, severity, remediation and a verification step per finding, listing unknowns apart from defects and never approving. References cover domain modelling, distributed systems, API and event design, sync versus async integration, idempotency, modernisation, technology selection, capacity estimates, fitness checks and C4-style Mermaid diagrams. Decisions are recorded with /pro-ai-sdlc:adr and designs feed /pro-ai-sdlc-egm:design when those are installed; neither is required. Ships specialist.json so pro-ai-sdlc-egm can choose its reviewer when a design or diff is relevant.",
       "version": "0.1.1",
+      "category": "development",
+      "strict": true
+    },
+    {
+      "name": "pro-azure",
+      "source": "./plugins/pro-azure",
+      "description": "Opt-in Azure expertise. /pro-azure:design assesses a workload and compares Azure options against stated constraints: compute (App Service, Container Apps, Functions, AKS, VMs), messaging (Service Bus, Event Grid, Event Hubs, Storage Queues) with delivery semantics and duplicate handling, data and storage services, regions and residency, resilience mapped to stated RTO and RPO, a monitoring baseline and cost trade-offs labelled as estimates. /pro-azure:identity designs Entra ID, managed identity, workload identity federation and least-privilege RBAC and finds secrets that should not exist. /pro-azure:landing-zone reviews management groups, policy, networking, private endpoints and DNS, diagnostics and IaC from the repository with file evidence. The read-only azure-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. azure-skills-bridge routes to Microsoft's pinned cloud-solution-architect skill and, opt-in, its tenant planning skills, installed with /pro-azure:install. Nothing here provisions, deploys or changes a tenant.",
+      "version": "0.1.0",
       "category": "development",
       "strict": true
     },
@@ -192,7 +200,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.1.7",
+      "version": "3.1.8",
       "category": "development",
       "strict": true
     },

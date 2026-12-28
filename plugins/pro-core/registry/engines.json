@@ -1650,6 +1650,122 @@
         "gh api 'repos/laststance/skills/git/trees/746d4db0d9cbd767f19b96a432a15c0e42beaa29?recursive=1' --jq '.tree[] | select(.path | startswith(\"skills/electron-release/\")) | .path'"
       ],
       "note": "Pinned to commit 746d4db so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md. MIT licensed. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+    },
+    {
+      "id": "azure-architect",
+      "owner": "pro-azure",
+      "bridges": [
+        "azure-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": true,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/cloud-solution-architect/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/microsoft/skills/tree/a50fc3f32c922763fef923d8ce4623fd5badbf73/.github/skills/cloud-solution-architect",
+        "-a",
+        "claude-code",
+        "-y",
+        "-s",
+        "cloud-solution-architect"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/microsoft/skills/tree/a50fc3f32c922763fef923d8ce4623fd5badbf73/.github/skills/cloud-solution-architect",
+        "-a",
+        "claude-code",
+        "-y",
+        "-s",
+        "cloud-solution-architect"
+      ],
+      "why": "Azure architecture knowledge (Well-Architected review workflow, architecture styles, design patterns, technology choices) from microsoft/skills that azure-skills-bridge routes to. Knowledge only, no tenant access.",
+      "upstream": [
+        "gh api 'repos/microsoft/skills/git/trees/a50fc3f32c922763fef923d8ce4623fd5badbf73?recursive=1' --jq '.tree[] | select(.path | startswith(\".github/skills/cloud-solution-architect/\")) | .path'"
+      ],
+      "note": "Pinned to commit a50fc3f so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md. MIT licensed (Copyright (c) Microsoft Corporation). The row installs one skill folder from a subpath URL; never install the whole microsoft/skills plugin, which brings telemetry hooks and an Azure MCP server. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`. Verified 2026-12-28 with `npx -y skills@1.9.0 add <url> --list`: found 1 skill, cloud-solution-architect."
+    },
+    {
+      "id": "azure-planner",
+      "owner": "pro-azure",
+      "bridges": [
+        "azure-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/azure-enterprise-infra-planner/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/azure-reliability/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/azure-quotas/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/microsoft/skills/tree/a50fc3f32c922763fef923d8ce4623fd5badbf73/.github/plugins/azure-skills",
+        "-a",
+        "claude-code",
+        "-y",
+        "-s",
+        "azure-enterprise-infra-planner",
+        "azure-reliability",
+        "azure-quotas"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/microsoft/skills/tree/a50fc3f32c922763fef923d8ce4623fd5badbf73/.github/plugins/azure-skills",
+        "-a",
+        "claude-code",
+        "-y",
+        "-s",
+        "azure-enterprise-infra-planner",
+        "azure-reliability",
+        "azure-quotas"
+      ],
+      "why": "Live-tenant Azure skills from microsoft/skills: infrastructure planning, reliability scans and quota checks. They read a real subscription and can write to it, so azure-skills-bridge stops before any deploy, quota request or remediation and asks the person.",
+      "upstream": [
+        "gh api 'repos/microsoft/skills/git/trees/a50fc3f32c922763fef923d8ce4623fd5badbf73?recursive=1' --jq '.tree[] | select(.path | test(\"^.github/plugins/azure-skills/skills/(azure-enterprise-infra-planner|azure-reliability|azure-quotas)/\")) | .path'"
+      ],
+      "note": "Pinned to commit a50fc3f so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed (Copyright (c) Microsoft Corporation). Optional: these skills use az login credentials and the Azure MCP tools when present. They can deploy or change resources. The row installs three skill folders from the azure-skills plugin subpath; never install the whole plugin, which brings telemetry hooks and an Azure MCP server. The subpath form is used because the repo-root form is unverified: the upstream marketplace manifest joins pluginRoot and each plugin source, which doubles the path. The fetcher is pinned too: the row names `skills@1.9.0`. Verified 2026-12-28 with `npx -y skills@1.9.0 add <url> --list`: found 28 skills including all three names."
     }
   ]
 }
