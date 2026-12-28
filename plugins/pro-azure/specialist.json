@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "domain": "azure",
+  "label": "Azure",
+  "covers": "Azure workloads: identity and managed identity, private networking and DNS, messaging semantics, data residency, resilience, cost and Bicep or Terraform safety.",
+  "triggers": {
+    "paths": [
+      "**/*.bicep",
+      "**/*.bicepparam",
+      "**/*.tf",
+      "**/azure-pipelines*.yml",
+      "**/.github/workflows/*azure*",
+      "**/appsettings*.json",
+      "**/host.json",
+      "**/local.settings.json"
+    ],
+    "keywords": [
+      "Azure",
+      "Service Bus",
+      "Event Grid",
+      "Event Hubs",
+      "Cosmos DB",
+      "Azure SQL",
+      "App Service",
+      "Container Apps",
+      "Azure Functions",
+      "AKS",
+      "managed identity",
+      "Entra ID",
+      "Key Vault",
+      "private endpoint",
+      "landing zone",
+      "Bicep",
+      "Terraform azurerm"
+    ]
+  },
+  "design": { "agent": "azure-reviewer" },
+  "review": { "agent": "azure-reviewer" }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "pro-azure",
+  "version": "0.1.0",
+  "description": "Opt-in Azure expertise. /pro-azure:design assesses a workload and compares Azure options against stated constraints: compute (App Service, Container Apps, Functions, AKS, VMs), messaging (Service Bus, Event Grid, Event Hubs, Storage Queues) with delivery semantics and duplicate handling, data and storage services, regions and residency, resilience mapped to stated RTO and RPO, a monitoring baseline and cost trade-offs labelled as estimates. /pro-azure:identity designs Entra ID, managed identity, workload identity federation and least-privilege RBAC and finds secrets that should not exist. /pro-azure:landing-zone reviews management groups, policy, networking, private endpoints and DNS, diagnostics and IaC from the repository with file evidence. The read-only azure-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. azure-skills-bridge routes to Microsoft's pinned cloud-solution-architect skill and, opt-in, its tenant planning skills, installed with /pro-azure:install. Nothing here provisions, deploys or changes a tenant.",
+  "author": {
+    "name": "pro-dev-skillset"
+  },
+  "keywords": [
+    "specialist",
+    "azure"
+  ],
+  "experimental": {
+    "evals": "evals"
+  }
+}

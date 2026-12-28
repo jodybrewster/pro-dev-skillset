@@ -13,13 +13,14 @@ A bare `/pro-dev` is not a shorter spelling of `/pro-core:pro-dev`; it is a comm
 A person who is handed the short form has to work out the plugin themselves before they can run the step they were just told to run.
 
 The short form is not even unambiguous.
-Nine command names in this marketplace are owned by more than one plugin:
+Ten command names in this marketplace are owned by more than one plugin:
 
 - `adr`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `auto`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
+- `design`: `pro-ai-sdlc-egm`, `pro-azure`
 - `execute`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `incident`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `install`: `pro-design`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-ship`, `pro-speckit`, `pro-testing`
+- `install`: `pro-azure`, `pro-design`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-ship`, `pro-speckit`, `pro-testing`
 - `intent`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
@@ -73,6 +74,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-quality:constraints` | `pro-quality` |
 | `/pro-design:critique-screen` | `pro-design` |
 | `/pro-ai-sdlc-egm:design` | `pro-ai-sdlc-egm` |
+| `/pro-azure:design` | `pro-azure` |
 | `/pro-quality:document` | `pro-quality` |
 | `/pro-egm:draft` | `pro-egm` |
 | `/pro-core:dream` | `pro-core` |
@@ -82,8 +84,10 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc-egm:execute` | `pro-ai-sdlc-egm` |
 | `/pro-core:gh` | `pro-core` |
 | `/pro-egm:goldfish` | `pro-egm` |
+| `/pro-azure:identity` | `pro-azure` |
 | `/pro-ai-sdlc:incident` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:incident` | `pro-ai-sdlc-egm` |
+| `/pro-azure:install` | `pro-azure` |
 | `/pro-design:install` | `pro-design` |
 | `/pro-egm:install` | `pro-egm` |
 | `/pro-electron:install` | `pro-electron` |
@@ -95,6 +99,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:intent` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:intent` | `pro-ai-sdlc-egm` |
 | `/pro-core:kaizen` | `pro-core` |
+| `/pro-azure:landing-zone` | `pro-azure` |
 | `/pro-pdd:lavish` | `pro-pdd` |
 | `/pro-research:lead-research` | `pro-research` |
 | `/pro-legal:legal-review` | `pro-legal` |
