@@ -1,1 +1,33 @@
-{"schemaVersion":1,"domain":"python","label":"Python","covers":"Python services and libraries: typing and packaging, FastAPI and Django services, task queues, pytest and production operation.","triggers":{"paths":["**/*.py","**/pyproject.toml","**/requirements*.txt","**/uv.lock","**/alembic/**"],"keywords":["FastAPI","Django","Pydantic","SQLAlchemy","Celery","asyncio","pytest","mypy","pyright","uv","ruff"]},"design":{"agent":"python-reviewer"},"review":{"agent":"python-reviewer"}}
+{
+  "schemaVersion": 1,
+  "domain": "python",
+  "label": "Python",
+  "covers": "Python services and libraries: typing and packaging, FastAPI and Django services, task queues, pytest and production operation.",
+  "triggers": {
+    "paths": [
+      "**/pyproject.toml",
+      "**/requirements*.txt",
+      "**/uv.lock",
+      "**/alembic/**"
+    ],
+    "keywords": [
+      "FastAPI",
+      "Django",
+      "Pydantic",
+      "SQLAlchemy",
+      "Celery",
+      "asyncio",
+      "pytest",
+      "mypy",
+      "pyright",
+      "uv",
+      "ruff"
+    ]
+  },
+  "design": {
+    "agent": "python-reviewer"
+  },
+  "review": {
+    "agent": "python-reviewer"
+  }
+}
