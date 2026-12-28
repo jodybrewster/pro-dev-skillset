@@ -189,3 +189,10 @@
 {"prompt": "Is this credit model fair across regions? Do slice error analysis and write the model card.", "expect": "ml-experiments-and-validation"}
 {"prompt": "Labels arrive after 60 days; how do we monitor data and concept drift for the deployed model and decide when to retrain?", "expect": "ml-deployment-and-monitoring"}
 {"prompt": "Have a fresh-context reviewer check this training notebook and pipeline for leakage, a missing baseline and training-serving skew.", "expect": ["ml-reviewer", "ml-problem-framing-and-data"]}
+{"prompt": "Should this support triage feature be an LLM agent or a single call, and which tools need human approval before they send email?", "expect": "llm-application-design"}
+{"prompt": "Design the JSON schema for structured output from the LLM and how we validate and repair bad replies.", "expect": "llm-application-design"}
+{"prompt": "Our RAG answers cite stale policies and one tenant saw another tenant's documents; fix chunking, re-indexing and the vector search filter.", "expect": "retrieval-and-grounding"}
+{"prompt": "Does hybrid search with BM25 plus embeddings and a reranker help for part-number lookups in our retrieval pipeline?", "expect": "retrieval-and-grounding"}
+{"prompt": "Build a golden set and calibrate an LLM-as-judge for our summarizer before we switch models.", "expect": "llm-evaluation-and-operations"}
+{"prompt": "Our LLM bill doubled and traces contain customer emails; what do we cache and how do we redact prompts in monitoring?", "expect": "llm-evaluation-and-operations"}
+{"prompt": "Have a fresh-context reviewer check this AI feature diff for prompt injection paths, tool permissions and unbounded agent loops.", "expect": ["ai-reviewer", "llm-application-design"]}
