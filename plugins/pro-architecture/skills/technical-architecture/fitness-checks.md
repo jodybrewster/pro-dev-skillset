@@ -46,7 +46,7 @@ Run: `npx depcruise src --config .dependency-cruiser.cjs`.
 @ArchTest
 static final ArchRule domainIsPure =
     noClasses().that().resideInAPackage("..domain..")
-        .should().dependOnClassesThat().resideInAnyPackage("..infrastructure..", "..interface..");
+        .should().dependOnClassesThat().resideInAnyPackage("..infrastructure..", "..web..");
 
 @ArchTest
 static final ArchRule noCycles =

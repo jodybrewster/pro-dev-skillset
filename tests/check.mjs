@@ -190,9 +190,9 @@ function loadModel() {
 // Each check(model) -> { failures: string[], warnings: string[] }
 const checks = {};
 
-// A specialist plugin is an opt-in domain (architecture, marketing, a cloud or a
-// language) that declares the "specialist" keyword in its Claude manifest. It is
-// never part of pro-dev-starter and the using-pro-dev router does not list it.
+// A specialist plugin (ADR-0031) is opt-in by design - architecture, marketing, a
+// cloud or a language - and declares the "specialist" keyword in its Claude
+// manifest. It is never part of pro-dev-starter and the router does not list it.
 const isSpecialist = (p) => Array.isArray(p.manifest?.keywords) && p.manifest.keywords.includes("specialist");
 
 // version-bump law, mechanized: plugin.json == marketplace entry, deps satisfiable
@@ -2110,7 +2110,7 @@ checks["doubt"] = () => {
 // is not a shorter spelling of `/pro-core:pro-dev`; it is a command that does not exist and
 // typing it does nothing. Someone setting the marketplace up on a fresh machine was told to
 // run `/pro-dev install` and nothing happened. Nine command names here are owned by more than
-// one plugin, so the short form is not even unambiguous - `/review` could mean four commands.
+// one plugin, so the short form is not even unambiguous - `/review` could mean five commands.
 //
 // The name set is built from the command files themselves, so a new command is covered the
 // moment it lands. A block that names another project's commands, or that shows the broken

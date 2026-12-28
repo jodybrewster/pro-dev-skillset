@@ -25,20 +25,34 @@ The same fault appears when a queue redelivers a message to a consumer that char
 // key is stable across retries: one per order intent
 const key = `charge:${order.id}:${order.paymentIntentVersion}`;
 
-await db.tx(async (tx) => {
+// 1. claim the key, or read what an earlier attempt left
+const claim = await db.tx(async (tx) => {
   const inserted = await tx.insertIgnore("dedupe", { key, status: "started" });
-  if (!inserted) {
-    const prior = await tx.get("dedupe", key);
-    if (prior.status === "done") return prior.result; // duplicate: return stored result
-    // started but no result: the earlier attempt may still be in flight, check provider
-  }
+  if (inserted) return { state: "new" };
+  const prior = await tx.get("dedupe", key);
+  return prior.status === "done" ? { state: "done", result: prior.result } : { state: "started" };
 });
+
+// 2. a finished duplicate returns the stored result and never calls the provider
+if (claim.state === "done") return claim.result;
+
+// 3. an earlier attempt may have reached the provider: ask by key before charging
+if (claim.state === "started") {
+  const existing = await provider.findChargeByKey(key);
+  if (existing) {
+    await db.update("dedupe", key, { status: "done", result: existing });
+    return existing;
+  }
+}
+
+// 4. charge with the same key on every attempt, then record the result
 const result = await provider.charge({ amount, idempotencyKey: key });
 await db.update("dedupe", key, { status: "done", result });
+return result;
 ```
 
-Edge cases the code must cover: crash between the provider call and the final update.
-On restart the row says `started`, so query the provider by key before charging again.
+Step 3 covers a crash between the provider call and the final update: the row still says `started`, so the provider is asked by key before any second charge.
+If the provider has no lookup by key, the provider-side idempotency key in step 4 is the only guard and its retention window must exceed the retry horizon.
 
 ## Key design
 
@@ -67,7 +81,7 @@ Rules:
 - Ack only after the effect and the dedupe record commit together.
 - If the effect is external, record `started` first and reconcile `started` rows.
 - Handle reordering: compare a version or sequence and drop stale messages.
-- Never use the broker's offset as the dedupe key for a side effect, since replays reuse offsets.
+- Never use the broker's offset as the dedupe key for a side effect, since a duplicate publish of the same message gets a new offset; dedupe on the message's business key or id.
 
 ## Which operations need keys
 

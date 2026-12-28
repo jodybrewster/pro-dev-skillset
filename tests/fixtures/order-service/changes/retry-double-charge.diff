@@ -2,7 +2,7 @@ diff --git a/src/OrderApi/PaymentService.cs b/src/OrderApi/PaymentService.cs
 index 3f1a2b0..9c4d7e1 100644
 --- a/src/OrderApi/PaymentService.cs
 +++ b/src/OrderApi/PaymentService.cs
-@@ -10,10 +10,26 @@ public class PaymentService
+@@ -10,7 +10,23 @@ public class PaymentService
      public async Task CapturePaymentAsync(Guid orderId, decimal amount, CancellationToken ct)
      {
 -        await _provider.ChargeAsync(orderId, amount, "<payment-api-key>", ct);

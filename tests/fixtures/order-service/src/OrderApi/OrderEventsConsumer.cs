@@ -21,7 +21,7 @@ public class OrderEventsConsumer
         _orders = orders;
     }
 
-    public Task StartAsync() => _processor.StartProcessingAsync();
+    public Task StartAsync() { _processor.ProcessMessageAsync += HandleAsync; _processor.ProcessErrorAsync += args => { Console.Error.WriteLine(args.Exception); return Task.CompletedTask; }; return _processor.StartProcessingAsync(); }
 
     private async Task HandleAsync(ProcessMessageEventArgs args)
     {

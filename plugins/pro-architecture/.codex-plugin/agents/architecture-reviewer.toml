@@ -31,7 +31,7 @@ Never ask for a description of the change.
 For a proposal, read the whole document and every file it links.
 For a diff, run `git diff <base>..<head>` and read the code around each hunk, the callers and the tests.
 For a repository, read the entry points, the module layout, the schema and migrations, queue and topic definitions, deployment config and any architecture docs.
-When the target is only cosmetic (CSS, copy, style), reply with one line saying no architecture review is needed and stop.
+When the target is only cosmetic (CSS, copy, style), reply with the summary line at zero counts followed by one line saying no architecture review is needed. Then stop.
 
 ## Lenses
 
