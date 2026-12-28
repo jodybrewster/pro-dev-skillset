@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.123.0"
+    "version": "1.125.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -16,7 +16,7 @@
       "name": "pro-core",
       "source": "./plugins/pro-core",
       "description": "Universal base skills and guardrails: find-skills, using-pro-dev (the cross-lifecycle router that maps a task to the right phase and skill, including bridge skills like impeccable-bridge, qa-suite, and lavish), and dream (memory consolidation over Claude Code auto-memory: scans session transcripts for corrections, decisions, preferences, and patterns, merges the findings into the memory files, and rebuilds a lean MEMORY.md index under 200 lines). /pro-core:gh universal GitHub workflow command (briefing, new, commit, push, pr, ship, sync, resolve). /pro-core:dream runs a consolidation on demand, with dry-run and status modes. /pro-core:kaizen raises the bar one notch per run from a planning repo: it judges each tracked project against its own profile and current practice, red-teams it, applies one reversible improvement, briefs the rest and writes a dated ledger and HTML report; /pro-core:kaizen init scaffolds the planning repo. PreToolUse hook blocks dangerous Bash (force-push to main, rm -rf /, .env redirects, sudo, chmod 777, curl|bash) and reads each git push for the forms that block misses (a delete of a protected branch, refs/heads/main, a bare push on main, git -C, --all, the default branch or a declared one), which it flags under its own protected-push mode: warn by default, deny only when mode.protected-push says enforce. A second PreToolUse hook on Read, Grep and Bash flags a read of a dotenv file (not .env.example), a private SSH key, a .pem file, .npmrc, a credentials file or a service-account JSON under its own secret-read mode: warn by default, deny only when mode.secret-read says enforce. scripts/env-check.py says whether a key is set (present, empty or missing) and never prints its value. A second PreToolUse Bash hook flags rm, rmdir, unlink, find -delete, find -exec rm and git clean whose target resolves outside the project root, with the temp folders and the pro-dev state folder exempt, under its own delete-outside mode: warn by default, deny only when mode.delete-outside says enforce. SessionStart hook nudges parallel subagent dispatch. A Stop hook flags when a 24h memory consolidation is due, per project, and a SessionStart hook nudges the next session to run /dream. A UserPromptSubmit hook recalls the memories relevant to each prompt, ranking the project's memory notes with BM25 and injecting nothing when nothing clears the score floor. A second Stop hook keeps a dated session ledger under the memory directory so consolidation knows which transcripts to read. /pro-core:pro-dev (install, update, check) installs the engines, updates the plugins and health-checks an installed marketplace (plugin coverage, strict validation, routing smoke check).",
-      "version": "0.30.6",
+      "version": "0.30.7",
       "category": "development",
       "strict": true
     },
@@ -141,6 +141,14 @@
       "strict": true
     },
     {
+      "name": "pro-mobile",
+      "source": "./plugins/pro-mobile",
+      "description": "Opt-in mobile expertise for Android, iOS and React Native. /pro-mobile:architecture covers platform-neutral design: offline-first data with sync queues, idempotency keys and conflict resolution, OAuth with PKCE and secure token storage, deep and universal links that never bypass auth, push, accessibility, performance and release readiness. /pro-mobile:android covers Kotlin and Jetpack Compose (ViewModel and StateFlow, coroutines, Compose state, Room, WorkManager, testing and Play release). /pro-mobile:ios covers Swift and SwiftUI (Observation, Swift concurrency, navigation, persistence, accessibility, testing and TestFlight). /pro-mobile:react-native covers React Native and Expo (Expo or bare, Expo Router, EAS Build and Update with runtime versions, config plugins, testing). The read-only mobile-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. mobile-skills-bridge routes to Callstack's React Native skills and Expo's official skills, pinned and installed with /pro-mobile:install.",
+      "version": "0.1.0",
+      "category": "development",
+      "strict": true
+    },
+    {
       "name": "pro-design",
       "source": "./plugins/pro-design",
       "description": "Frontend design skills. Build: emil-design-eng (start here for components and screens), landing-page-design (single-CTA conversion landing page with a visual system), build-awwwards-quality-sites (immersive scroll-storytelling marketing sites), apple-design (Apple HIG principles). Motion: animate (add or refine animation on an already built site), animation-vocabulary (turn vague motion words into exact animation terms), motion (Framer Motion implementation + discipline), motion-system. Review and fix: screen-critique with the /pro-design:critique-screen command (judge a rendered screen against seven critique lenses), interface-review (review UI changes in a PR, branch, or working tree with regression detection), better-interface (the holistic consolidation and verdict layer over the better-* family; uninstalled domains report as Not reviewed), better-layout (spacing, alignment, and grouping to the pixel), perception-laws (Gestalt laws, Von Restorff, visual hierarchy), accessibility-audit (WCAG 2.2 POUR). Systems: design tokens, typography scale, shadcn/ui composition, stitch-skill (create/update DESIGN.MD), taste-skill (targeted visual polish pass). Bridges (not vendored): impeccable-bridge for the full end-to-end UI/UX pass via /pro-core:pro-dev install, taste-skills-bridge for the Leonxlnx anti-slop, visual-style, image-gen, and brand-kit library via /pro-core:pro-dev install, plus web-design-engineer-bridge (reference-grounded HTML artifacts, style recipes, design scoring), tastemaker-bridge (extract tokens from a reference image's real pixels and lock the style across a project), and mengto-skills-bridge (scroll storytelling, WebGL and shader effects, video-to-superprompt) - all three installed with /pro-core:pro-dev install. Install figma from claude-plugins-official via install-companions.sh. Bridges: react-patterns-bridge (Vercel composition and view-transition patterns). Lint: web-design-guidelines (file:line check of UI code against Vercel Web Interface Guidelines at a pinned commit). /pro-design:install sets up its engines when pro-core is installed.",
@@ -248,7 +256,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.1.10",
+      "version": "3.1.11",
       "category": "development",
       "strict": true
     },
