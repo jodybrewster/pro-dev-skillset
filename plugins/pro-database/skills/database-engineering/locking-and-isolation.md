@@ -48,7 +48,8 @@ The engine kills one.
 Read the evidence rather than guessing.
 
 - SQL Server: the deadlock graph (extended events `xml_deadlock_report` or the system health session) names both statements, the resources and the victim.
-- PostgreSQL: the server log prints the processes, the statements and the lock they waited on when `log_lock_waits` and the deadlock timeout fire.
+- PostgreSQL: the server log prints the processes, the statements and the lock they waited on for every detected deadlock, which is always logged as an error.
+  `log_lock_waits` separately logs any wait longer than `deadlock_timeout`, which helps find the blocker before a deadlock happens.
 - MySQL: `SHOW ENGINE INNODB STATUS` prints the latest deadlock.
 
 Common root causes and fixes:

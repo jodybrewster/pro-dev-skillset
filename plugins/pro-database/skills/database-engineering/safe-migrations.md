@@ -36,7 +36,8 @@ Run the previous release's tests against the expanded schema.
 | Change | Safe steps | Rollback |
 | --- | --- | --- |
 | Add nullable column | Add column with no default | Drop column |
-| Add NOT NULL column with default (PostgreSQL, large table) | Add nullable. Write new column in code. Backfill in batches. Add check constraint NOT VALID. Validate. Set NOT NULL. Drop the check. | Drop constraint, then column |
+| Add NOT NULL column with a constant default (PostgreSQL 11 or later) | One `ALTER TABLE ... ADD COLUMN ... NOT NULL DEFAULT <constant>`: metadata-only, no rewrite, short lock. Set `lock_timeout` and retry. | Drop column |
+| Add NOT NULL column with a volatile or computed default, or on an older version (PostgreSQL, large table) | Add nullable. Write new column in code. Backfill in batches. Add check constraint NOT VALID. Validate. Set NOT NULL. Drop the check. | Drop constraint, then column |
 | Add NOT NULL column (SQL Server, Azure SQL) | Add nullable. Backfill in batches. Set NOT NULL after verifying no nulls. Check current documentation for online behaviour. | Alter back to nullable |
 | Add index | PostgreSQL: `CREATE INDEX CONCURRENTLY` outside a transaction, then check it is valid. SQL Server: `WITH (ONLINE = ON)` where the edition supports it. MySQL: online DDL with `ALGORITHM=INPLACE, LOCK=NONE` where supported. | Drop index concurrently |
 | Add foreign key | PostgreSQL: add `NOT VALID`, then `VALIDATE CONSTRAINT`. Index the child column first. | Drop constraint |

@@ -46,6 +46,7 @@ The caveats come from sharing a server connection between transactions:
 
 - Session state does not persist: session-level `SET`, advisory locks, `LISTEN`, temporary tables and session-level prepared statements can break.
 - Prepared statements need a pooler and driver that support protocol-level prepared statements in transaction mode: check the current PgBouncer documentation and the driver notes.
+- Never carry a tenant or user id in a session-level `SET` for row-level security: set it per transaction with `SET LOCAL` or `set_config(..., true)`.
 - Use session mode for a workload that needs session state, or keep that workload off the pooler.
 - Run migrations over a direct connection, not through the pooler.
 

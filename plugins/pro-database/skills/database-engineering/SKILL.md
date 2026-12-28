@@ -75,11 +75,21 @@ Rules that hold across areas:
 
 ## Example: NOT NULL column on a large PostgreSQL table
 
-Goal: add `orders.fulfilment_state` as NOT NULL with a default to a table with about 200M rows, with no write outage.
-The row count is a stated input here: confirm it and the PostgreSQL version first.
+Goal: add `orders.fulfilment_state` as NOT NULL to a table with about 200M rows, with no write outage.
+The row count, the PostgreSQL version and the kind of default are stated inputs: confirm them first.
+
+Path A, a constant default on PostgreSQL 11 or later.
+`ALTER TABLE orders ADD COLUMN fulfilment_state text NOT NULL DEFAULT 'pending'` is metadata-only.
+The engine stores the default and does not rewrite the table.
+It still takes a brief ACCESS EXCLUSIVE lock, so set `lock_timeout` and retry so the statement gives up instead of queueing behind a long transaction and blocking everything after it.
+Deploy the code that writes the column, then build any index as in step 7 below.
+
+Path B, a volatile default, a value computed from other columns, an older version or another engine.
+Here the default is the premise: each row gets `now()`, `gen_random_uuid()` or a value derived from existing columns, such as `fulfilment_state` from `shipped_at` and `paid_at`.
+A one-statement add can rewrite the table under an exclusive lock for the whole rewrite.
 
 1. Expand: add the column nullable with no default, which is a metadata-only change.
-   Set `lock_timeout` so the statement gives up instead of queueing behind a long transaction and blocking everything after it.
+   Set `lock_timeout` as in Path A.
 2. Deploy code that writes the new column on every insert and update and tolerates null on read.
 3. Backfill existing rows in batches by primary key range, each in its own short transaction, with a pause between batches and a check of replica lag.
 4. Add a `CHECK (fulfilment_state IS NOT NULL) NOT VALID` constraint, then `VALIDATE CONSTRAINT`, which does not block writes.
@@ -89,9 +99,11 @@ The row count is a stated input here: confirm it and the PostgreSQL version firs
 6. Set the default last if the code does not set it.
 7. Build any supporting index with `CREATE INDEX CONCURRENTLY`, outside a transaction and check that it did not leave an invalid index behind.
 
-Rollback: steps 1 to 3 are undone by dropping the column or ignoring it.
+Rollback: on Path A drop the column.
+On Path B steps 1 to 3 are undone by dropping the column or ignoring it.
 After step 5 the rollback is to drop the constraint, which is safe.
 Verification: run the whole sequence on a copy of production data, watch lock waits and replica lag while it runs and record the longest lock held.
+For SQL Server and MySQL, check current documentation for which column adds are metadata-only.
 The full table of steps per risky change is in [safe-migrations.md](safe-migrations.md).
 
 ## Difficult case: the rollback that is really a roll-forward

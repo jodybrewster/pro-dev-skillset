@@ -34,6 +34,7 @@ The tenant count and size spread are UNSET until the person supplies them.
 - Foreign keys include the tenant id.
 - Row-level security or an enforced query filter backs the application code ([relational-modelling.md](relational-modelling.md)).
 - Tenant id comes from the verified token, never from the request body.
+- Row-level security takes the tenant from a transaction-scoped setting and fails closed when it is missing ([relational-modelling.md](relational-modelling.md)).
 - Cache keys, search indexes and queues include the tenant id.
 
 ```sql

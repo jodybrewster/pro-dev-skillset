@@ -80,12 +80,15 @@ PostgreSQL and SQL Server can filter rows by a session value, so a missing `WHER
 ```sql
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON orders
-  USING (tenant_id = current_setting('app.tenant_id')::uuid);
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
 
-Set the value per connection or transaction from the verified token.
-Table owners and superusers bypass policies unless forced (check current docs).
-Test with a connection for tenant A that tries to read tenant B.
+Set the value inside each transaction and nowhere else, from the verified token: `SET LOCAL app.tenant_id = '...'` or `SELECT set_config('app.tenant_id', $1, true)`.
+A session-level `SET` outlives the transaction, so it leaks to the next borrower of a pooled connection and breaks under PgBouncer transaction mode.
+Make the policy fail closed: `current_setting('app.tenant_id', true)` returns NULL when the setting is missing, `tenant_id = NULL` matches no rows and the query returns nothing instead of every tenant.
+Superusers and roles with `BYPASSRLS` always bypass policies.
+`FORCE ROW LEVEL SECURITY` only makes the table owner subject to them, so the application connects as a role that does not own the tables and has neither attribute.
+Test it: a connection for tenant A that tries to read tenant B, one with no tenant set that must see no rows and one that reuses a pooled connection after another tenant's transaction.
 
 ## Schema evolution
 

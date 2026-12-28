@@ -45,11 +45,14 @@ Walk these in order and skip a lens that has nothing to report.
 3. Indexes: a query with no usable index, a composite in the wrong column order, a redundant or unused index, an index on a write-heavy table with no read to justify it.
 4. Migrations: locking DDL on a large table, an index built without the online or concurrent option, a NOT NULL or type change in one step, a backfill in one transaction, a destructive change deployed before the code stops using it, a migration with no rollback or roll-forward plan.
 5. Transactions and isolation: transaction scope, long transactions, read-modify-write races, lock order that can deadlock, an isolation level that does not give the guarantee the code assumes.
-6. Tenant isolation: a table or container shared across tenants with a query that can omit the tenant key, a unique constraint that ignores the tenant.
+6. Tenant isolation: a table or container shared across tenants with a query that can omit the tenant key, a unique constraint that ignores the tenant, a row-level security tenant set at session level (it leaks across pooled connections) or a policy that does not fail closed when the setting is missing, an application role that owns the tables or has `BYPASSRLS`.
 7. Connections: pool size against the database limit, a pool per instance with no ceiling, a connection held across a remote call, a serverless caller with no pooling layer.
 8. Retention and ownership: data with no owner, no deletion or archival rule, a backup or restore path nobody has tested.
 
-A migration that adds a NOT NULL column with a default to a large table, or builds an index without the online option, is a Blocker when the engine takes a lock that blocks writes for the duration.
+A migration that builds an index without the online option, or adds a NOT NULL column whose default forces a table rewrite, is a Blocker when the engine takes a lock that blocks writes for the duration.
+On PostgreSQL 11 and later, `ADD COLUMN ... NOT NULL DEFAULT <constant>` is metadata-only and needs just a short lock, so it is acceptable with a `lock_timeout` and is not a finding by itself.
+A volatile default such as `now()` or `gen_random_uuid()` evaluated per row, a value computed from other columns, an older version or another engine needs the batched expand and contract path.
+For SQL Server and MySQL, check current documentation.
 Check the engine and version in the repository before you report it, because behaviour differs between engines and versions.
 Where a limit or a behaviour depends on the engine version, say "check current documentation" and never quote a number from memory.
 

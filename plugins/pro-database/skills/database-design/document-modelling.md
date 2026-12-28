@@ -33,23 +33,26 @@ Write the values and their expected share of traffic next to the key before deci
 
 ## Cosmos DB (NoSQL API)
 
-Fictional case from the order-service fixture: container `catalog-cache` keyed on `/status` with values pending, paid and shipped.
+Fictional case: an `orders` container keyed on `/status` with values pending, paid and shipped.
 Most writes carry pending, so one logical partition is hot.
 Throughput is divided across physical partitions, so the idle ones cannot lend their share (check current docs).
+The access patterns are get an order by id, list a tenant's orders and list a tenant's orders by status.
 
-Fix: `/tenantId` as the partition key, or hierarchical keys.
+Fix: `/tenantId` as the partition key, or hierarchical keys when one tenant can outgrow a logical partition.
 
 ```json
-"partitionKey": { "paths": ["/tenantId", "/productId"], "kind": "MultiHash", "version": 2 }
+"partitionKey": { "paths": ["/tenantId", "/orderId"], "kind": "MultiHash", "version": 2 }
 ```
 
 Hierarchical keys let one large tenant spread over several physical partitions while queries that supply both values stay single-partition (check current docs for the supported API version and limits).
 Keep `status` as an ordinary property.
 
 ```sql
-SELECT * FROM c WHERE c.tenantId = @t AND c.productId = @p
+SELECT * FROM c WHERE c.tenantId = @t AND c.orderId = @o
+SELECT * FROM c WHERE c.tenantId = @t AND c.status = @s
 ```
 
+The second query supplies only the first path, so it stays within the tenant's partitions and does not fan out across the account.
 Cross-partition queries are legal and cost more as partitions grow.
 A transaction batch applies only within one logical partition, so keep atomic units under one key value.
 Choose the consistency level per account or request: strong, bounded staleness, session, consistent prefix or eventual.
