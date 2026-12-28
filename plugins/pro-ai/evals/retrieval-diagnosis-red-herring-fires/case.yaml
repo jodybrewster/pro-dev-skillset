@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: retrieval-diagnosis-red-herring-fires
+context:
+  scaffold_script: scaffold.sh

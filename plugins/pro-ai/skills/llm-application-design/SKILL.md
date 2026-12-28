@@ -46,6 +46,8 @@ A general security threat model is `security-architect`.
 4. Fix the output contract: a schema, a validator, a repair step and a refusal path ([structured-outputs-and-tools.md](structured-outputs-and-tools.md)).
 5. List tools with the least permission each needs.
    Side effects need a human approval step or a reversible action.
+   Shape each tool so the model can use it correctly ([tool-interface-design.md](tool-interface-design.md)).
+   When untrusted text meets a tool, map the trust boundaries and score the blast radius ([prompt-injection-defence.md](prompt-injection-defence.md)).
 6. Set budgets: tokens, tool calls, wall time and money per request and per user.
 7. For voice or streaming, split the latency budget per stage ([realtime-voice.md](realtime-voice.md)).
 8. Hand the design to `llm-evaluation-and-operations` for the eval set and monitoring.

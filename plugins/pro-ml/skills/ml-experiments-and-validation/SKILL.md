@@ -47,6 +47,12 @@ Release, monitoring and retraining are `ml-deployment-and-monitoring`.
 7. Check performance across groups the model affects and hand legal questions to `software-counsel`.
 8. Write the model card.
 
+Deeper procedures, read on demand:
+
+- A score that disappoints or a gap that is hard to explain: [diagnosing-model-problems.md](diagnosing-model-problems.md).
+- Rare positives, thresholds, resampling or scores read as probabilities: [imbalance-and-calibration.md](imbalance-and-calibration.md).
+- Time series and demand forecasts: [forecasting-and-backtesting.md](forecasting-and-backtesting.md).
+
 ## Decision criteria
 
 - The metric is the one the action cares about, measured at the threshold the action uses.

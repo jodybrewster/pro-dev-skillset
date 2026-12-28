@@ -1,0 +1,123 @@
+[
+  {
+    "id": "llm-eval-workflow",
+    "owner": "pro-ai",
+    "bridges": [
+      "llm-evaluation-and-operations"
+    ],
+    "kind": "skills-cli",
+    "default": false,
+    "detect": {
+      "all": [
+        {
+          "file": "skills/llm-annotation-guide/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-issue-discovery/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-eval-type-selector/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-judge-creator/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-judge-alignment/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-golden-dataset-builder/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-regression-runner/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-evals-checklist/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        },
+        {
+          "file": "skills/llm-evals-audit/SKILL.md",
+          "scopes": [
+            "project",
+            "user"
+          ]
+        }
+      ]
+    },
+    "install": [
+      "npx",
+      "-y",
+      "skills@1.9.0",
+      "add",
+      "https://github.com/latitude-dev/eval-skills/tree/6a5ad37ecb2c184f2f4b50112dd114862904f6f8",
+      "-y",
+      "--agent",
+      "claude-code",
+      "--skill",
+      "llm-annotation-guide",
+      "llm-issue-discovery",
+      "llm-eval-type-selector",
+      "llm-judge-creator",
+      "llm-judge-alignment",
+      "llm-golden-dataset-builder",
+      "llm-regression-runner",
+      "llm-evals-checklist",
+      "llm-evals-audit"
+    ],
+    "update": [
+      "npx",
+      "-y",
+      "skills@1.9.0",
+      "add",
+      "https://github.com/latitude-dev/eval-skills/tree/6a5ad37ecb2c184f2f4b50112dd114862904f6f8",
+      "-y",
+      "--agent",
+      "claude-code",
+      "--skill",
+      "llm-annotation-guide",
+      "llm-issue-discovery",
+      "llm-eval-type-selector",
+      "llm-judge-creator",
+      "llm-judge-alignment",
+      "llm-golden-dataset-builder",
+      "llm-regression-runner",
+      "llm-evals-checklist",
+      "llm-evals-audit"
+    ],
+    "why": "Opt-in error-analysis and judge-alignment workflow from latitude-dev/eval-skills: annotate real traces, cluster failures, choose rule or judge, build and align judges, keep a golden set and run regressions. Complements the reference files in llm-evaluation-and-operations.",
+    "upstream": [
+      "gh api 'repos/latitude-dev/eval-skills/git/trees/6a5ad37ecb2c184f2f4b50112dd114862904f6f8?recursive=1' --jq '.tree[] | .path' | grep 'SKILL.md$'"
+    ],
+    "note": "Pinned to commit 6a5ad37 (MIT, Copyright (c) 2025 Latitude Technologies, Inc., checked 2026-12-28 via gh api). Off by default. Several skills end with a suggestion to use the vendor's hosted Latitude product (annotation-guide, issue-discovery, evals-checklist, evals-audit); that is upstream promotion, the skills work on local files and the bridge text must say the offer is the vendor's and to ignore it unless the owner wants it. No skill reads secrets or calls a network service in its instructions as of this commit (grep for curl, api key, upload found nothing). --skill must stay last because it consumes every name after it. All nine names verified present at the pinned commit. Needs a bridge decision by the orchestrator: either a short pointer section in llm-evaluation-and-operations or a bridge skill, plus a pro-ai bump. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+  }
+]
