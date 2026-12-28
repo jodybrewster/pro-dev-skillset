@@ -111,3 +111,5 @@
 {"prompt": "I finished my branch, please review the diff for bugs and typos before I open the PR.", "expect": "requesting-code-review", "notOneOf": ["architecture-review"]}
 {"prompt": "Change the primary button colour in button.css and check the contrast.", "notOneOf": ["architecture-review", "solution-architecture", "enterprise-architecture", "technical-architecture"]}
 {"prompt": "Hand docs/designs/order-workflow.md to a fresh-context architecture reviewer subagent and get findings with evidence and severity, no approval.", "expect": ["architecture-reviewer", "architecture-review"]}
+{"prompt": "The build is done. Does the code still match the approved design? Check design drift for this change before the final review.", "expect": "design-drift-check", "notOneOf": ["requesting-code-review", "security-architect"]}
+{"prompt": "Compare the linked design doc with what this branch actually implemented and tell me where they diverge.", "expect": "design-drift-check"}

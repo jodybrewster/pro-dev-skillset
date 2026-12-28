@@ -65,6 +65,7 @@ Task arrives
   ├ DOCUMENT:
   │   ├ release notes / migration / README → technical-writer, /pro-quality:document (pro-quality)
   │   ├ docs drifted from code / setup broken → documentation-engineer (pro-quality)
+  │   ├ built change vs its approved design → design-drift-check (pro-ai-sdlc-egm)
   │   └ API reference from real handlers ────→ api-documenter, /pro-quality:api-docs (pro-quality)
   ├ REVIEW: requesting/receiving-code-review, code-simplification, /code-review, /simplify (pro-quality)
   │   ├ judge a rendered screen ─────→ screen-critique, /pro-design:critique-screen (pro-design)

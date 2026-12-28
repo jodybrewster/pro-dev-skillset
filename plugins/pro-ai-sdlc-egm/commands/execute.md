@@ -2,7 +2,7 @@
 description: "Build an approved plan in its own worktree: gate the plan, branch off the default branch, copy the git-ignored env files, prove a green baseline, build test-first, fill in Done and open a pull request. Never merges. Writes the build ticket from the approved design first when there is none. Usage: /pro-ai-sdlc-egm:execute <change id, intent folder or path to plan.md>"
 argument-hint: "<change id, intent folder or path to plan.md>"
 model: opus
-allowed-tools: Bash(git fetch:*), Bash(git worktree:*), Bash(git branch:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git push:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(npm install:*), Bash(npm ci:*), Bash(npm run:*), Bash(npm test:*), Bash(pnpm install:*), Bash(pnpm run:*), Bash(pnpm test:*), Bash(yarn install:*), Bash(yarn run:*), Bash(yarn test:*), Bash(bun install:*), Bash(bun run:*), Bash(bun test:*), Bash(make:*), Bash(date:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/visual.py" record:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py":*), Read, Edit, Write, Glob, Grep, Agent, EnterWorktree
+allowed-tools: Bash(git fetch:*), Bash(git worktree:*), Bash(git branch:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git show:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git push:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(npm install:*), Bash(npm ci:*), Bash(npm run:*), Bash(npm test:*), Bash(pnpm install:*), Bash(pnpm run:*), Bash(pnpm test:*), Bash(yarn install:*), Bash(yarn run:*), Bash(yarn test:*), Bash(bun install:*), Bash(bun run:*), Bash(bun test:*), Bash(make:*), Bash(date:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/visual.py" record:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-merged.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design-drift.py":*), Read, Edit, Write, Glob, Grep, Agent, EnterWorktree
 ---
 
 ## Context
@@ -217,6 +217,21 @@ Fill the `- Definition of done:` line against `${CLAUDE_PLUGIN_ROOT}/references/
 Leave Sign-off empty; it belongs to the person.
 Commit plan.md.
 
+### 7b. Check design drift
+
+Compare the built change with its approved design, scoped to this change.
+Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design-drift.py" scope --repo . --intent <intent dir> --base <default_branch>`.
+It never writes.
+Then run the `design-drift-check` skill (dispatch a subagent when the host has no skill loader) with that JSON.
+It writes `intent/<folder>/drift.md` and returns a three-line summary.
+Commit `drift.md` in a commit of its own after the plan's `## Done` commit.
+Put the three-line summary under "Potential concerns" in the PR body of stage 8.
+This step is advisory and never blocks, never makes the pull request a draft and never edits the design or `design-record.json`.
+When the scope's `fullAudit.status` is unavailable, say "full drift audit unavailable: pro-egm not installed".
+Never run the full directory audit (`/pro-egm:drift`) per change; it is a periodic job done by hand (docs/specialists.md).
+pr-check already covers operational documentation (required-docs and doc freshness) before the pull request, so this step does not repeat those checks.
+When the change has no design (level 1), the scope has `design: null`; compare only the contracts and READMEs it lists and say the design comparison did not apply.
+
 ### 8. Open the pull request
 
 After the last commit and before `gh pr create`, when pro-ship's `pr-check` skill is available, follow it on the committed branch and pass it the verifier's report from stage 7 (the text of the report, not a paraphrase).
@@ -226,7 +241,7 @@ A pr-check result that is not a pass is listed under "Potential concerns" and op
 Push with `git push -u origin <branch>`.
 Open the pull request with `gh pr create` against `<default_branch>`, its title starting `fix:` when the intent's `kind` is `bug` and `feat:` otherwise, because `ship.py version` reads that word; when `change_id` is set the title starts `<change_id>: fix:` or `<change_id>: feat:`, which `ship.py` reads past, so a squash merge carries the id onto the default branch; adding `--draft` when any doubted step ends with open findings (three rounds, or two rounds with none actionable).
 Its body links the intent folder, lists each acceptance criterion with its proof and names any departures.
-The body ends with "Things I didn't touch" (the `## Noticed but not touched` lines and neighboring work left out on purpose) and "Potential concerns" (consented stop-list steps, open doubt findings, what the verifier could not check and risks seen), each "None" when empty.
+The body ends with "Things I didn't touch" (the `## Noticed but not touched` lines and neighboring work left out on purpose) and "Potential concerns" (consented stop-list steps, open doubt findings, the stage 7b drift summary, what the verifier could not check and risks seen), each "None" when empty.
 When pro-ship is installed and pr-check wrote a stamp, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py" marker` (it finds pro-ship's `pr-check.py` in the repo layout or the plugin cache) and append the one line `pr-check.py marker` prints as the last line of the body.
 It prints `not-installed` and exits 3 without pro-ship; then the body has no marker.
 That line carries the head, the result and the reviewer's model and host; `/ship` and `factory.py verify` read it.

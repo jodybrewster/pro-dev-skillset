@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "domain": "architecture",
+  "label": "Architecture",
+  "covers": "Service and module boundaries, data ownership, failure and recovery, consistency, scalability, operability and evolvability of a design or change.",
+  "triggers": {
+    "paths": [
+      "docs/architecture/**",
+      "docs/adr/**",
+      "docs/decisions/**",
+      "**/*.proto",
+      "**/openapi*.{yaml,yml,json}",
+      "**/asyncapi*.{yaml,yml}"
+    ],
+    "keywords": [
+      "service boundary",
+      "bounded context",
+      "idempotency",
+      "idempotent",
+      "outbox",
+      "saga",
+      "event-driven",
+      "message queue",
+      "eventual consistency",
+      "API version",
+      "breaking change",
+      "failover",
+      "RTO",
+      "RPO",
+      "multi-tenant",
+      "scalability",
+      "strangler",
+      "module boundary",
+      "dependency direction",
+      "retry policy",
+      "distributed transaction",
+      "circuit breaker"
+    ]
+  },
+  "design": {
+    "agent": "architecture-reviewer"
+  },
+  "review": {
+    "agent": "architecture-reviewer"
+  }
+}

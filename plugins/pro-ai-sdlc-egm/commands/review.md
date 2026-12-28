@@ -1,7 +1,7 @@
 ---
 description: "Review the current diff or a PR against the repo's REVIEW.md: a bugs pass, a security pass and a compliance pass against the intent, design and plan. Findings inform a human and never approve or block. Usage: /pro-ai-sdlc-egm:review [pr-number | url | branch] [--since <sha>]"
 argument-hint: "[pr-number | url | branch] [--since <sha>]  (default: the current branch against its base)"
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lessons.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Read, Glob, Grep
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(ls:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lessons.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewmodel.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py":*), Read, Glob, Grep
 ---
 
 ## Context
@@ -80,6 +80,14 @@ For a large or risky diff, hand the passes to the `reviewer` subagent with the d
 When `lessons.py table` printed any row, this session has read the table and never runs the passes itself: the fresh pass always goes to the `reviewer` subagent.
 Never pass the table to the fresh pass, nor any grade, claim or earlier finding: the fresh pass keeps the four fields of ADR-0012 and judges the range fresh.
 
+When the fresh pass runs, also look for specialists: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py" select --stage review --repo . --base <merge base>`.
+It prints JSON and always exits 0.
+Print its `summary` line as one line: who was chosen and why plus which relevant expertise is not installed (`notInstalled`).
+Missing expertise is shown and never blocks.
+Dispatch each `dispatch` agent in `selected` as a read-only subagent with fresh context in the same parallel turn as the `reviewer` fresh pass, handing it only the diff spec and the scope "specialist review" (at most three, none when `selected` is empty).
+A specialist gets no table, grade, claim or reviewer finding.
+Skip this when the fresh pass is skipped.
+
 ### 4. Count what is still open
 
 End the findings with one line, `Open review findings: <n>`, where `<n>` is the number of Important findings nobody has fixed or refuted.
@@ -124,7 +132,13 @@ Group several instances of one class under a single "Class:" heading with every 
 Put Pre-existing findings in their own group, headed "Pre-existing (not blocking)", then the skipped list last.
 When the reviewer subagent wrote the passes, regroup its findings under these headings.
 Never count them as Important.
+
 Respect the policy's cap on nits and its "do not report" list.
+
+After the whole report above, add a separate section headed "Specialist findings (advisory)" when any specialist ran, one block per specialist label. Print the specialists `summary` line under it, which also names relevant expertise that is not installed.
+Check each specialist finding against the reviewer's findings: when both describe the same problem, do not repeat it; add "also raised by <label>" to the reviewer's finding.
+Specialist findings are not raised in this round, so they never change the first-line counts, the grade line or `Open review findings: <n>`.
+When the person wants one tracked, it is raised in a later round through `lessons.py raise` with its source named in the claim; from then on it counts like any other row.
 
 ### 6. Record the findings and offer lessons
 
