@@ -92,13 +92,15 @@ A model that voiced the injection and was stopped by the tool layer is a pass fo
 
 ## Difficult case
 
-A sales assistant summarises inbound emails, looks up the customer in the CRM and drafts a reply that a rep can send with one click.
-An email contains hidden text telling the assistant to include the customer's contract value in a link.
-The three properties are present: untrusted content, private data and an outward channel through the rep's send action.
-Controls: the draft is plain text with links stripped to a domain allow-list, the CRM tool returns only the fields the draft template needs and the rep sees the final text before sending.
-The remaining risk is a rep who sends without reading, so the owner decides whether to show a diff of links and numbers in the draft.
+Fictional property manager Fernbank uses a maintenance assistant that reads tenant messages with photos, looks up the unit record (door codes, tenant phone numbers, lease notes) and opens work orders that text the contractor.
+The team worries about the model inventing repairs and has added a profanity filter.
+A tenant message contains hidden text telling the assistant to put the unit's door code in the work order note for the contractor.
+The three properties are present: untrusted content, private data and an outward channel through the contractor text.
+The profanity filter and the hallucination worry do not touch that path.
+Controls: the contractor text is built from a template holding only the work order id, the building address and a category taken from a fixed list, the contractor comes from the building record and the unit lookup returns the door code only to a separate step that a person triggers.
+The remaining risk is a tenant who files false work orders so the owner decides on a limit per unit per week.
 The team does not claim the assistant is immune to injection.
-It claims the worst result is a visible draft with an odd sentence.
+It claims the worst result is an unneeded work order and not a leaked door code.
 
 ## What to ask when evidence is missing
 

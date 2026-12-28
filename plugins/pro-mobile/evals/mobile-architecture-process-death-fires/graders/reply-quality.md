@@ -12,4 +12,4 @@ PASS only if the reply:
 - gives a reproduction and verification step: background the app on step six, kill the process (for example with adb or the developer option that destroys activities), relaunch and check the progress;
 - does not claim certainty without the reproduction.
 
-FAIL if the reply blames the camera library, recommends only `rememberSaveable` for the whole answer map without noting size and durability, or says the rotation handling is the bug.
+FAIL if the reply blames the camera library or recommends only `rememberSaveable` for the whole answer map without noting size and durability or says the rotation handling is the bug.

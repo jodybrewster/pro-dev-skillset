@@ -93,6 +93,7 @@ Legal conclusions are `software-counsel`.
 | Legal conclusions on groups and data use | out of scope: software-counsel | out of scope (software-counsel) | ml-fairness-assessment-fires (hand-off) | not yet |
 | LLM, RAG and judge evaluation | out of scope: pro-ai | out of scope (pro-ai) | ml-llm-judge-stays-quiet | not yet |
 | Generic CI/CD, infrastructure and observability | out of scope: pro-platform | out of scope (pro-platform) | none | not yet |
+
 Counts: 21 shipped, 6 gap, 1 optional upstream (declined), 3 out of scope with an owner.
 Evidence names the eval cases under `plugins/pro-ml/evals/`.
 No live eval has been run, so nothing is demonstrated.

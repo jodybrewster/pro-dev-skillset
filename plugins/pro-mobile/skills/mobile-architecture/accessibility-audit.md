@@ -80,11 +80,13 @@ Name, role, state and reading order need a person.
 
 ## Worked example
 
-Fictional app Marrowfield Bank has an icon-only transfer button, a balance card built from three texts and a modal for confirming a transfer.
-VoiceOver reads "button" for the icon, then reads the three texts as separate stops and leaves focus on the screen behind the modal.
-Findings: missing label on the icon button, the balance card should be one grouped element reading "Checking, balance 1,204 dollars"; focus must move into the modal and return to the trigger on close.
-Each finding has a regression test: a semantics or accessibility-identifier assertion for the label and a UI test that asserts focus after opening the modal.
-Not found by the scan: all three problems.
+Fictional Android app Tamsin Clinic has an icon-only call button, an appointment row built from a date, a time and a doctor name and a bottom sheet for confirming a cancellation.
+TalkBack reads "button" for the icon, then reads the row as three separate stops and leaves focus on the list behind the sheet.
+Findings: the call button has no `contentDescription`.
+The row should be one merged element reading "Tuesday 14 March, 9:30, Dr Okafor".
+Focus must move to the sheet title on open and return to the cancel button on dismiss.
+Each finding has a regression test: a semantics assertion for the description and the merged text and a UI test that asserts focus after opening and closing the sheet.
+The automated scanner reported one small touch target and none of these three problems.
 
 ## When evidence is missing
 

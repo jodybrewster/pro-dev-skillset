@@ -94,11 +94,11 @@ For a deep React Native pass (FPS, time to interactive, bundle size, re-renders)
 
 ## Worked example
 
-Fictional field-service app Quillmark reports a 6 second cold start on a mid-range Android phone and the team blames the new analytics SDK added last sprint.
-The Macrobenchmark startup trace shows 40 ms in the SDK initialiser and 1.9 seconds in a database migration called from `Application.onCreate` on the main thread.
-The migration was always there but the table grew with customer data.
-The analytics SDK is a red herring.
-Fix: move the migration off the main thread behind a splash state or run it lazily, then re-run the benchmark.
+Fictional restaurant-ordering app Saltmarsh Table reports a 2.9 second cold launch on an older iPhone and the team blames the custom font family bundled in the last release.
+The Instruments App Launch trace of a release build shows 22 ms registering the fonts and 1.4 seconds decoding a 6 MB menu catalogue in `application(_:didFinishLaunchingWithOptions:)` on the main thread.
+The catalogue loader was always there but the file grew as restaurants joined.
+The fonts are not the cause.
+Fix: decode the catalogue off the main thread behind a skeleton screen or cache the decoded result, then repeat the same ten launches.
 Record the before and after medians.
 
 ## Failure modes

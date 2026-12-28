@@ -107,13 +107,15 @@ Say what you would check first and why and label any ranking of likely causes as
 
 ## Worked example
 
-Fictional company Harbour Bell runs a support assistant over product manuals.
-Complaint: "it cannot answer questions about error codes".
-Twenty failing questions sorted: 11 in bucket B, 6 in bucket A, 3 in bucket C.
-The six A cases are one manual whose error-code appendix is a scanned image.
-That is an ingestion problem and no retrieval change helps it.
-Of the 11 B cases, a hand-built keyword query found the gold passage at rank 1 in 9.
-The vector search ranked those same passages beyond 40.
-Fix order: convert the scanned appendix, add a lexical leg and fuse the results, then re-measure recall at 5 on the 20 questions.
-The three bucket C cases show the gold passage at position 17 of 20, so cut the context to the top 6 after reranking and recheck.
-The company decided against switching embedding models until those three changes were measured.
+Fictional company Wrenfield Lettings runs an assistant for letting agents over its lease clause library and regional guidance notes.
+Complaint: "it quotes the wrong notice period".
+The team's first idea is a larger generation model.
+Twenty-two failing questions sorted: 12 in bucket D, 6 in bucket B, 4 in bucket C.
+The twelve D cases share one cause.
+The index holds the 2023 and the 2025 edition of each regional guidance note with no effective date and the older edition ranks first because it is longer and repeats the question's terms.
+Changing the model does nothing for that.
+Of the 6 B cases, users wrote "end the tenancy early" where the notes say "break clause".
+Rewriting the question with the document's term put the gold passage at rank 1 in 5 of the 6.
+The four C cases show the gold passage retrieved at rank 5 and then cut by a context budget that stopped after the fourth passage.
+Fix order: add edition and effective-date metadata and filter to the current edition, add a synonym list for tenancy terms, raise the context budget or pass fewer and better passages, then re-measure recall at 5 and the hit rate per question type on the 22 questions after each change.
+The company put the generation model switch on hold until those three changes were measured.

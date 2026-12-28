@@ -87,7 +87,7 @@ Order matters: the cheap and common causes come first.
 4. Release: was a model, a threshold, a feature or a config changed? If yes and harm is likely, roll back first and investigate afterwards.
 5. Inputs: per-feature drift against the reference window, starting with the top features.
 6. Skew: run the replay test on a sample from before and after the change.
-7. Population and prior: did the mix of cases change, or the base rate? Compare calibration on matured cohorts.
+7. Population and prior: did the mix of cases or the base rate change? Compare calibration on matured cohorts.
 8. Feedback: did the model's own past decisions change who gets scored or labelled?
 9. Only now consider concept change and a retrain and run the retrain through the full promotion path.
 10. Write down the cause, the check that would have caught it and the owner.
@@ -121,7 +121,7 @@ Fictional company Quillmoor Energy has a model that predicts which meter reading
 Two weeks after a release the check team says the model "has gone bad".
 The dashboard shows a drift alert on `reading_kwh` and a fall in recall.
 
-Red herring: the drift alert.
+The drift alert is correct: it caught a real unit change.
 The sequence:
 
 1. Scope: the fall started the day after a billing-system migration, not the day of the model release.
@@ -129,7 +129,7 @@ The sequence:
 3. Layer 1: the freshness and schema checks pass.
 4. Inputs: `reading_kwh` shifted by a constant factor from the migration day. The new system reports in watt-hours for one meter type.
 5. Replay: training features rebuilt from raw match the logged serving values, so serving is faithful to the code.
-6. Conclusion to state: a unit change upstream for one meter type and a separate change in label filing. Both need an owner. The model itself is not shown to be worse.
+6. Conclusion to state: a unit change upstream for one meter type and a separate change in label filing. Both need an owner. The model's live output is degraded for that meter type because it reads the wrong units. The weaker recall figure mixes that with the label-filing artefact. The model's trained behaviour is not shown to be worse.
 7. Action: convert at the source and add a range check on that feature. Recompute recall after the label filing is repaired. Do not retrain on the shifted data.
 
 ## When evidence is missing

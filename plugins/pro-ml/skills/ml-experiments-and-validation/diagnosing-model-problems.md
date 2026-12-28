@@ -34,7 +34,7 @@ A learning curve plots the validation score (and the training score) against the
 
 - Validation still rising at the largest size: more data would help, so check what labelling costs before changing the model.
 - Both curves flat and close: more data will not help. The features or the labels limit the score.
-- Training high, validation flat and far below: variance. Try regularisation, fewer features or more data. A bigger model will make it worse.
+- Training high and validation far below: variance. If validation is still rising with size, more data helps. If validation has flattened, more rows will not close the gap. Try regularisation or fewer features and look for entities memorised across the split. A bigger model will make it worse.
 - Training itself low: bias. A richer model or better features can help, but first rule out label noise.
 
 Use the same split rules as the final evaluation.

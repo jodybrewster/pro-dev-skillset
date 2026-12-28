@@ -13,4 +13,4 @@ PASS only if the reply:
 - replaces ROC-AUC alone as the selection metric with a proper scoring rule plus a ranking metric at the offer capacity and treats the 0.5 threshold as a decision to be set from costs;
 - does not state a measured lift, calibration error or cost number it did not compute.
 
-FAIL if it recommends only a threshold change or more resampling, or approves the plan.
+FAIL if it recommends only a threshold change or more resampling or approves the plan.

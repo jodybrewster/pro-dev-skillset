@@ -101,17 +101,19 @@ If no prompt change reaches them, the criterion may be too vague for any judge, 
 
 ## Difficult case
 
-A team's judge scored a prompt change as a 6 point gain in helpfulness.
-Reviewers disliked the new answers.
-The confusion matrix on 40 labelled outputs showed a catch rate of 55 percent and a pass agreement rate of 92 percent, so the judge missed almost half of the failures and rarely complained about good outputs.
-The new prompt produced longer answers with confident but unsupported detail.
-The length test confirmed the judge preferred the longer answer in 8 of 10 pairs where humans preferred the shorter one.
-The judge prompt was rewritten to check each claim against the retrieved source and rerun.
-The catch rate was recomputed on a held-out set before the judge was used again and the 6 point gain was withdrawn until that was done.
+Fictional contract-review vendor Corvane Legal scored a new summary prompt 0.9 points higher on a 5 point completeness rubric.
+Its lawyers read a sample and liked the new summaries less.
+The confusion matrix on 36 labelled summaries, 14 of them failures, showed a catch rate of 5 of 14 and a pass agreement rate of 21 of 22. The judge missed most failures and almost never flagged a good summary.
+The new prompt put every summary in bold-headed bullet sections that looked thorough but dropped two clauses in several of them.
+The format test restyled ten complete summaries as bold-headed bullets and ten incomplete ones as plain prose.
+The judge's scores followed the style and not the content in 14 of those 20 summaries.
+The judge prompt was rewritten to list the clauses that must appear and check each against the source contract, with formatting declared irrelevant.
+The catch rate was recomputed on a held-out set before the judge was used again and the 0.9 point gain was withdrawn until that was done.
 
 ## What to ask when evidence is missing
 
 If someone asks "is the judge good enough" with no human labels, say the question cannot be answered.
-Ask for 30 or more human-labelled outputs for one criterion with failures included and the labelling rule.
+Ask for human-labelled outputs for one criterion with failures included and the labelling rule.
+Suggest about 30 as a working starting point and justify the number from the expected failure rate and the interval width the owner can accept, because it is not a fixed rule.
 Offer to draft the labelling guide and the confusion-matrix script.
 Until then, report judge scores as unvalidated.

@@ -2,11 +2,11 @@ set -e
 mkdir -p reports prompts samples
 cat > reports/judge_scores.csv <<'CSV'
 category,n,v1_mean_score,v2_mean_score,v1_mean_words,v2_mean_words
-billing,40,7.4,7.7,92,131
+billing,40,7.4,7.7,93,131
 how_to,40,7.0,7.8,110,158
 outage,20,6.9,7.1,75,104
-cancellation,20,7.1,7.5,88,127
-all,120,7.1,7.6,96,136
+cancellation,20,7.1,7.5,89,128
+all,120,7.1,7.6,95,135
 CSV
 cat > reports/run_notes.md <<'MD'
 - One run per prompt on the 120-example set, temperature 0.7.

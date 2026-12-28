@@ -50,7 +50,7 @@ That step handles the rate change and the model's own miscalibration together.
 Check calibration when anyone reads a score as a probability.
 
 1. Draw a reliability curve on data the model and the calibrator did not train on. With rare positives use quantile bins so each bin holds enough positives. Show the count of positives per bin.
-2. Add a proper scoring rule such as log loss. The scikit-learn guide notes that the Brier score mixes calibration with discrimination, so a good Brier score does not prove calibration.
+2. Add a proper scoring rule such as log loss to compare models against a base-rate predictor. Log loss and the Brier score both mix calibration with discrimination (the scikit-learn guide says so of the Brier score). A good value does not prove calibration. The reliability curve and a calibration error are the calibration checks.
 3. If calibration is poor, fit a calibrator on held-out data. Platt scaling (a sigmoid) has few parameters and suits small samples. Isotonic regression is flexible and needs more data or it overfits. Recent scikit-learn releases also list a temperature method (see [sources.md](sources.md)). Check which methods your installed version offers.
 4. Re-check on a separate set. Calibration must be redone after any change in class weights, resampling or the training window.
 5. Report calibration per important slice. A model calibrated overall can be off for a segment, which matters when a price depends on the score.
@@ -78,21 +78,22 @@ Never say "recall improved" from a difference inside the interval.
 
 ## Worked example
 
-Fictional insurer Larkfield prices a small discount offer by the predicted probability that a policy lapses.
-Lapses are rare.
-A data scientist undersampled non-lapsing policies 10 to 1 to speed training and the offline AUC looks good.
-The pricing team multiplies the score by the discount cost to decide whom to offer.
+Fictional appliance maker Tidewick sets a reserve on each extended warranty it sells equal to the predicted claim probability times the average repair cost.
+Finance sums the reserves per quarter as the cash it must keep aside.
+Claims inside the first year are rare.
+A data scientist set `class_weight` on the claim class to 25 times the other class so the model would stop ignoring it and the offline AUC looks good.
 
-Diagnosis: the score is inflated by roughly the undersampling ratio, so every expected-cost figure is too high.
+Diagnosis: the weighted scores sit far above the real claim rate. Every reserve figure and the quarterly sum are too high.
 Ranking is fine, which is why AUC looks good.
 Options and the constraint that decides:
 
-- Move the threshold: does nothing for a product that needs the probability itself, so rejected.
-- Correct the odds with the known 10 to 1 ratio: acceptable if the lapse rate is stable. The ratio and the assumed production rate must be written down.
-- Recalibrate on a held-out sample at the true rate: preferred, because it also fixes any model miscalibration and needs no assumption about the ratio.
+- Move the threshold: does nothing for a reserve that needs the probability itself and is rejected.
+- Correct the odds by the weight of 25: workable if the claim rate is stable. The weight and the assumed live rate must be written down. The shift from weighting is only approximate.
+- Retrain at the natural rate or recalibrate on a recent held-out month: preferred, because it also fixes any miscalibration the model had and needs no assumption about the weight.
 
-Verify with a reliability curve on a recent period and with log loss against the base-rate-only predictor.
-Report the calibration per policy channel because the discount is offered by channel.
+Verify with a reliability curve on a recent period using quantile bins and compare the predicted sum with the claims that actually landed.
+Use log loss against the base-rate-only predictor to compare candidates, not to certify calibration.
+Report the calibration per product line because the reserve is set by line.
 
 ## When evidence is missing
 

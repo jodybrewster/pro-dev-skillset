@@ -79,14 +79,16 @@ Test the rollback before the canary.
 
 ## Difficult case
 
-A deprecation notice gives a provider's older model eight weeks to retirement.
-The team's only eval is a 12-example notebook and the owner wants the cheapest replacement.
-Candidate A is cheaper and Candidate B is the provider's named successor.
-The right plan is not to pick by price.
-Spend week one writing a 40-example set from real tickets, including the five worst past failures.
-Run both candidates plus the control.
-If Candidate A matches on the categories the owner cares about, take the saving.
-If it fails a critical category, take B and record why.
+Fictional freight broker Tern Haulage classifies inbound carrier emails into nine exception types with a model that its provider retires in ten weeks.
+A rules engine parses the label and routes the case to a dispatcher queue and the dispatch desk needs an answer within 3 seconds at p95.
+The only eval is a 25-row table that came from one carrier.
+Candidate A is the provider's named successor and Candidate B is a smaller model from the same provider at a third of the price.
+The deciding constraints are the parse rate and the latency budget and price comes last.
+Spend week one building a set of 150 emails across 14 carriers, including the eight worst past misroutes.
+Run the control, A and B on it with the current prompt, then retune each candidate with the same effort.
+Compare per exception type, the share of outputs the parser rejects and p95 latency on real prompts.
+If B holds on the exception types the owner named as costly (hazmat and customs holds) and stays inside the latency budget, take the saving.
+If it fails one of them, take A and record why.
 Leave two weeks of buffer before the retirement date.
 The decision and its evidence go in an ADR so the next migration starts from this one.
 

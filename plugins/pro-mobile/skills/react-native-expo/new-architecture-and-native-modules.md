@@ -32,7 +32,7 @@ Libraries that reach into bridge internals, use custom shadow nodes or rely on t
 3. Run `npx expo-doctor` in an Expo project.
    It integrates with the directory and flags unmaintained, incompatible or untested libraries.
 4. Mark each: supported, supported with a version bump, untested, unsupported, unmaintained.
-5. For unsupported or unmaintained ones decide: upgrade, replace, fork and patch, or write an Expo module.
+5. For unsupported or unmaintained ones decide between upgrading, replacing, forking and patching or writing an Expo module.
 6. Test on release builds on both platforms, because many failures appear only in release (missing native registration, strict type conversion).
 
 The Expo guide suggests a practical probe: on a branch remove the incompatible libraries until the app runs and use that to size the remaining work.

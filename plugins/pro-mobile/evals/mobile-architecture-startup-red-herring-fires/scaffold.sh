@@ -45,6 +45,25 @@ class MigrationRunner(private val context: Context) {
     }
 }
 T
+cat > app/src/main/java/example/quillmark/AppDatabase.kt <<'T'
+package example.quillmark
+
+import android.content.Context
+
+class AppDatabase private constructor(private val context: Context) {
+    // Version of the last migration that finished, stored in the database header.
+    fun schemaVersion(): Int = readStoredVersion()
+
+    // Rebuilds the index. The stored version is not updated afterwards.
+    fun rebuildSearchIndex() { /* iterates every work order */ }
+
+    private fun readStoredVersion(): Int = 11
+
+    companion object {
+        fun open(context: Context) = AppDatabase(context)
+    }
+}
+T
 cat > docs/startup-trace.txt <<'T'
 Macrobenchmark StartupTimingMetric, release build, mid-range device, 10 iterations, 4.12.0
 timeToInitialDisplayMs  median 3180  min 3010  max 3390

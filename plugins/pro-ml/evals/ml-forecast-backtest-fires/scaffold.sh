@@ -17,7 +17,9 @@ train, test = df.iloc[:cut].dropna(), df.iloc[cut:].dropna()
 cols = ["dow", "on_promo", "roll7"]
 m = GradientBoostingRegressor(random_state=0).fit(train[cols], train.units)
 pred = m.predict(test[cols])
-mape = np.mean(np.abs(test.units - pred) / test.units)
+actual = test.units.to_numpy()
+sold = actual > 0
+mape = np.mean(np.abs(actual[sold] - pred[sold]) / actual[sold])
 print("MAPE", mape)
 PY
 cat > NOTES.md <<'MD'

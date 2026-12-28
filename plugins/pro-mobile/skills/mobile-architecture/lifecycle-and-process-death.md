@@ -25,7 +25,7 @@ Save when state changes, not when the app goes to the background alone.
 
 | State | Where | Reason |
 |---|---|---|
-| Text typed into a form | Saved state (`SavedStateHandle`, `rememberSaveable`, `SceneStorage` or `@AppStorage` for small values) | Small and tied to this screen instance |
+| Text typed into a form | Saved state (`SavedStateHandle` or `rememberSaveable` on Android, `@SceneStorage` on iOS, small values only) | Small and tied to this screen instance |
 | Scroll position and selected tab | Saved state | Cheap and expected to survive |
 | Navigation back stack | Navigation library's saved state or a restorable route model | Rebuilt on restore |
 | The draft of a long document | Local database on every edit (debounced) | Too large for saved state and costly to lose |
@@ -35,6 +35,8 @@ Save when state changes, not when the app goes to the background alone.
 | Large objects, bitmaps | Re-derive from ids | Saved state has a small size limit |
 
 Keep the saved payload to ids and small values.
+`@AppStorage` is app-wide `UserDefaults` and not tied to a screen instance so use `@SceneStorage` for the state of one screen.
+Keep sensitive text such as passwords, card numbers and health details out of both, because neither is secure storage.
 Android throws on oversized bundles and stores them in a shared transaction buffer, so large state belongs in a database.
 The exact limit varies and was not confirmed here.
 
@@ -49,11 +51,12 @@ The exact limit varies and was not confirmed here.
 ## iOS specifics
 
 - With scenes, the system can disconnect a scene while the app is in the background and recreate it later.
-  Use `SceneStorage` for per-scene UI state and keep the model in your own store.
+  Use `@SceneStorage` for per-scene UI state and keep the model in your own store.
 - `scenePhase` reports active, inactive and background.
   Save on moving to the background.
   The app may be terminated without further notice once suspended.
-- Test by backgrounding the app, stopping it from Xcode and relaunching, or by using the memory warning simulation.
+- Test by backgrounding the app, stopping it from Xcode and relaunching it.
+  The memory warning simulation is a second route.
 - Background tasks run on the system's schedule with a limited time budget, so design them to be resumable.
 - Apps terminated by the user are not relaunched in the background by the system for most background modes (check current documentation before relying on this).
 
@@ -76,12 +79,14 @@ The exact limit varies and was not confirmed here.
 
 ## Worked example
 
-Fictional app Hollin Field has a ten-step inspection form kept in a ViewModel field.
-Testers report lost progress "sometimes".
-It happens only on a low-memory phone after taking photos in the camera app, which pushes Hollin into the background and kills it.
-The ViewModel state is gone and the draft was written to the database only on submit.
-Fix: write each step to the database on change and keep only the draft id in `SavedStateHandle`.
-Verification: the kill recipe above on step six.
+Fictional app Brindle Rail has a seven-step season-ticket purchase flow kept in a ViewModel.
+Support hears that the flow "resets to step one now and then".
+The team suspects a navigation library upgrade shipped the same week while back stack restore passes in their tests.
+Reports cluster on phones with 3 GB of memory when the rider leaves to approve the payment in a banking app, which keeps Brindle Rail in the background long enough for the system to kill it.
+The ViewModel state is gone and the payment intent id lived only in memory and a rider can be charged and see no ticket.
+The answers are a handful of small fields and they go in `SavedStateHandle`.
+The payment intent id is written to the database before the banking app opens and reconciled on return.
+Verification: the kill recipe above at step five with the payment pending.
 
 ## When evidence is missing
 

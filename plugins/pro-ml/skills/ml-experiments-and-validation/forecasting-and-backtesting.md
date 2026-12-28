@@ -85,18 +85,19 @@ If it was not handled, the forecast is for sales and not for demand and the repo
 
 ## Worked example
 
-Fictional grocer Pellam Foods forecasts daily demand per product for a 14-day replenishment order.
-The notebook splits the last 20 percent of days as test and reports MAPE of 9 percent.
+Fictional garden-centre chain Moss and Marl forecasts weekly units per SKU for a purchase order placed 6 weeks before delivery.
+The notebook shuffles rows into a random 80/20 split and reports a weighted absolute percentage error of 14 percent.
 Problems found by reading the code:
 
-- A single holdout, so no spread.
-- Promotion flags for the test period come from the final promotion calendar, but orders are placed with a draft calendar that changes.
-- MAPE on products with small daily sales is dominated by near-zero actuals.
-- No seasonal naive baseline.
+- A random split puts weeks from the same season on both sides and the neighbours of every test week sit in training.
+- The temperature and rainfall features are the weather that actually fell in the target week while at order time only a seasonal outlook exists.
+- Many SKUs show zero sales for weeks in winter, either because the line was out of season or because the shelf was empty. The notebook treats both as zero demand.
+- No baseline such as last year's same week.
 
-Corrected plan: rolling origins every week for the last 26 weeks, error reported per horizon day from 1 to 14, scaled error against seasonal naive, promotion flags taken from the calendar version available at each origin and the metric reported separately for fast and slow movers.
-Result to report: the model beats seasonal naive on fast movers at short horizons and not on slow movers.
-The decision (order quantity) uses the high quantile for perishables, so the pinball loss at that quantile is part of the report.
+Corrected plan: rolling origins every week for the last 52 weeks, error reported for the 6-week horizon and for each step before it, scaled error against seasonal naive, weather inputs taken from the outlook issued at each origin and stock-out weeks marked as censored and kept out of the score with the count reported.
+The metric is reported separately for the top sellers and the seasonal tail.
+Result to report: the model beats seasonal naive on year-round lines and not on the seasonal tail.
+The decision (order quantity) uses a service-level quantile and the pinball loss at that quantile is part of the report.
 
 ## When evidence is missing
 
