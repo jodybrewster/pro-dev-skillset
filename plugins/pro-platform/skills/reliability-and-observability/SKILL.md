@@ -102,6 +102,6 @@ Record the answer as the target or leave it UNSET.
 ## Output
 
 SLO sheet, alert set, telemetry gaps, dashboard outline, readiness checklist or drill plan, as the task needs.
-After an incident hand the facts to `/pro-ai-sdlc:incident`, which writes the record and the regression plan.
+After an incident hand the facts to `/pro-ai-sdlc:incident` (or `/pro-ai-sdlc-egm:incident`) when one of those is installed, which writes the record and the regression plan.
 For an independent pass use the `platform-reviewer` agent through `/pro-platform:reliability`.
 Sources are in [sources.md](sources.md).

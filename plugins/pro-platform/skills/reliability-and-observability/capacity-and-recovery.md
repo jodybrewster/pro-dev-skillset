@@ -77,4 +77,4 @@ Ask where each recovery input lives and who can reach it with the primary gone.
 ## Output
 
 A capacity table with labelled assumptions, a recovery order, drill plans with success tests and a list of unknowns.
-Hand the incident record from a real recovery to `/pro-ai-sdlc:incident`.
+Hand the incident record from a real recovery to `/pro-ai-sdlc:incident` (or `/pro-ai-sdlc-egm:incident`) when one of those is installed.

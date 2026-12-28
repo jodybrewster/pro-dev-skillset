@@ -100,5 +100,5 @@ Say what each step risks and what proves it worked (a plan that shows no diff).
 
 A ranked findings list or a proposed change, as the task needs.
 For an independent pass send the files to the `platform-reviewer` agent through `/pro-platform:delivery`.
-Record costly decisions with `/pro-ai-sdlc:adr`.
+Record costly decisions with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
 Sources for the guidance are in [sources.md](sources.md).

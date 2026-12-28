@@ -58,7 +58,7 @@ Rules:
 - Action items are specific, owned and tracked to done.
   "Be more careful" is not an action.
 - Share widely so other teams learn.
-- Hand the facts to `/pro-ai-sdlc:incident`.
+- Hand the facts to `/pro-ai-sdlc:incident` (or `/pro-ai-sdlc-egm:incident`) when one of those is installed.
   That command interviews, preserves evidence outside git, scans for credentials and writes the incident record together with a new intent and a regression test plan.
   Do not duplicate it here.
 
