@@ -123,6 +123,6 @@ The same test applies to a second document store: a JSONB column on the existing
 ## Output
 
 Produce only what the task needs: access-pattern table, options table with the keep-one-store row, recommended model with keys and consistency, tenant isolation choice, evolution and retention notes, flip criteria.
-Record costly decisions with `/pro-ai-sdlc:adr`.
+Record costly decisions with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
 Hand index, query and migration work to `database-engineering` and recovery work to `database-operations`.
 Send system-wide questions to `solution-architecture` and `technical-architecture`.

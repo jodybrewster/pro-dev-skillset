@@ -9,5 +9,5 @@ State the data problem in one sentence and read the schemas, migrations, ORM mod
 Ask at most four questions and mark every figure the person has not given as UNSET.
 List the access patterns before naming an engine.
 Compare options including the existing store alone and recommend one with reasons and the criteria that would change the answer.
-Record costly choices with `/pro-ai-sdlc:adr`.
+Record costly choices with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
 For system-wide design use `/pro-architecture:solution`.

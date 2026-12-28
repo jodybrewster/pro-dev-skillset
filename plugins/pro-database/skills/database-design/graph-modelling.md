@@ -83,4 +83,4 @@ Model rules:
 | Operations | backup, upgrade, access control and monitoring for a second engine |
 | Skills | a second query language for the team |
 
-Record the decision with `/pro-ai-sdlc:adr`.
+Record the decision with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
