@@ -23,5 +23,10 @@
     "a": "simplifier",
     "b": "simplifier",
     "reason": "pro-ai-sdlc-egm is an experimental copy of pro-ai-sdlc (ADR-0029); a repo enables one of the two, never both"
+  },
+  {
+    "a": "spdd-generate-lead",
+    "b": "spdd-sync-lead",
+    "reason": "sibling SPDD phase skills with the same upstream description template; each names its own /pro-spdd command, so the overlap is wording, not routing"
   }
 ]
