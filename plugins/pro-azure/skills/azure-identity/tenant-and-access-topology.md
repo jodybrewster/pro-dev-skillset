@@ -31,7 +31,7 @@ Topology questions on top:
 - One identity per workload per environment; a shared identity across environments widens the blast radius.
 - Subscription-level role grants to a pipeline identity need a stated reason; prefer resource group scope and a separate identity for the platform pipeline.
 - Federated credentials bind to a specific claim set (issuer, subject, audience).
-  A mismatch between the subject the pipeline sends (a branch, an environment or a pull request) and the subject configured is a common failure; the configured value lives in the tenant, not in the repository, so ask for it.
+  A mismatch between the subject the pipeline sends (a branch, an environment or a pull request) and the subject configured is a common failure; the configured value lives in the tenant, not in the repository so ask for it.
 
 ## Customer identity (B2B and B2C style needs)
 

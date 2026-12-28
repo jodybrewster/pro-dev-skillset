@@ -18,10 +18,12 @@ from db import conn
 def load_order(order_id):
     return conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone_dict()
 
-def save_address(order_id, new_address):
-    # called when the customer submits the address form
-    order = load_order(order_id)          # reads the whole row, including status
-    order["address"] = new_address
+def save_address(order_id, form):
+    # called when the customer submits the address form; the form was filled from
+    # load_order() when it was opened and posts back the whole row it was given,
+    # including the status it saw then
+    order = dict(form)
+    order["address"] = form["new_address"]
     conn.execute(
         "UPDATE orders SET address=?, status=?, total=?, updated_at=NOW() WHERE id=?",
         (order["address"], order["status"], order["total"], order_id),

@@ -38,5 +38,5 @@ CSV
 cat > docs/changes.md <<'MD'
 # Recent changes (fictional)
 2026-12-04: Cosmos DB autoscale max RU/s raised from 20000 to 30000 ahead of the holiday sale. Peak orders per hour rose 4 percent week on week.
-2026-12-08: orders-api log level set to Debug in production to chase a payment timeout. Not reverted.
+2026-12-09: orders-api log level set to Debug in production to chase a payment timeout. Not reverted.
 MD

@@ -19,22 +19,24 @@ Do not invent counts, ranges or compliance conclusions.
 
 ## Design areas
 
-The Cloud Adoption Framework lists the areas a landing zone must settle: resource organisation, identity and access, network topology and connectivity, security, management, governance and compliance and platform automation.
-Work through them in this order because each constrains the next.
+The Cloud Adoption Framework lists eight design areas: Azure billing and Microsoft Entra tenant, identity and access management, resource organisation, network topology and connectivity, security, management, governance and platform automation and DevOps.
+Work through them in that order and skip an area only when it is already settled.
 
-1. Resource organisation: management group hierarchy and subscriptions.
+1. Azure billing and Microsoft Entra tenant: the enrolment and billing setup and the tenant the platform lives in.
+   One tenant unless there is a stated reason for more ([../azure-identity/tenant-and-access-topology.md](../azure-identity/tenant-and-access-topology.md)).
+2. Identity and access management: groups map to roles and privileged access is time-bound.
+3. Resource organisation: management group hierarchy and subscriptions.
    - Separate platform subscriptions (identity, connectivity, management) from workload subscriptions.
    - Group workloads by the policy they need: for example one group for workloads that are reachable from the internet and one for workloads that are internal only.
    - Add a sandbox group with strong guardrails and no route to production.
    - Keep the hierarchy shallow; every level is a policy inheritance decision.
-2. Subscription vending: a self-service request that creates a subscription with baseline policy, network peering, budgets and role assignments through code.
-   Without it, teams ask by email and the hierarchy decays.
-3. Identity: one tenant unless there is a stated reason; groups map to roles; privileged access is time-bound ([../azure-identity/tenant-and-access-topology.md](../azure-identity/tenant-and-access-topology.md)).
-4. Network: choose hub-spoke or a managed wide-area hub (Virtual WAN) with the table below.
+   - Subscription vending: a self-service request that creates a subscription with baseline policy, network peering, budgets and role assignments through code.
+     Without it, teams ask by email and the hierarchy decays.
+4. Network topology and connectivity: choose hub-spoke or a managed wide-area hub (Virtual WAN) with the table below.
 5. Security: central logging, Defender plans chosen per resource type with the cost known, private connectivity for data services where the data classification requires it.
 6. Management: one place for platform logs, alerting owners, patch and update policy, backup policy.
 7. Governance: policy initiatives, tag policy, allowed regions, cost budgets ([policy-rollout-and-diagnosis.md](policy-rollout-and-diagnosis.md)).
-8. Automation: the whole platform in code, deployed by a pipeline with a plan or what-if step and approval, with the platform repository separate from workload repositories.
+8. Platform automation and DevOps: the whole platform in code, deployed by a pipeline with a plan or what-if step and approval, with the platform repository separate from workload repositories.
 
 ## Hub-spoke or Virtual WAN
 
@@ -72,4 +74,4 @@ Each is a decision with a reversal condition (`/pro-ai-sdlc:adr` when installed)
 ## Output
 
 A diagram or table of the hierarchy and networks, the decisions with reasons and reversal conditions, the open questions, the rollout order (platform first, then a pilot workload, then vending) and the checks for the review skill to run once code exists.
-The pinned `azure-enterprise-infra-planner` upstream skill can generate infrastructure code against a real subscription after a plan is approved; it reads and can change a tenant, so the gate in `azure-skills-bridge` applies.
+The pinned `azure-enterprise-infra-planner` upstream skill can generate infrastructure code against a real subscription after a plan is approved; it reads and can change a tenant so the gate in `azure-skills-bridge` applies.

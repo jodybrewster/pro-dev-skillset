@@ -30,6 +30,7 @@ Whatever the template, the record needs these parts.
   A record that holds three decisions cannot be superseded cleanly.
 - Records are append-only.
   A changed decision gets a new record that supersedes the old one and the old one links forward.
+  The status field and that forward link are the only edits allowed to an accepted record.
 - The status lives in the record and in the index.
   An index that disagrees with a record is a defect.
 - Write the record in the same change as the decision when possible.
@@ -44,7 +45,7 @@ Whatever the template, the record needs these parts.
 - A record that justifies a decision already made, with a straw-man option list.
   Check that each rejected option has a real reason.
 - A consequences section with only benefits.
-- No reversal condition, so nothing ever reopens the decision.
+- No reversal condition so nothing ever reopens the decision.
 - Records written for every library choice, which buries the few that matter.
 - Status left at "proposed" for a decision the team already built.
 
@@ -53,3 +54,4 @@ Whatever the template, the record needs these parts.
 When asked to review a decision log, list per record: status, whether the code still matches it (cite a path), whether a later record supersedes it without saying so and whether its reversal condition has already occurred.
 Report mismatches as findings with evidence.
 Do not rewrite old records; add a superseding one.
+The only edits to the old record are its status field and the forward link.

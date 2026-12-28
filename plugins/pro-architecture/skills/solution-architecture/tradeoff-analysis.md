@@ -50,8 +50,8 @@ Importance high, difficulty high.
 
 Decision it rests on: photos are uploaded straight to object storage with a signed URL and the claim record is written after the upload completes.
 - Sensitivity point: the claim record write is the only synchronous dependency; its capacity sets the acceptance limit.
-- Trade-off point: writing the record after the upload keeps the claim path light and risks orphan photos when the second step fails, so a cleanup job is needed.
-- Risk: the claim table is a single partition keyed by date, so a burst concentrates on one partition.
+- Trade-off point: writing the record after the upload keeps the claim path light and risks orphan photos when the second step fails so a cleanup job is needed.
+- Risk: the claim table is a single partition keyed by date so a burst concentrates on one partition.
 - Non-risk: photo storage scales independently of the claim table.
 
 The theme "the design scales the cheap part and not the part that serialises" is the finding to take to the decision maker.

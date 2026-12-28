@@ -63,5 +63,5 @@ Each wave states an entry condition, a success measure, a rollback and an owner 
 - A plan that moves servers and calls it modernisation.
 - A wave plan with every system in the first wave.
 - Dependencies discovered during cutover.
-- No pilot, so the first real system finds the foundation defects.
+- No pilot so the first real system finds the foundation defects.
 - A target-state cost that omits the dual-running period.

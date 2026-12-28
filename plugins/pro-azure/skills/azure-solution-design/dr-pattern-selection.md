@@ -16,12 +16,14 @@ This file chooses a pattern and plans the exercise.
 
 ## Patterns
 
-The Well-Architected disaster recovery guidance names these deployment patterns; the table adds the decision signals.
+The Well-Architected disaster recovery guidance names cold and warm active-passive standby; pilot light is a common variant between them and active-active is the other end of the range.
+The table adds the decision signals.
 
 | Pattern | Secondary region holds | Typical RTO range | Typical RPO source | Choose when | Cost and burden |
 |---|---|---|---|---|---|
 | Backup and restore (cold) | Backups only | Hours to days | Backup frequency | Low criticality, tolerant business, restore rehearsed | Lowest; restore time depends on data size and quota in the target region |
 | Active-passive cold standby | Nothing running until a disaster | Hours | Replication or backup lag | Moderate criticality, infrastructure as code is reliable | Low run cost; deployment during a disaster is the risk |
+| Active-passive pilot light | Data replicated, compute minimal or off until failover | Tens of minutes to hours | Replication lag | RTO of hours with continuous replication and a rehearsed scale-up | Low to moderate; the replicated database is usually sized like the primary and scale-up must be rehearsed |
 | Active-passive warm standby | Reduced-capacity copy running | Minutes to an hour | Replication lag | Tight RTO with a budget that rules out full duplication | Moderate; capacity must scale up during failover |
 | Active-active | Full capacity serving traffic | Near zero for a regional loss | Near zero only with synchronous or conflict-free designs | Stated business loss that justifies the cost and a team that can run it | Highest; data conflict handling, twice the deployments |
 
@@ -42,7 +44,7 @@ Each service has its own mechanics; measure.
 
 ## Traffic and identity
 
-- Traffic steering (a global load balancer or DNS with health probes) decides who triggers failover: automatic on probe failure, or a person.
+- Traffic steering (a global load balancer or DNS with health probes) decides who triggers failover: automatic on probe failure or a person.
   State which and the DNS time to live or probe interval that bounds the RTO.
 - Test that the secondary region's identity, DNS and private connectivity work without the primary.
   A secondary that needs a primary-region private DNS zone is not independent.

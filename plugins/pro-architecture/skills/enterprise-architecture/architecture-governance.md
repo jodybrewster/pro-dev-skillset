@@ -53,6 +53,6 @@ Mark each roadmap item as committed, planned or aspirational.
 
 - Producing every artifact of the framework when the question needed one.
 - A target state that nobody funded, with no first step owned.
-- Governance that reviews every change equally, so reviewers become the delay.
+- Governance that reviews every change equally so reviewers become the delay.
 - Principles that restate values.
 - A repository of diagrams that no one updates after the design is approved; prefer a few artifacts with a named owner and a review date.

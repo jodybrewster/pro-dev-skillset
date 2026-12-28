@@ -35,11 +35,13 @@ Then walk the ladder in order and stop at the first fault.
 
 1. Is the assignment at a scope that contains the resource?
    Check management group, subscription and resource group and the exclusions (`notScopes`) on the assignment.
+   Check the assignment's `resourceSelectors` too: they narrow evaluation by resource location or type, so a resource outside them is never evaluated.
 2. Is enforcement on?
    An assignment with the enforcement mode set to do-not-enforce evaluates and reports and does not block or remediate.
 3. Is the effect the one the author thinks it is?
    Effect can be a parameter with a default of audit.
    Read the parameter value in the assignment, not only the default in the definition.
+   Check the assignment's `overrides` property as well: it can change the effect of a definition or of single policies in an initiative.
 4. Does the definition's mode cover the resource type?
    The `indexed` mode skips resources that do not support tags and location; use the `all` mode where the control needs them.
 5. Does the condition test the property the resource really has?
@@ -52,7 +54,8 @@ Then walk the ladder in order and stop at the first fault.
 8. Is the compliance view stale?
    New assignments and changes take time to appear and a standard evaluation cycle is periodic; check the timing on the current page and ask for the timestamp of the last evaluation before concluding.
 9. Is something else overriding it?
-   A higher-priority assignment, a conflicting definition or a deployment tool that sets the property after the evaluation.
+   Assignments have no priority: every assignment that applies is evaluated and any deny applies.
+   Look for a conflicting definition, an exemption or an override on the assignment instead.
 
 Red herrings to avoid:
 

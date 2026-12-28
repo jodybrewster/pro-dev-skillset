@@ -13,7 +13,7 @@ Gather before concluding:
 1. A cost export (Cost Management export or portal download) for the period before and after the change, grouped by service, resource, meter and tag.
 2. The date the change began, to the day.
 3. Deployments, scale-rule changes and configuration changes near that date.
-4. The unit that should drive cost (orders, users, gigabytes) for the same periods, so a rise caused by growth is not read as waste.
+4. The unit that should drive cost (orders, users, gigabytes) for the same periods so a rise caused by growth is not read as waste.
 
 Procedure:
 

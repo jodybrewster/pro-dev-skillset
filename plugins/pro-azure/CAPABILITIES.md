@@ -70,7 +70,7 @@ Read with `gh api` on 2026-12-28 at the pinned commit `a50fc3f32c922763fef923d8c
 | azure-cloud-migrate | Assess and convert cross-cloud workloads (Lambda, Heroku, Cloud Run and similar) to Azure | Present upstream, not registered | Complements the migration gap |
 | azure-resource-visualizer | Mermaid diagrams of resource groups | Present upstream, not registered | Needs tenant access |
 | azure-kubernetes, azure-compute, azure-storage, azure-aigateway, azure-ai, azure-kusto, microsoft-foundry | Service-specific guidance | Present upstream, not registered | Out of this plugin's depth; read on demand |
-| entra-app-registration | App registration and OAuth guidance | Present upstream, not registered | Complements azure-identity; creates objects in a tenant, so the bridge gate applies |
+| entra-app-registration | App registration and OAuth guidance | Present upstream, not registered | Complements azure-identity; creates objects in a tenant so the bridge gate applies |
 | azure-prepare, azure-validate, azure-deploy, azure-upgrade, azure-appservice-deploy | Deployment workflows | Present upstream, not registered | Out of scope: this plugin never deploys |
 
 No registry row is proposed in this pass: no upstream skill outside the two registered rows fills a top gap without tenant access and each candidate needs its own review of tenant reach before it is pinned.
@@ -122,7 +122,7 @@ Pages fetched on 2026-12-28 carry their page dates; items not read are marked in
 | AWS and GCP | none | out of scope | azure-other-cloud-stays-quiet | not yet |
 | Deployment and provisioning | upstream deploy skills | out of scope (never done by this plugin) | none | not yet |
 
-Counts: 17 shipped, 7 optional upstream, 6 gaps, 5 out of scope.
+Counts: 19 shipped, 7 optional upstream, 6 gaps, 5 out of scope.
 
 ## Ranked gap list
 
