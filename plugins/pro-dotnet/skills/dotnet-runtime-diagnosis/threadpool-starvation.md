@@ -6,9 +6,13 @@ Fixing the blocking code once found is in [dotnet-async-and-hosting](../dotnet-a
 ## What starvation is
 
 The pool runs queued work items on a limited set of threads.
-When every thread is blocked and work is still queued the runtime adds threads slowly: after it passes the minimum it injects about one or two a second.
-A burst of blocked callers therefore turns into minutes of latency while CPU stays low.
-The documented signature is a thread count that climbs past 2 to 3 times the core count and then keeps rising by one or two a second, with a queue length above zero and low CPU.
+When every thread is blocked and work is still queued the runtime adds threads gradually.
+In the Microsoft tutorial the count first rises quickly to 2 to 3 times the processor count and then grows by one or two threads a second until it settles.
+Since .NET 6 the pool also detects work items that wait on another task and scales up faster for those, then delays each further thread with a delay that grows in steps to a cap; low physical memory slows injection more.
+The rate therefore varies with the runtime version, the processor count and the memory headroom.
+A burst of blocked callers turns into minutes of latency while CPU stays low.
+The signature is a thread count that climbs well past the core count over a window of minutes, a queue length above zero and low CPU.
+Read the shape over the window; do not hold the numbers to one rate.
 
 ## Evidence in order
 
@@ -18,7 +22,8 @@ The documented signature is a thread count that climbs past 2 to 3 times the cor
    Run `dotnet-counters list` on the target runtime to see the names it has.
 2. Where the threads are: `dotnet-stack report -p <pid>` prints a stack per managed thread.
    Count the stacks that end in the same wait.
-   A cluster of 50 threads in `Task.Wait` or `GetResult` under one caller is the finding.
+   A cluster of dozens of threads in `Task.Wait` or `GetResult` under one caller is the finding.
+   A suspended async method holds no thread, so the awaited operation does not appear in this report; `dumpasync` in step 3 lists it.
 3. What they wait for: a `dotnet-trace` capture with wait events or in a dump `clrthreads`, `clrstack -all` and `dumpasync`.
    `dumpasync` lists pending async state machines, which shows the awaited task that is not completing.
 4. Lock contention: `monitor-lock-contention-count` rising points at a lock, not the pool.
@@ -40,7 +45,8 @@ The documented signature is a thread count that climbs past 2 to 3 times the cor
 - A rising thread count alone does not prove blocking; a healthy burst grows it too.
   Read it together with queue length and CPU.
 - A `lock` around a `.Result` call is a lock-contention finding too, not only a pool finding.
-- Memory rising during a hang is the queue holding requests, not a leak.
+- Memory rising during a hang is the queue holding requests plus the stacks of the extra threads, not a leak.
+  Check that the GC heap and gen2 count stay flat before saying so.
 - A restart clears the symptom and the evidence.
   Capture first if the policy allows.
 

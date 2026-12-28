@@ -60,15 +60,17 @@ Read first what is already there: runtime metrics, GC settings in `runtimeconfig
 5. Read the output and write what it shows and what it does not show.
 6. Only then name a cause, with a confidence level and a fix and a check that proves the fix.
 
-## Example: Orders API latency after deploy
+## Example: station list hangs at rush hour
 
-Fictional retailer Larkspur Supply sees `POST /orders` slow after each deploy for about ten minutes and then recover.
-CPU is 15 percent and the pod memory is flat.
-The team suspects a memory leak because the dashboard shows a rising line.
-The line is working set during warm-up and flattens, so memory is not the cause.
-Counters show thread count climbing by one or two a second and the queue length in the hundreds, which matches starvation.
-`dotnet-stack report` shows most threads in a `.Result` call inside a startup cache loader that runs on first request.
-The fix is to load the cache in a hosted service before the readiness probe passes and make the call asynchronous.
+Fictional bike-share operator Tern Cycles sees `GET /stations` hang for a few minutes around 08:30 on weekdays and then recover.
+The gateway reports timeouts and the team suspects the database.
+Database query time is flat and CPU is 10 percent.
+Counters over the window show the thread count climbing from 12 to 90 and the queue length in the hundreds, which fits starvation or a stalled dependency.
+`dotnet-stack report` shows most threads in a socket receive under a `GeocoderClient` call, with no `Wait` or `GetResult` above an async method.
+That separates a slow dependency with no timeout from sync-over-async.
+The partner geocoder is slow at that hour and every request holds a thread until it answers.
+The fix is a timeout and a concurrency limit on the geocoder call with a fallback when it is slow.
+The check is the same window on the next rush hour with the thread count staying near its baseline.
 Raising the minimum thread count would hide it and is a stopgap with a stated owner and date.
 
 ## Failure modes

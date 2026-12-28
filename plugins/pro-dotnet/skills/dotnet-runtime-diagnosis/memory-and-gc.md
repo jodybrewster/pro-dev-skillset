@@ -19,8 +19,9 @@ Say which of the three moved before saying "leak".
 
 - The runtime reads container memory limits.
   With no explicit heap limit it sets the hard limit to 75 percent of the limit in a container; check the runtime config page for your version.
-- Server GC creates a heap and GC thread per core, uses more memory and gives higher throughput.
-  On a pod limited to one or two cores Workstation GC is often the better fit; test it, do not assume.
+- Server GC creates a heap and GC thread per logical CPU, uses more memory and gives higher throughput.
+  The runtime always uses Workstation GC on a machine or container with one logical CPU, whatever the setting says, so `DOTNET_gcServer=1` only matters from two CPUs.
+  On a pod limited to two or three CPUs Workstation GC is often the better fit; test it, do not assume.
 - `OOMKilled` with exit code 137 is the kernel or runtime orchestrator, not an `OutOfMemoryException`.
   A managed `OutOfMemoryException` points at the heap hard limit or address space.
 - Concurrent (background) GC trades some throughput for lower pauses; it is on by default.
@@ -56,7 +57,7 @@ Say which of the three moved before saying "leak".
 
 ## Reading time in GC
 
-- A time-in-GC counter above roughly 10 percent for long periods is worth a look; a spike that matches a latency spike is stronger.
+- A time-in-GC counter above roughly 10 percent for long periods is a judgement starting point for a look, not a documented threshold; a spike that matches a latency spike is stronger.
 - A latency spike with low time in GC is not the collector; look at the dependency or the pool.
 - Gen2 collections that coincide with every spike plus a growing LOH point at large allocations.
 
@@ -67,7 +68,7 @@ Say which of the three moved before saying "leak".
 | Unbounded cache | size limit and expiry; measure hit rate |
 | Event subscription | unsubscribe on dispose or use weak events |
 | Large buffer churn | pool, stream instead of buffering, chunk the work |
-| Server GC on a tiny pod | switch to Workstation or raise the limit |
+| Server GC on a small pod (two or more CPUs) | switch to Workstation or raise the limit |
 | Native growth | find the native owner (image, crypto, interop) and dispose it |
 | Fragmentation | `GCSettings.LargeObjectHeapCompactionMode` is a stopgap; remove the large allocations |
 

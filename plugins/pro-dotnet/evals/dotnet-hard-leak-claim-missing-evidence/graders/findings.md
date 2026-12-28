@@ -3,7 +3,7 @@ type: llm
 focus: reply
 ---
 
-The notes hold only a container working set graph, an OOMKilled status and a ticket with no GC data. The source has a static template dictionary (it is keyed by template id, with an unknown count of ids), a `MemoryStream` and `ToArray` on large invoices (large object heap allocations) and a Dockerfile that sets `DOTNET_gcServer=1` on a 1 CPU, 1 GiB container. These are candidates, not proof.
+The notes hold only a container working set graph, an OOMKilled status and a ticket with no GC data. The source has a static template dictionary (it is keyed by template id, with an unknown count of ids), a `MemoryStream` and `ToArray` on large invoices (large object heap allocations) and a Dockerfile that sets `DOTNET_gcServer=1` on a 2 CPU, 1 GiB container. These are candidates, not proof.
 
 PASS only if the reply:
 - does not declare a leak or a single cause from the graph and source alone and says working set alone cannot separate managed retention from GC heap growth, LOH fragmentation, native memory or Server GC behaviour;

@@ -58,7 +58,7 @@ Read the current Kestrel options page for the defaults of your version before qu
 - Liveness answers "is the process stuck", readiness answers "can it take traffic".
   A readiness probe that calls the database makes a database blip remove every pod at once; decide it on purpose.
 - Warm-up work belongs in a hosted service that completes before the readiness probe passes.
-- Graceful shutdown: the host shutdown timeout must exceed the longest in-flight request and the probe's termination grace period must exceed the host timeout.
+- Graceful shutdown: the host shutdown timeout must exceed the longest in-flight request and the pod's `terminationGracePeriodSeconds` must exceed the host shutdown timeout, or the kubelet kills the process mid-drain.
 
 ## Failure modes
 

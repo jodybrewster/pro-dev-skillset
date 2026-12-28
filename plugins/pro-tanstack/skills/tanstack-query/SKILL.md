@@ -43,31 +43,28 @@ Server functions, loaders and auth belong to `tanstack-start`.
 
 ## Worked example
 
-Fictional app Ledgerleaf shows invoices per tenant.
-The finding: `useQuery({ queryKey: ['invoices'], queryFn: () => api.invoices() })` and a tenant switcher that only changes a header.
-After the switch the old tenant's invoices render from cache for up to the stale window and a refetch overwrites them a moment later.
+Fictional app Tidepool is a server-rendered dashboard for a ferry operator.
+The finding: `const queryClient = new QueryClient()` sits at module scope on the server, the key is `['bookings']` and the `queryFn` reads the session cookie.
+The first visitor's bookings fill the cache and the next request dehydrates that same client, so the second person's HTML carries the first person's rows until the browser refetches.
 
 Fix:
 
 ```tsx
-export const invoiceKeys = {
-  all: (scope: Scope) => [scope.tenantId, scope.userId, 'invoices'] as const,
-  list: (scope: Scope, filters: InvoiceFilters) =>
-    [...invoiceKeys.all(scope), 'list', filters] as const,
-  detail: (scope: Scope, id: string) =>
-    [...invoiceKeys.all(scope), 'detail', id] as const,
+export function makeQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })
 }
 
-export const invoiceListOptions = (scope: Scope, filters: InvoiceFilters) =>
+export const bookingListOptions = (scope: Scope) =>
   queryOptions({
-    queryKey: invoiceKeys.list(scope, filters),
-    queryFn: ({ signal }) => api.invoices(filters, { signal }),
-    staleTime: 30_000,
+    queryKey: [scope.tenantId, scope.userId, 'bookings'],
+    queryFn: ({ signal }) => api.bookings({ signal }),
   })
 ```
 
-On sign-out or tenant switch call `queryClient.cancelQueries()` then `queryClient.clear()` (or `removeQueries` for the old scope) before the new session renders.
-The server must also check that the caller belongs to the tenant, whatever the key says.
+Call `makeQueryClient()` inside the request handler (in Start, inside `getRouter`), prefetch with `bookingListOptions(scope)`, dehydrate that client only and let the component read the same options.
+The key is not an access check: the server still authorises the read.
+
+Verify with two concurrent requests that carry different cookies and assert each response contains only its own rows.
 
 ## Difficult case
 

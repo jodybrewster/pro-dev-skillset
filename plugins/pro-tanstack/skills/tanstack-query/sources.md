@@ -3,7 +3,7 @@
 Checked 2026-12-28 with `curl -sL` on the raw Markdown of the TanStack docs (current major v5; `@tanstack/react-query` 5.109.0 on npm that day).
 Text in this skill is original prose written from these pages.
 
-## TanStack Query guides (https://tanstack.com/query/latest/docs/framework/react/guides/)
+## TanStack Query guides (https://tanstack.com/query/latest/docs/framework/react/overview)
 
 - query-keys: https://tanstack.com/query/latest/docs/framework/react/guides/query-keys
 - important-defaults: https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults (stale by default, `gcTime` 5 minutes, 3 retries with backoff, `staleTime` `'static'`)

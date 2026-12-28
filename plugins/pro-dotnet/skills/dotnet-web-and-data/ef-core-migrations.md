@@ -22,7 +22,8 @@ Check the applying-migrations page for your EF version.
 Read every migration before it merges.
 
 - A rename is often scaffolded as drop and add, which deletes the data.
-  Replace with `RenameColumn` or `RenameTable`.
+  First ask whether the database needs the new name at all: keeping the column and mapping the property with `HasColumnName` changes no schema and is often the best answer.
+  When the column must change, `RenameColumn` or `RenameTable` keeps the data but breaks a version that still reads the old name, so under a rolling deploy use expand and contract below.
 - `AlterColumn` to NOT NULL on a populated table fails or needs a default; add the column nullable, backfill, then alter.
 - Dropping a column or table is irreversible once applied.
   Delay it until no running version reads it.

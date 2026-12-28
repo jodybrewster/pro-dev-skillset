@@ -10,7 +10,7 @@ Check current documentation before quoting a default or an API name.
   Used for `IAuthorizationService` with a loaded resource.
 - Simple authorization: https://learn.microsoft.com/en-us/aspnet/core/security/authorization/simple
   Used for the `[Authorize]` attribute.
-- Protected web API overview (Microsoft identity platform): https://learn.microsoft.com/en-us/entra/identity-platform/scenario-protected-web-api-overview
+- Configure protected web API apps (Microsoft identity platform): https://learn.microsoft.com/en-us/entra/identity-platform/scenario-protected-web-api-app-configuration
   Used for the recommendation of Microsoft.Identity.Web for ASP.NET Core web APIs.
 - Build resilient HTTP apps: https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience
   Used for the standard resilience handler, removing handlers and disabling retries for unsafe methods.
@@ -22,7 +22,7 @@ Check current documentation before quoting a default or an API name.
   Used for traces, metrics and the OpenTelemetry approaches.
 - Enable Azure Monitor OpenTelemetry: https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable
   Used for the Azure Monitor distro route to Application Insights.
-- ADO.NET data access overview: https://learn.microsoft.com/en-us/dotnet/standard/data/
+- ADO.NET data access overview: https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/ado-net-overview
   Used for the ADO.NET position.
 - Handle errors in ASP.NET Core APIs: https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors
   Used for problem details and the exception handler.

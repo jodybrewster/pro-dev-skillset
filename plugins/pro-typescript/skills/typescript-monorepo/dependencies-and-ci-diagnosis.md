@@ -51,7 +51,11 @@ Causes and checks:
 - An input missing from the task definition, such as a config file outside the package or a file read at build time.
   Add it to the inputs for that task.
 - An environment variable that changes output but is not declared.
-  Declare it for the task; undeclared variables are not part of the hash in strict modes of the tool, so check the tool's documentation for the mode in use.
+  In Turborepo's default strict mode a task sees only the variables in `env` and `globalEnv`.
+  Those are the ones hashed, so an undeclared variable is hidden from the task and a stale hit is unlikely.
+  In loose mode (`--env-mode=loose`) every variable reaches the task but an undeclared one is not hashed, which is how a stale hit happens.
+  Declare the variable in `env` for the task, or in `passThroughEnv` only when it must be available and does not change the output.
+  Check which mode the pipeline runs in.
 - A task that writes outside its declared outputs, so the cache restores less than the task made.
 - A test with network or time dependence being cached as a pass.
   Mark such tasks as not cacheable or make them hermetic.

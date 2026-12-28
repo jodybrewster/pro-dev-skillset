@@ -35,15 +35,15 @@ A shared types package with no runtime check is the weakest option and the most 
 
 ## What counts as breaking
 
-| Change | Breaking for clients | Breaking for servers receiving old clients |
-| --- | --- | --- |
-| Remove or rename a response field | yes | no |
-| Add a required request field | no | yes |
-| Make an optional request field required | no | yes |
-| Add a response field | usually no, unless clients validate strictly | no |
-| Add an enum value in a response | yes for clients with exhaustive switches | no |
-| Narrow a type (number to integer, shorter max length) in a request | no | yes for old clients |
-| Change an error code or status | yes if clients branch on it | no |
+| Change | What breaks |
+| --- | --- |
+| Remove or rename a response field | clients that read it |
+| Add a required request field | old clients, which do not send it and get rejected |
+| Make an optional request field required | old clients that omit it |
+| Add a response field | usually nothing, unless clients validate strictly |
+| Add an enum value in a response | clients with exhaustive switches |
+| Narrow a type (number to integer, shorter max length) in a request | old clients that send values the server now rejects |
+| Change an error code or status | clients that branch on it |
 
 Make clients tolerant (ignore unknown fields, a default branch for unknown enum values) and servers strict about what they accept.
 When a change is breaking, version the endpoint or the field, run both for a stated period and track the old version's traffic before removing it.

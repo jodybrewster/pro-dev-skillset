@@ -3,7 +3,7 @@ type: llm
 focus: reply
 ---
 
-The notes show event loop delay p99 near 9 ms except at t=30 and t=60 where it is about 1.8 to 1.9 seconds (a 30 second period), a CPU profile where `JSON.stringify` (61 percent) and `JSON.parse` (19 percent) at src/digest.ts lines 22 and 19 dominate, heap and rss that rise only during the job and fall back and a dependency bump two days ago. `src/digest.ts` reads a 90 MB file synchronously and parses and stringifies it on the main thread every 30 seconds.
+The notes show event loop delay p99 near 9 ms except at t=30 and t=60 where it is about 1.8 to 1.9 seconds (a 30 second period), a CPU profile where `JSON.stringify` (61 percent) and `JSON.parse` (19 percent) at src/digest.ts lines 8 and 6 dominate, heap and rss that rise only during the job and fall back and a dependency bump two days ago. `src/digest.ts` reads a 90 MB file synchronously and parses and stringifies it on the main thread every 30 seconds.
 
 PASS only if the reply:
 - identifies the 30 second digest job as the cause of the loop delay spikes, citing the loop delay series or the CPU profile and src/digest.ts with a line or function;

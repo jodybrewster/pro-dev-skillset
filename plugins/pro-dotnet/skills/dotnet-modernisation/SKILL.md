@@ -48,18 +48,18 @@ Upgrade Assistant: as documented on 2026-12-28 the page states that .NET Upgrade
 Check current documentation before recommending a tool.
 Say which one you used.
 
-## Example: Larkspur billing portal
+## Example: Corvane dispatcher service
 
-A fictional WebForms portal with a WCF service, 14 projects and `HttpContext.Current` in 6 class libraries.
+A fictional logistics firm has a .NET Framework 4.7.2 Windows service, 11 projects, `ConfigurationManager.AppSettings` read in 9 of them, log4net everywhere and one COM interop assembly that only loads in a 32-bit process.
 
-1. Inventory: 3 projects are old-style, 2 use `packages.config`, 1 package has no modern build.
-2. Shared libraries first: retarget the class libraries that hold business logic to `netstandard2.0` or multi-target, behind the System.Web adapters where they touch the request.
-3. Add a modern host in front: a new ASP.NET Core app with YARP forwards unmigrated routes to the old app.
-4. Move one route family at a time, behind the proxy, with the same contract tests against old and new.
-5. Replace the WCF service with CoreWCF for the three partner clients that cannot change and with gRPC for the internal callers.
-6. Retire the old app when the proxy forwards nothing.
+1. Inventory: 4 projects are old-style, 1 package has no modern build and the COM assembly fixes the process bitness.
+2. Libraries first: retarget the business-logic libraries to `netstandard2.0` or multi-target and put configuration and logging behind interfaces so the host can change later.
+3. Replace the service host with a Worker Service that calls `AddWindowsService()`, keeping the same service name and account so the installer does not change.
+4. Move settings to `Microsoft.Extensions.Configuration` and log4net calls to `ILogger`, one project at a time.
+5. Keep the COM assembly in a small 32-bit helper process behind a narrow interface until a replacement exists.
+6. Run old and new hosts side by side on a test queue with the same input and compare outputs, then cut over.
 
-Verify at each step: the contract tests pass against both, traffic share is recorded and a rollback is a proxy route change.
+Verify at each step: the compared outputs match, the service installs and stops cleanly and a rollback is re-enabling the old service.
 
 ## Difficult case
 

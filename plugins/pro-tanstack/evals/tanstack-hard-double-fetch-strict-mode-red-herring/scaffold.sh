@@ -3,11 +3,13 @@ mkdir -p notes src/routes
 cat > notes/network.txt <<'TXT'
 Production build (npm run build && npm run start), Chrome, cache disabled, StrictMode is a dev-only double render and is OFF in this build.
 First load of /orders?page=1:
-  1. GET (SSR HTML)                       200  contains the list rendered
+  1. GET (SSR HTML)                       200  the <ul> is empty: no <li> rendered on the server
   2. POST /_serverFn/getOrders  {page:1}  200  81 ms   <- right after hydration
-Navigating to /orders?page=2 and back to page=1:
+Client navigation to /orders?page=2:
   3. POST /_serverFn/getOrders  {page:2}  200
-  4. POST /_serverFn/getOrders  {page:1}  200  (second call for page 1 within 2 s)
+  4. POST /_serverFn/getOrders  {page:2}  200  (second call for page 2 in the same second)
+Back to /orders?page=1:
+  5. POST /_serverFn/getOrders  {page:1}  200  (one call; the route sent none)
 TXT
 cat > src/router.tsx <<'TSX'
 import { createRouter } from '@tanstack/react-router'

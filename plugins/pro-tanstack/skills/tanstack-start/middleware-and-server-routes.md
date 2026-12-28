@@ -37,13 +37,16 @@ Request middleware cannot depend on function middleware, so put what both need (
 
 ## A pipeline that holds
 
-1. Request middleware: request id and logging, then CSRF for server functions, then session loading.
-2. Function middleware per concern: `requireUser`, then `requireRole('billing')` or a resource check inside the handler.
-3. `.validator()` with a schema on every function that takes input (see [server-functions-and-auth.md](server-functions-and-auth.md)).
-4. The handler authorises against the loaded resource, not only the role.
+1. Request middleware: request id and logging, then CSRF for server functions, then reading the session cookie into context (no decisions yet).
+2. Validate: a schema on every function that takes input (see [server-functions-and-auth.md](server-functions-and-auth.md)).
+   A middleware's `.validator()` reshapes the data before that middleware runs, so put the schema there when it must run ahead of authentication.
+   Confirm the order with the end-to-end test below.
+3. Authenticate: function middleware per concern, `requireUser`, then `requireRole('billing')`.
+4. Authorise: the handler checks the loaded resource, not only the role.
 
-Run validation before authorisation checks that depend on its output and run authentication before both so unauthenticated callers learn nothing from validation errors.
-State the order you chose and why.
+The order is validate, then authenticate, then authorise, as in [SKILL.md](SKILL.md).
+Validation comes first so malformed input never reaches a lookup.
+It returns one generic rejection so a caller with no session learns nothing about the schema beyond that.
 
 ## Server routes
 

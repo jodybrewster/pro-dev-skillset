@@ -56,28 +56,27 @@ API versioning and errors:
 - Return RFC 9457 problem details from one place: `AddProblemDetails` and an exception handler.
   Do not return stack traces or inner messages to callers.
 
-## Example: PaymentService double charge
+## Example: booking endpoint leaks and stalls
 
-Fictional retailer Larkspur Supply has a `PaymentService` that loops three times around `ChargeAsync`.
-The loop catches a timeout and tries again.
-The 5 second token cancels the wait but the provider may have captured the charge.
-The retry captures it again.
+Fictional clinic network Marlow Health has a `BookingController` that creates an appointment and then calls a calendar service.
+It builds an `HttpClient` per request with no timeout and catches every exception to return `ex.ToString()` in a 500 body.
+It logs the whole request, including the patient's email and date of birth.
+When the calendar service slows, requests pile up, sockets run out and callers see stack traces.
 
 Fix:
 
-1. Derive an idempotency key from the order id, for example `capture:{orderId}`.
-  Send it on every attempt.
-   The key lives as long as the intent, not the attempt.
-2. Delete the hand-written loop.
-   Register the provider client with `AddHttpClient<IPaymentProvider, PaymentProviderClient>()` and a resilience handler.
-3. For the charge endpoint, disable retries on unsafe methods or keep them only because the key makes the call safe to repeat.
-   The standard handler retries by default, so state the choice in the registration.
-4. After a timeout, ask the provider for the charge by key before declaring failure.
-5. Move the API key out of the call site into configuration with a secret store.
-6. Publish `OrderPaid` through an outbox in the same transaction as `MarkPaidAsync`.
+1. Register a typed client with `AddHttpClient<ICalendarClient, CalendarClient>()` and a resilience handler.
+   Set the total timeout and the per-attempt timeout on purpose.
+   The standard handler retries by default, so state whether the booking call is safe to repeat and disable retries on it if it is not.
+2. Return problem details from one place: `AddProblemDetails()` and an exception handler.
+   The body carries the trace id and nothing else about the failure.
+3. Log a message template with the appointment id and the outcome.
+   Keep the email and date of birth out of the log and out of the trace attributes.
+4. Put a rate limiter on the booking endpoint, keyed by the signed-in user.
+5. Take the calendar API key out of the call site and into configuration with a secret store.
 
-Verify with a test where the first call times out after the provider accepts.
-Assert one charge.
+Verify with a stub calendar that answers after the timeout.
+Assert a problem details body with no stack trace, a log capture with no email and a socket count that stays flat under a short load test.
 The design-level version of this fix is in `/pro-architecture:technical`.
 
 ## Difficult case

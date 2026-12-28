@@ -57,13 +57,13 @@ Service-to-service boundaries at runtime, data ownership and deployment topology
 
 ## Worked example
 
-Fictional repository Larkspur Platform has `apps/storefront`, `apps/admin` and `packages/pricing`.
-`apps/admin` imports `../storefront/src/lib/priceFormat.ts` because it was convenient.
-Now a storefront refactor breaks admin, the admin build pulls the storefront's server-only modules and TypeScript project references show a cycle once `storefront` imports an admin type.
+Fictional repository Fernhill Labs runs `turbo run build` on every pull request and the cache never hits in CI although the code did not change.
+`turbo run build --dry=json` on two runs of the same commit shows one package whose hash input differs: `packages/config/src/build-info.ts`, a file a postinstall script rewrites with the current time.
 
-Fix: move `priceFormat` into `packages/pricing` with an `exports` entry, add `workspace:*` dependencies from both apps, delete the relative import and add a lint rule that forbids importing from `apps/*` outside the app itself.
-`pricing` has no dependency on either app.
-CI runs the graph check and a build of everything affected by the change.
+Fix: stop writing the timestamp into a tracked source file.
+Generate it at deploy time into an ignored directory or read it from the CI environment, exclude the generated path from the task's inputs and keep the environment variables that really change output declared.
+Pin the Node version and the package manager version in CI so the global hash stays stable.
+Verify by running the dry run twice on one commit and seeing identical hashes, then by changing one source file and seeing only the affected tasks move.
 
 ## Difficult case
 

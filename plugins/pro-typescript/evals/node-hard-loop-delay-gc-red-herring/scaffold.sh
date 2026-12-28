@@ -13,8 +13,8 @@ t(s)   p50   p99    max
 TXT
 cat > notes/cpuprofile-summary.txt <<'TXT'
 node --cpu-prof, 90 s under production-like load, top self time
- 61.4%  JSON.stringify          src/digest.ts:22
- 18.9%  JSON.parse              src/digest.ts:19
+ 61.4%  JSON.stringify          src/digest.ts:8
+ 18.9%  JSON.parse              src/digest.ts:6
   6.1%  (garbage collector)
   2.2%  express router
  other  < 1% each

@@ -2,36 +2,41 @@ set -e
 mkdir -p incident src
 cat > incident/dashboard.txt <<'TXT'
 Orders API, pod orders-api-7c9, runtime .NET 9, 2 vCPU, 2 GiB limit, Workstation GC
-window 10:02 - 10:14 after deploy (rollout finished 10:01)
+window 10:02 - 10:07 after deploy (rollout finished 10:01)
 time   rps   p99_ms  cpu%  working_set_mb
 10:02   40   300     12    210
-10:04   42   2100    14    480
-10:06   41   5400    15    690
-10:08   44   7900    16    820
-10:10   45   6100    15    860
-10:12   44   900     14    865
-10:14   45   310     13    865
+10:03   42   6800    14    330
+10:04   41   9400    15    430
+10:05   44   1200    16    440
+10:06   45   320     15    440
+10:07   44   310     14    440
 TXT
 cat > incident/counters.txt <<'TXT'
-dotnet-counters, 10:02 - 10:12, 10 s samples (selected)
-time   threadpool.threads  threadpool.queue  gen0  gen1  gen2  gc_heap_mb  time_in_gc%
-10:02          8                  4            3     1     0      60        1
-10:04         31                 210           5     1     0      95        1
-10:06         74                 480           8     2     0     120        2
-10:08        118                 390          10     2     1     130        2
-10:10        131                  22          11     2     1     131        1
-10:12        131                   0          12     2     1     131        1
+dotnet-counters, 10:02:00 - 10:04:30, 10 s samples (selected)
+time       threadpool.threads  threadpool.queue  gen0  gen1  gen2  gc_heap_mb  time_in_gc%
+10:02:00          8                    4            3     1     0      60        1
+10:02:30         50                  260            5     1     0      95        1
+10:03:00         92                  420            8     2     0     120        2
+10:03:30        130                  300           10     2     1     130        2
+10:04:00        146                   20           11     2     1     131        1
+10:04:30        146                    0           12     2     1     131        1
 TXT
 cat > incident/stack-report.txt <<'TXT'
-dotnet-stack report -p 1 at 10:07  (64 of 74 managed threads shown grouped)
- x58  System.Threading.Tasks.Task.Wait
-        System.Threading.Tasks.Task`1.get_Result
-        Larkspur.Orders.PriceCatalog.GetPrice(String sku)   src/PriceCatalog.cs:31
-        Larkspur.Orders.OrdersController.Create()           src/OrdersController.cs:22
- x1   Larkspur.Orders.PriceCatalog.LoadAsync()                src/PriceCatalog.cs:44   (awaiting HttpClient.SendAsync to pricing-svc)
- x5   System.Threading.Thread.Sleep   (health probe helper)
+dotnet-stack report -p 1 at 10:03:00  (all 92 pool threads, grouped; framework frames below the wait abbreviated)
+ x88  System.Threading.Tasks.Task.Wait
+        Larkspur.Orders.PriceCatalog.GetPrice(String sku)    src/PriceCatalog.cs:15
+        Larkspur.Orders.OrdersController.<Create>b__0(OrderLine l)    src/OrdersController.cs:12
+        System.Linq.Enumerable.Sum
+        Larkspur.Orders.OrdersController.Create(OrderRequest r)    src/OrdersController.cs:12
+ x4   System.Threading.Thread.Sleep   (health probe helper)
+TXT
+cat > incident/dumpasync.txt <<'TXT'
+dotnet-dump analyze, dumpasync at 10:03:00 (no thread runs LoadAsync: it is suspended at its await)
+Larkspur.Orders.PriceCatalog+<LoadAsync>d__4   state: awaiting System.Net.Http.HttpClient.GetStringAsync   src/PriceCatalog.cs:22
 TXT
 cat > src/PriceCatalog.cs <<'CS'
+namespace Larkspur.Orders;
+
 public class PriceCatalog
 {
     private readonly HttpClient _http;
@@ -57,6 +62,8 @@ public class PriceCatalog
 }
 CS
 cat > src/OrdersController.cs <<'CS'
+namespace Larkspur.Orders;
+
 [ApiController, Route("orders")]
 public class OrdersController : ControllerBase
 {

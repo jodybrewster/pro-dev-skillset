@@ -1,7 +1,7 @@
 set -e
 mkdir -p notes src
 cat > notes/ticket.txt <<'TXT'
-Service: invoice-renderer (ASP.NET Core, container, 1 CPU, limit 1 GiB). Restarts about every 20 hours, last status OOMKilled.
+Service: invoice-renderer (ASP.NET Core, container, 2 CPUs, limit 1 GiB). Restarts about every 20 hours, last status OOMKilled.
 Graph (container working set): 300 MB after start, 1 GiB at the kill, steady ramp.
 Traffic: weekday PDF rendering, about 5 requests per second. Some invoices are large (200 pages).
 We upgraded from .NET 6 to .NET 8 two months ago. The leak started before or after that: nobody remembers.

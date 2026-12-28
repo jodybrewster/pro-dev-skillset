@@ -59,13 +59,12 @@ Threat modelling is `security-architect`.
 
 ## Worked example
 
-Fictional worker Heron Sync drains an offline mutation queue and posts each item to an orders API.
-`flush` loops over the queue and calls `await api.patchOrder` with no timeout.
-A network error returns silently and leaves the item at the head.
-The process has no `SIGTERM` handler, so a deploy kills it mid-request and the item is sent again on restart with no idempotency key.
+Fictional service Cobalt Mail has an `/export` endpoint that runs `Promise.all(ids.map(fetchRow))` for up to 5,000 ids against a database pool of 10.
+Under load the endpoint times out, other routes slow down and the logs show connection timeouts and a heap that grows during each export.
+The handler keeps running after the client disconnects.
 
-Fix order: give each mutation a stable key and send it as a header so a replay is safe; add `signal: AbortSignal.timeout(ms)` to the call with the number from configuration; catch only network errors and log the rest; on `SIGTERM` stop taking new work, wait for the in-flight call with a deadline shorter than the platform's grace period, then exit.
-Test with a server that accepts the request and then drops the connection and assert one applied mutation after two sends.
+Fix order: bound the concurrency to a number tied to the pool size from configuration; pass an `AbortSignal` that fires when the connection closes to each query so a disconnect stops the work; stream rows out in chunks instead of building the whole array; return a job id for exports above a size limit so the request does not wait.
+Test with a client that disconnects mid-export and assert that the query count stops growing and the pool returns to idle.
 
 ## Difficult case
 
