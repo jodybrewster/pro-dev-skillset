@@ -176,3 +176,10 @@
 {"prompt": "Why do I get a hydration mismatch on the date in this TanStack Start route loader?", "expect": "tanstack-start"}
 {"prompt": "Which TanStack libraries do we need for a new Vite dashboard with a large virtualised table?", "expect": "tanstack-choose"}
 {"prompt": "Load the version-matched skills that @tanstack/react-router ships with TanStack Intent list and load.", "expect": "tanstack-intent-bridge"}
+{"prompt": "Review how our mobile app stores the refresh token and handles universal links to the account screen.", "expect": "mobile-architecture"}
+{"prompt": "Design an offline queue with retries and conflict resolution for our delivery app so replayed orders are not duplicated.", "expect": "mobile-architecture"}
+{"prompt": "My Jetpack Compose LazyColumn rows lose state on reorder and the ViewModel StateFlow collection resets on rotation.", "expect": "android-compose"}
+{"prompt": "My SwiftUI list loses text field contents on refresh and I get Sendable warnings in my Observable model.", "expect": "ios-swiftui"}
+{"prompt": "Can I ship this with eas update after adding a native module, or does the Expo runtime version need a new build?", "expect": "react-native-expo"}
+{"prompt": "Upgrade our React Native app from 0.79 to 0.81 and profile the dropped frames with the Callstack skills.", "expect": "mobile-skills-bridge"}
+{"prompt": "Have a fresh-context reviewer check this mobile diff for token storage, deep link handling and accessibility labels.", "expect": ["mobile-reviewer", "mobile-architecture"]}

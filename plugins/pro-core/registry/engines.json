@@ -2169,6 +2169,252 @@
         "gh api 'repos/wshobson/agents/git/trees/6bd882757248cbe78282d8625b61fec169bf3045?recursive=1' --jq '.tree[] | select(.path | startswith(\"plugins/python-development/skills/\")) | .path'"
       ],
       "note": "Pinned to commit 6bd8827 so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The repo is MIT (LICENSE at the root). The python-development plugin ships 16 skills; this row installs eight of them (python-packaging is left out because its guidance starts from setup.py). The skills are markdown with a references/details.md each and no scripts. The source URL points at the plugin folder, so the CLI lists its 16 skills and -s picks eight. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+    },
+    {
+      "id": "react-native-core",
+      "owner": "pro-mobile",
+      "bridges": [
+        "mobile-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": true,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/react-native-best-practices/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/upgrading-react-native/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/react-navigation/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "react-native-best-practices",
+        "upgrading-react-native",
+        "react-navigation"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "react-native-best-practices",
+        "upgrading-react-native",
+        "react-navigation"
+      ],
+      "why": "React Native performance, upgrade and navigation guidance from callstackincubator/agent-skills that mobile-skills-bridge routes to.",
+      "upstream": [
+        "gh api 'repos/callstackincubator/agent-skills/git/trees/59e9d17446a248b21d86f078fcd0bd2d36db1ca4?recursive=1' --jq '.tree[] | .path' | grep 'SKILL.md$'"
+      ],
+      "note": "Pinned to commit 59e9d17 (MIT, Copyright (c) 2026 Callstack Incubator). --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+    },
+    {
+      "id": "react-native-migration",
+      "owner": "pro-mobile",
+      "bridges": [
+        "mobile-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/assess-react-native-migration/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/react-native-brownfield-migration/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/create-react-native-library/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/github-actions/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "assess-react-native-migration",
+        "react-native-brownfield-migration",
+        "create-react-native-library",
+        "github-actions"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "assess-react-native-migration",
+        "react-native-brownfield-migration",
+        "create-react-native-library",
+        "github-actions"
+      ],
+      "why": "Opt-in Callstack skills for migrating a native app to React Native, building libraries and React Native CI builds.",
+      "upstream": [
+        "gh api 'repos/callstackincubator/agent-skills/git/trees/59e9d17446a248b21d86f078fcd0bd2d36db1ca4?recursive=1' --jq '.tree[] | .path' | grep 'SKILL.md$'"
+      ],
+      "note": "Pinned to commit 59e9d17 (MIT). Off by default because most apps need none of these. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+    },
+    {
+      "id": "expo-core",
+      "owner": "pro-mobile",
+      "bridges": [
+        "mobile-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": true,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/expo-overview/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/expo-router/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/eas-update/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/eas-app-stores/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/expo-dev-client/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/expo-module/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/expo-upgrade/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "expo-overview",
+        "expo-router",
+        "eas-update",
+        "eas-app-stores",
+        "expo-dev-client",
+        "expo-module",
+        "expo-upgrade"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "expo-overview",
+        "expo-router",
+        "eas-update",
+        "eas-app-stores",
+        "expo-dev-client",
+        "expo-module",
+        "expo-upgrade"
+      ],
+      "why": "Official Expo and EAS skills from expo/skills that mobile-skills-bridge routes to.",
+      "upstream": [
+        "gh api 'repos/expo/skills/git/trees/759923e0f388dbdab41d014a47fbf87a74bf6621?recursive=1' --jq '.tree[] | select(.path | startswith(\\\"plugins/expo/skills/\\\")) | .path' | grep 'SKILL.md$'"
+      ],
+      "note": "Pinned to commit 759923e (MIT, Copyright 650 Industries, Inc.). The URL names the plugins/expo subpath, where the 23 skills live; `skills@1.9.0 add <url> --list` finds them there. Some EAS skills use paid EAS services and say so; the bridge asks before any build or submit step. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
     }
   ]
 }

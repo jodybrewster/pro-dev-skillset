@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "domain": "mobile",
+  "label": "Mobile",
+  "covers": "Android, iOS and React Native apps: offline sync, identity and secure storage, deep links, push, accessibility, performance and store release.",
+  "triggers": {
+    "paths": [
+      "**/*.kt",
+      "**/*.swift",
+      "**/AndroidManifest.xml",
+      "**/Info.plist",
+      "**/app.json",
+      "**/app.config.*",
+      "**/eas.json",
+      "**/ios/**",
+      "**/android/**"
+    ],
+    "keywords": [
+      "React Native",
+      "Expo",
+      "EAS",
+      "SwiftUI",
+      "Jetpack Compose",
+      "Keychain",
+      "Keystore",
+      "deep link",
+      "universal link",
+      "push notification",
+      "offline sync",
+      "App Store",
+      "Play Store"
+    ]
+  },
+  "design": {
+    "agent": "mobile-reviewer"
+  },
+  "review": {
+    "agent": "mobile-reviewer"
+  }
+}

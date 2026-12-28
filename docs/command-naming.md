@@ -20,7 +20,7 @@ Ten command names in this marketplace are owned by more than one plugin:
 - `design`: `pro-ai-sdlc-egm`, `pro-azure`, `pro-database`
 - `execute`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `incident`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-python`, `pro-ship`, `pro-speckit`, `pro-testing`
+- `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-mobile`, `pro-nextjs`, `pro-pdd`, `pro-python`, `pro-ship`, `pro-speckit`, `pro-testing`
 - `intent`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
@@ -66,7 +66,9 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-pdd:adhd` | `pro-pdd` |
 | `/pro-ai-sdlc:adr` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:adr` | `pro-ai-sdlc-egm` |
+| `/pro-mobile:android` | `pro-mobile` |
 | `/pro-quality:api-docs` | `pro-quality` |
+| `/pro-mobile:architecture` | `pro-mobile` |
 | `/pro-dotnet:async` | `pro-dotnet` |
 | `/pro-ai-sdlc:auto` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:auto` | `pro-ai-sdlc-egm` |
@@ -97,6 +99,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-dotnet:install` | `pro-dotnet` |
 | `/pro-egm:install` | `pro-egm` |
 | `/pro-electron:install` | `pro-electron` |
+| `/pro-mobile:install` | `pro-mobile` |
 | `/pro-nextjs:install` | `pro-nextjs` |
 | `/pro-pdd:install` | `pro-pdd` |
 | `/pro-python:install` | `pro-python` |
@@ -105,6 +108,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-testing:install` | `pro-testing` |
 | `/pro-ai-sdlc:intent` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:intent` | `pro-ai-sdlc-egm` |
+| `/pro-mobile:ios` | `pro-mobile` |
 | `/pro-core:kaizen` | `pro-core` |
 | `/pro-azure:landing-zone` | `pro-azure` |
 | `/pro-pdd:lavish` | `pro-pdd` |
@@ -122,6 +126,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc-egm:pr-babysit` | `pro-ai-sdlc-egm` |
 | `/pro-core:pro-dev` | `pro-core` |
 | `/pro-tanstack:query` | `pro-tanstack` |
+| `/pro-mobile:react-native` | `pro-mobile` |
 | `/pro-platform:reliability` | `pro-platform` |
 | `/pro-speckit:remove` | `pro-speckit` |
 | `/pro-research:research` | `pro-research` |
