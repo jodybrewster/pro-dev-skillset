@@ -1,1 +1,35 @@
-{"schemaVersion":1,"domain":"ai","label":"AI","covers":"Applications built on large language models: model and provider choice, prompts, structured outputs, tools and agents, retrieval, evaluation, guardrails, cost and voice.","triggers":{"paths":["**/prompts/**","**/*.prompt"],"keywords":["LLM","prompt injection","RAG","embedding","vector search","reranking","structured output","tool calling","function calling","agent loop","LLM-as-judge","guardrail","realtime voice","speech-to-text","text-to-speech"]},"design":{"agent":"ai-reviewer"},"review":{"agent":"ai-reviewer"}}
+{
+  "schemaVersion": 1,
+  "domain": "ai",
+  "label": "AI",
+  "covers": "Applications built on large language models: model and provider choice, prompts, structured outputs, tools and agents, retrieval, evaluation, guardrails, cost and voice.",
+  "triggers": {
+    "paths": [
+      "**/prompts/**",
+      "**/*.prompt"
+    ],
+    "keywords": [
+      "LLM",
+      "prompt injection",
+      "RAG",
+      "embedding",
+      "vector search",
+      "reranking",
+      "structured output",
+      "tool calling",
+      "function calling",
+      "agent loop",
+      "LLM-as-judge",
+      "guardrail",
+      "realtime voice",
+      "speech-to-text",
+      "text-to-speech"
+    ]
+  },
+  "design": {
+    "agent": "ai-reviewer"
+  },
+  "review": {
+    "agent": "ai-reviewer"
+  }
+}
