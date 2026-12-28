@@ -192,7 +192,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.1.6",
+      "version": "3.1.7",
       "category": "development",
       "strict": true
     }
