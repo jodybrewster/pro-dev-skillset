@@ -63,7 +63,7 @@ It then tells you to run `/pro-core:pro-dev install` in a Claude Code session.
 ### Set up a site
 
 1. Install `pro-dev-starter` and any stack or method plugins you want, such as `claude plugin install pro-nextjs@pro-dev-skillset`.
-   `pro-nextjs`, `pro-astro` and `pro-electron` are opt-in.
+   `pro-nextjs`, `pro-astro`, `pro-electron` and the specialist plugins (such as `pro-architecture`) are opt-in.
 2. Run `/pro-core:pro-dev install` in a Claude Code session.
 3. After each `claude plugin update`, run `/pro-core:pro-dev update`.
 4. Run `/pro-core:pro-dev check` any time to see what is installed and what is stale.
@@ -208,6 +208,7 @@ codex plugin add pro-quality@pro-dev-skillset
 codex plugin add pro-nextjs@pro-dev-skillset
 codex plugin add pro-astro@pro-dev-skillset
 codex plugin add pro-electron@pro-dev-skillset   # optional: Electron apps
+codex plugin add pro-architecture@pro-dev-skillset   # optional: architecture expertise
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
@@ -337,6 +338,10 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 - **`pro-astro`** - Astro projects: `astro-best-practices` (auto-applied guardrails), `astro-upgrade` (Astro 5 to 6 to 7 and adapter majors), `astro-on-cloudflare` (`@astrojs/cloudflare` on Workers) and `astro-on-vercel` (`@astrojs/vercel`). The content is original, written from the official Astro, Cloudflare and Vercel docs. Pairs with the official Astro Docs MCP server and, on Cloudflare, the official `cloudflare/skills` plugin.
 - **`pro-electron`** - Electron apps: `electron-skills-bridge` (routes to jwynia's `electron-best-practices` and laststance's `electron-release`, pinned and installed with `/pro-core:pro-dev install`), `electron-upgrade` (major-version upgrades) and `electron-security-audit` (a read-only audit against the official security checklist). Driving the running app through Playwright MCP over CDP is a manual setup the skills describe.
 
+**Specialist plugins (opt-in, installed per project, never part of `pro-dev-starter`):**
+
+- **`pro-architecture`** - four entry points: `/pro-architecture:enterprise` (capability maps, portfolio duplication and risk, current, target and transition states across named repositories), `/pro-architecture:solution` (compared options including keeping the existing system, boundaries, contracts, data ownership, quality and recovery targets), `/pro-architecture:technical` (modules, API compatibility, concurrency, failure handling, consistency and idempotency) and `/pro-architecture:review` (a read-only `architecture-reviewer` agent that challenges a proposal, repository or diff and never approves). Works on its own; records decisions with `/pro-ai-sdlc:adr` and feeds `/pro-ai-sdlc-egm:design` when those are installed.
+
 **Meta:**
 
 - **`pro-dev-starter`** - pulls the default stack: `pro-core` + `pro-pdd` + `pro-execution` + `pro-quality` + `pro-design` + `pro-testing` + `pro-data` + `pro-research` + `pro-motion` + `pro-security` + `pro-ship`. One install gives the default stack. `pro-ai-sdlc`, `pro-nextjs`, `pro-astro`, `pro-electron`, `pro-spdd`, `pro-egm` and `pro-speckit` are opt-in and installed by hand.
@@ -356,6 +361,7 @@ plugins/
   pro-nextjs/                        # Next.js skills
   pro-astro/                         # Astro skills (core, upgrade, Cloudflare, Vercel)
   pro-electron/                      # Electron skills (bridge, upgrade, security audit)
+  pro-architecture/                  # enterprise, solution, technical architecture and review
   pro-design/                        # design skills
   pro-testing/                       # testing skills
   pro-data/                          # data/auth skills + schema formatting hook
@@ -429,6 +435,7 @@ codex plugin add pro-quality@pro-dev-skillset
 codex plugin add pro-nextjs@pro-dev-skillset
 codex plugin add pro-astro@pro-dev-skillset
 codex plugin add pro-electron@pro-dev-skillset   # optional: Electron apps
+codex plugin add pro-architecture@pro-dev-skillset   # optional: architecture expertise
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset

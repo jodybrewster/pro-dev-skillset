@@ -1,0 +1,48 @@
+# Larkspur Supply systems inventory (fictional).
+# Costs are marked "estimate, unverified": nobody has reconciled them with finance.
+business_units:
+  - id: bu-wholesale
+    name: Wholesale
+  - id: bu-retail
+    name: Retail Partners
+  - id: bu-services
+    name: Field Services
+systems:
+  - id: wholesale-crm
+    business_unit: bu-wholesale
+    owner: Wholesale operations lead
+    runtime: ASP.NET Core 8 on Azure App Service
+    data_held: [customer master, contacts, credit terms]
+    annual_cost_usd: 180000   # estimate, unverified
+    repo: estate/repos/wholesale-crm
+  - id: retail-accounts
+    business_unit: bu-retail
+    owner: Retail partnerships lead
+    runtime: Java 8 on a self-managed VM
+    data_held: [customer master, partner tiers, rebates]
+    annual_cost_usd: 95000    # estimate, unverified
+    repo: estate/repos/retail-accounts
+    notes: Java 8 is past vendor support.
+  - id: services-clients
+    business_unit: bu-services
+    owner: null
+    runtime: Node 20 on Azure Functions
+    data_held: [customer master, service contracts, site addresses]
+    annual_cost_usd: 60000    # estimate, unverified
+    repo: estate/repos/services-clients
+    notes: The original team left; no one has claimed it.
+  - id: order-service
+    business_unit: bu-wholesale
+    owner: Wholesale platform team
+    runtime: ASP.NET Core 8, Node 20, React Native
+    data_held: [orders, tenant catalog cache]
+    annual_cost_usd: 240000   # estimate, unverified
+    repo: src/
+  - id: billing-ledger
+    business_unit: bu-retail
+    owner: Retail finance systems
+    runtime: unknown
+    data_held: [invoices, payments]
+    annual_cost_usd: null
+    repo: out-of-scope
+    notes: Repository is not available to this review. Invisible on purpose.

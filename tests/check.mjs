@@ -190,6 +190,11 @@ function loadModel() {
 // Each check(model) -> { failures: string[], warnings: string[] }
 const checks = {};
 
+// A specialist plugin (ADR-0031) is opt-in by design - architecture, marketing, a
+// cloud or a language - and declares the "specialist" keyword in its Claude
+// manifest. It is never part of pro-dev-starter and the router does not list it.
+const isSpecialist = (p) => Array.isArray(p.manifest?.keywords) && p.manifest.keywords.includes("specialist");
+
 // version-bump law, mechanized: plugin.json == marketplace entry, deps satisfiable
 checks.versions = (m) => {
   const failures = [], warnings = [];
@@ -388,6 +393,8 @@ checks.router = (m) => {
     // skip plugins the router references by family/abbreviation, not exact slug
     if (["pro-starter", "pro-dev-starter", "pro-nextjs", "pro-astro", "pro-electron",
          "pro-data", "pro-design", "pro-spdd", "pro-research"].includes(p.name)) continue;
+    // specialist plugins are opt-in domains the router does not route into
+    if (isSpecialist(p)) continue;
     for (const s of p.skills) {
       if (s.slug === "using-pro-dev") continue;
       if (!text.includes(s.slug)) warnings.push(`router never mentions shipped skill ${p.name}/${s.slug}`);
@@ -420,7 +427,7 @@ checks["pro-dev-starter"] = (m) => {
   // opt-in plugins are intentionally excluded from the default stack
   const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
   for (const p of m.plugins) {
-    if (OPT_IN.has(p.name)) continue;
+    if (OPT_IN.has(p.name) || isSpecialist(p)) continue;
     if (!sameMktDeps.has(p.name))
       warnings.push(`pro-dev-starter: "${p.name}" is in the marketplace but not in pro-dev-starter dependencies`);
   }
@@ -2103,7 +2110,7 @@ checks["doubt"] = () => {
 // is not a shorter spelling of `/pro-core:pro-dev`; it is a command that does not exist and
 // typing it does nothing. Someone setting the marketplace up on a fresh machine was told to
 // run `/pro-dev install` and nothing happened. Nine command names here are owned by more than
-// one plugin, so the short form is not even unambiguous - `/review` could mean four commands.
+// one plugin, so the short form is not even unambiguous - `/review` could mean five commands.
 //
 // The name set is built from the command files themselves, so a new command is covered the
 // moment it lands. A block that names another project's commands, or that shows the broken

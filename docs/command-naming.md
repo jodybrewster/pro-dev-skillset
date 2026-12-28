@@ -23,9 +23,9 @@ Nine command names in this marketplace are owned by more than one plugin:
 - `intent`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `review`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`, `pro-egm`, `pro-quality`
+- `review`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`, `pro-architecture`, `pro-egm`, `pro-quality`
 
-`/review` alone could mean four different commands.
+`/review` alone could mean five different commands.
 
 ## The rule
 
@@ -77,6 +77,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-egm:draft` | `pro-egm` |
 | `/pro-core:dream` | `pro-core` |
 | `/pro-egm:drift` | `pro-egm` |
+| `/pro-architecture:enterprise` | `pro-architecture` |
 | `/pro-ai-sdlc:execute` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:execute` | `pro-ai-sdlc-egm` |
 | `/pro-core:gh` | `pro-core` |
@@ -108,9 +109,11 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-egm:resolve` | `pro-egm` |
 | `/pro-ai-sdlc:review` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:review` | `pro-ai-sdlc-egm` |
+| `/pro-architecture:review` | `pro-architecture` |
 | `/pro-egm:review` | `pro-egm` |
 | `/pro-quality:review` | `pro-quality` |
 | `/pro-security:security-audit` | `pro-security` |
+| `/pro-architecture:solution` | `pro-architecture` |
 | `/pro-spdd:spdd-analysis` | `pro-spdd` |
 | `/pro-spdd:spdd-api-test` | `pro-spdd` |
 | `/pro-spdd:spdd-code-review` | `pro-spdd` |
@@ -122,6 +125,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-spdd:spdd-story` | `pro-spdd` |
 | `/pro-spdd:spdd-sync` | `pro-spdd` |
 | `/pro-ai-sdlc:spec` | `pro-ai-sdlc` |
+| `/pro-architecture:technical` | `pro-architecture` |
 | `/pro-security:threat-model` | `pro-security` |
 | `/pro-quality:validate` | `pro-quality` |
 | `/pro-quality:verify` | `pro-quality` |
