@@ -1,0 +1,81 @@
+# Why did CPA move: the decomposition procedure
+
+Use this when the question is "why did CPA rise" or "why did ROAS fall".
+The order matters: facts first, then arithmetic, then causes and a cause is only named when its evidence is in hand.
+
+## Step 1: make the periods comparable
+
+Check that both periods have the same number of days and the same weekday mix.
+Check that the last 3 days are not still filling in (conversion lag).
+Check one currency, one time zone, one attribution window and one conversion action in both files.
+A mismatch in any of these is the first finding, ahead of any cause.
+
+## Step 2: split the move arithmetically
+
+Run `decompose` from the plugin script with the recent file as `--input` and the prior file as `--compare`.
+
+CPA is CPM divided by 1000 times CTR times CVR.
+So a CPA move has exactly three arithmetic parts and the script gives each one's share of the move and its currency amount.
+
+| Part that moved | What it says | Causes to test next |
+|---|---|---|
+| CPM (price of reach) | the same impressions cost more or less | auction pressure, competitor or seasonal demand, a bid or target change, a placement or audience shift, a budget change that pushed delivery into pricier inventory |
+| CTR (click appeal) | the same impressions earned fewer or more clicks | creative fatigue or a new creative, a match type or query mix shift, an ad position change, a placement mix shift, a policy disapproval |
+| CVR (post-click conversion) | the same clicks produced fewer or more conversions | landing page change or outage, price or stock change, tracking or consent change, lead quality shift, a traffic mix shift toward lower intent |
+
+The shares can exceed 100 percent or go negative when two parts move in opposite directions.
+That is correct: one part can offset another.
+The CPC move is the CPM and CTR parts together, so a CPC-only story is a CPM story or a CTR story.
+
+## Step 3: split mix from rate
+
+Run `decompose --group campaign` and read the mix and rate rows before the three parts.
+The three parts describe the blended total and a blended total moves when spend shifts between groups even when no group got worse.
+If every group's own CPA held or improved while the total rose, the script says so: that is a mix reversal (Simpson's paradox).
+The answer then is "budget moved toward a costlier group" and the follow-up question is whether the shift was chosen or caused by the platform.
+Only after mix is ruled out do the CPM, CTR and CVR parts describe a change in performance.
+
+Group by what the account owner can act on: campaign, channel, brand versus non-brand, new versus returning, device, geography.
+Run the split on more than one grouping: a mix effect hidden in one grouping often shows in another.
+
+## Step 4: check the data before the market
+
+Order of suspicion when CVR fell and clicks did not:
+
+1. Is the platform count alone moving? Compare to the business count (orders, qualified leads).
+   Platform conversions down 29 percent with business conversions up 3 percent is a counting problem, not a performance problem.
+2. Is the drop a step or a slope? A step on one date (the script reports `cvr_step_change`) fits a tag, page, form, consent banner, feed or checkout change.
+   A slope fits fatigue, saturation, seasonality or lead quality drift.
+3. Does the step line up with a deploy, a consent or CMP change, a tag manager publish, a domain or redirect change, a checkout provider change?
+   Ask for the change log and the tag manager version history.
+4. Did the conversion action change (a primary action swapped, a secondary action promoted, a counting rule changed, an import job failed)?
+
+## Step 5: only then talk about the auction
+
+CPM rising with CTR and CVR flat is an auction or inventory story.
+Evidence to gather: impression share and lost impression share by cause (budget versus rank) for search, auction insights for named competitors, CPM by placement and by audience for social, the bid or target changes in the change history.
+A competitor entering is a hypothesis until auction insights show it.
+Seasonal CPM lifts (peak retail weeks, election periods) recur year on year: ask for the same weeks last year.
+
+## Step 6: separate the three lists
+
+Facts: what the arithmetic and exports show.
+Hypotheses: causes consistent with the facts, each with the evidence that would confirm or kill it.
+Missing: inputs that would change the call, named and never estimated.
+
+Then pick one test or one verification, not a list.
+When the cause is a probable tracking break, the one action is a verification (fire a test conversion and compare, check the tag version history), not a performance change.
+
+## Worked example: CPA up 46 percent, traffic flat
+
+Fictional account, USD, two 14-day periods.
+CPA went from 12.50 to 18.25.
+Spend rose 4 percent, clicks rose 2.5 percent, impressions were flat.
+The decomposition shows the CVR part carries 96 percent of the move, CPM 10 percent and CTR minus 6 percent.
+The business count of orders rose 2.6 percent while platform conversions fell 29 percent.
+The daily series shows conversion rate stepping from 5.0 percent to 2.0 percent on one date, with a new creative launched the same week and a budget increase two days before.
+
+The creative and the budget are red herrings: CTR did not fall and CPM moved 4 percent.
+The step in platform-only conversions with a steady business count points to measurement.
+Call: INVESTIGATE, confidence medium, one action: check the tag manager publish history and the consent banner release for the step date and fire a test conversion.
+Do not recommend pausing the creative or reversing the budget.

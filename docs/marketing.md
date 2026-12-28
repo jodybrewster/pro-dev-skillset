@@ -14,7 +14,7 @@ codex plugin add pro-marketing@pro-dev-skillset
 Restart the session after installing.
 The commands need Node 20 or later because the checks run as a small script on your machine.
 
-## The five commands
+## The eight commands
 
 Every example below is fictional.
 The output excerpts are trimmed from real runs of `plugins/pro-marketing/scripts/marketing.mjs` on the fixtures in `tests/fixtures/marketing/`.
@@ -244,6 +244,59 @@ A spec that is not the right shape, for example `"unique": "campaign"` or an `al
 The same sheet run without `--spec` prints `platform compatibility: unverified (no spec supplied)` and only the generic findings: `conflicting_budget`, `duplicate_row`, `malformed_url`, `missing_field` and `formula_like_cell`.
 The headline length, the duplicate key, the creative list and the allowed values need the spec.
 
+## Depth: analysis, economics, experiments and measurement
+
+Three further commands cover the work a senior performance marketer does around the weekly numbers.
+Each one has its own skill with reference files that are read on demand and a command in the same script.
+The arithmetic is in `scripts/marketing.mjs`.
+Every example below is fictional and the fixtures are in `tests/fixtures/marketing/`.
+
+### /pro-marketing:experiment
+
+Sizes a test or reads a finished one from counts.
+`power` gives visitors per arm from a baseline rate and the smallest lift worth acting on, or the lift a given sample can detect.
+`ab-test` returns the lift, an interval, a p-value and a verdict.
+It blocks the read on a sample ratio mismatch and answers keep running when the planned sample is not reached.
+It applies a stricter bar for repeated looks and for several comparisons.
+A 3.0 percent against 3.9 percent result that was read five times on day 4 of a planned 20,000 per arm comes back as `keep_running`.
+The false positive figures for repeated looks (about 8 percent at 2 looks and 14 percent at 5) and the Pocock bounds were checked by simulation.
+
+### /pro-marketing:economics
+
+Works from the owner's own numbers.
+`economics` returns contribution per order, break-even CPA and ROAS, platform ROAS corrected for over-claim and incrementality, LTV to CAC and payback.
+It will not run without a gross margin.
+It labels any missing correction as the optimistic case.
+`pacing` returns the straight-line pace, the spend still needed per day and a projection from the recent run rate.
+
+### /pro-marketing:measurement
+
+Advice on which source decides which question.
+It builds a comparability matrix for platform, analytics and backend counts, lists the causes of a gap with the evidence that confirms each, designs a holdout or geo test and checks whether a mix model is appropriate.
+It never sums conversions across platforms and never turns a gap into a multiplier.
+
+### Added script commands
+
+| Command | Used by | What it does |
+|---|---|---|
+| `decompose` | `ads-audit` | Splits a CPA move into CPM, CTR and CVR terms that add exactly, separates mix from rate by group, compares platform with business counts and finds a step in conversion rate. |
+| `economics` | `unit-economics` | Contribution, break-even, adjusted ROAS, LTV to CAC, payback. |
+| `pacing` | `unit-economics` | Budget pace and projection. |
+| `power` | `experiment-design`, `measurement-strategy` | Sample size, detectable lift, duration. |
+| `ab-test` | `experiment-design` | Two-proportion read with split, peeking, comparison and guardrail checks. |
+| `bulk-diff` | `ad-sheet-preflight` | Change set between two sheets with flags for large budget moves and status, bid, URL, match type and negative changes. |
+
+Excerpt, `decompose` on a 14 day CPA rise from 12.50 to 18.25 with flat traffic:
+
+```
+| cvr | 0.05 | 0.034756 | -30.5% | 96.2% | 5.52 |
+Source check: platform conversions -28.7%, business conversions +2.6%
+Conversion rate step at 2026-11-23: 0.05 to 0.019512
+```
+
+Reference files added to existing skills: paid search, paid social, CPA decomposition and creative analysis under `ads-audit`; consent and modelling and server-side and offline conversions under `tracking-audit`; editor formats and safe change sets under `ad-sheet-preflight`; executive reporting under `campaign-report`.
+The capability map, the coverage table and the ranked gap list are in `plugins/pro-marketing/CAPABILITIES.md`.
+
 ## Minimum inputs
 
 | Command | Minimum |
@@ -252,7 +305,10 @@ The headline length, the duplicate key, the creative list and the allowed values
 | `/pro-marketing:ads-audit` | Two CSVs (recent and prior period) with date, campaign, channel, spend, impressions, clicks and conversions. Put the ad name in the `campaign` column for creative checks. |
 | `/pro-marketing:tracking` | A CSV with `event_name`, `timestamp` and one of `event_id`, `transaction_id` or `order_id`. Add `source`, `value`, `currency` and `attribution_window` for more checks. |
 | `/pro-marketing:utm` | A CSV with `url`, `utm_source`, `utm_medium` and `utm_campaign`. |
-| `/pro-marketing:bulk-check` | The sheet as CSV. A spec in JSON for platform-specific rules. |
+| `/pro-marketing:bulk-check` | The sheet as CSV. A spec in JSON for platform-specific rules. For a change set add the account's current export and the key columns. |
+| `/pro-marketing:experiment` | Visitors and conversions per arm. For planning, the baseline rate, the smallest lift worth acting on and daily traffic. |
+| `/pro-marketing:economics` | Order value, gross margin, variable costs and return rate from the owner. Platform ROAS and the platform to business conversion ratio for the correction. |
+| `/pro-marketing:measurement` | The figures that disagree with their windows and date ranges, the decision at stake and a backend count. |
 
 ## Anonymise an export before use
 
@@ -287,3 +343,22 @@ The checks refuse to overwrite their input and treat every cell as data.
   MIT, Copyright (c) 2025 Corey Haines.
 
 The scripts, the disclosure block, the sheet preflight and the eval cases are original to this repo.
+The depth reference files are original text.
+Where a method came from an upstream skill the skill's `sources.md` names the repository and the commit.
+
+## Upstream review for the depth pass (2026-12-28)
+
+Read through `gh api` only: nothing was installed or run.
+No registry row is proposed from this pass.
+
+| Candidate | Licence | What it is | Verdict |
+|---|---|---|---|
+| googleads/google-ads-mcp (70f2665fda9e) | Apache-2.0 | Official Google Ads MCP server: GAQL reads and guarded mutations behind propose and confirm | Not a skill and it needs an account and credentials. It breaks the no connector rule. Optional for an owner who wants live reads: use it outside this plugin. |
+| pipeboard-co/meta-ads-mcp (5ba9b7da21ac) | NOASSERTION | Meta Ads MCP server | A connector with no clear licence. Rejected. |
+| mathiaschu/meta-ads-analyzer (66b4bfedd50f) | MIT | Meta analysis skill plus an MCP server | The skill tells the model to call the recommendations API first, so it assumes a connector. Its breakdown effect rule (a higher average cost in a breakdown can mean the system found low marginal cost first) was read for method and is stated in `paid-social.md` in original words. |
+| Hiberius/incrementality-testing (c964517e84a8), maissabounar/incrementalist (6430faf12293), MadalaVijay/incrementality-skills (4ec8c278594f) | MIT | Experiment and holdout skills, some with Python scripts | Zero stars, created within the last four months, scripts that need a Python environment. Read for method only. Not proposed. |
+| Insightful-Pipe/paid-media-skills (c36b3ce79bd1) | MIT | Microsoft Ads, TikTok, Pinterest and other platform skills from the same mirror of a hosted product as the pinned marketing skills | Same pin caveat as the pinned repo: automated syncs, tied to a hosted account for live data. Not reviewed in depth this pass. A later pass could pin and review the Microsoft Ads skills. |
+| Ryze-AI-Adgent/marketing-engineering-skills, hyperfx-ai/marketing-skills, dgtldept/claude-marketing | none, MIT, MIT | Large community collections | Seen in the search only. The first has no licence. None was reviewed. |
+
+Platform behaviour (learning thresholds, windows, defaults) is perishable.
+The reference files say which statements to verify against current vendor documents and each `sources.md` lists the pages.

@@ -141,9 +141,12 @@ Two platforms claim 90 purchases each and the store recorded 71.
 
 ## Output
 
+For a leader who will not open the exports, build the one-page version with [executive-reporting.md](executive-reporting.md) on top of the same numbers.
 Fill [report-template.md](report-template.md).
 It starts with the disclosure block, then the headline table, the comparison, claims against business results, flags and open questions.
 Definitions and formulas are in [metrics-and-disclosures.md](metrics-and-disclosures.md).
+
+Sources are in [sources.md](sources.md).
 
 Adapted from Insightful-Pipe/marketing-skills skills/blended-roas-report (efba88b), MIT, Copyright (c) 2026 InsightfulPipe.
 Reconciliation and observation-window rules adapted from coreyhaines31/marketingskills skills/attribution and skills/analytics (52e78c7), MIT, Copyright (c) 2025 Corey Haines.

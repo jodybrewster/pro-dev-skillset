@@ -1,6 +1,6 @@
 ---
 name: ads-audit
-description: Diagnose why paid media spend, efficiency or creative performance changed between two periods from exported data - evidence, confidence, low-volume flags, confounders, a HOLD, FIX, TEST or INVESTIGATE call per signal and one prioritised test. Use for "why did CPA go up", "why did ROAS fall", "ads audit", "creative fatigue", "campaign performance dropped" or "what changed versus last period". Read-only. Not for building or editing campaigns, writing ad copy, pausing ads or changing budgets, tag implementation or the plain weekly report.
+description: Diagnose why paid media spend, efficiency or creative performance changed between two periods from exported data - evidence, confidence, low-volume flags, confounders, a HOLD, FIX, TEST or INVESTIGATE call per signal and one prioritised test. Use for "why did CPA go up", "why did ROAS fall", "ads audit", "creative fatigue", "campaign performance dropped", "what changed versus last period", a Google or Microsoft search terms review, a Performance Max question or a Meta, LinkedIn or TikTok audience or frequency question. Read-only. Not for building or editing campaigns, writing ad copy, pausing ads or changing budgets, tag implementation or the plain weekly report.
 ---
 
 # Ads audit
@@ -46,6 +46,8 @@ Any change to money or delivery stays with a human who owns the account.
    Read the flags: `low_volume`, `unequal_periods`, `partial_period` (a warning), `mixed_currency` and, with the business columns, `over_claim_conversions` and `over_claim_revenue`.
    Read the metric statuses too: `ok`, `n/a`, `unsupported` and `no_previous`.
    Exit code 2 means the input is unusable.
+   For a question about why CPA or ROAS moved, also run `node <plugin root>/scripts/marketing.mjs decompose --input <recent csv> --compare <prior csv> --group campaign --json` and follow [cpa-decomposition.md](cpa-decomposition.md).
+   It splits the move into CPM, CTR and CVR parts that add exactly, separates mix from rate, compares platform with business counts and looks for a step in conversion rate.
 5. Aggregate only.
    Do not request or repeat user-level data.
 
@@ -79,6 +81,13 @@ Confidence and its rule:
 Low volume is stated in counts: "too small to call: 62 clicks and 3 conversions".
 Never state a floor in currency.
 Confounders, with the checklist to run, are in [diagnosis-guardrails.md](diagnosis-guardrails.md).
+
+Read the platform reference that matches the data before naming a cause:
+
+- Search terms, keywords, bidding strategy, Performance Max or Microsoft Advertising: [paid-search.md](paid-search.md).
+- Meta, LinkedIn or TikTok ad sets, audiences, learning or frequency: [paid-social.md](paid-social.md).
+- Which creative works and which stage of the funnel it loses people at: [creative-analysis.md](creative-analysis.md).
+- Broader capability map and gaps: [CAPABILITIES.md](../../CAPABILITIES.md).
 
 Creative fatigue signal: frequency rises while CTR falls, with CTR computed from pooled clicks and impressions per period.
 It needs a peak period with at least 30 clicks and a decline of at least 20 percent from that peak.
@@ -116,6 +125,9 @@ A promotion started mid-week.
 ## Failure modes
 
 - Naming a cause from one period against one period.
+- Naming a cause for a total CPA move before checking mix between groups.
+- Treating a drop in platform conversions as a performance drop when the business count did not move.
+- Adding a negative keyword from a handful of clicks.
 - Reading the last days while conversions are still arriving.
 - Treating platform claims as the business result.
 - A pause or budget recommendation.
@@ -137,6 +149,8 @@ A promotion started mid-week.
 3. Confounders checked and still open.
 4. Exactly one prioritised test as specified in [test-design.md](test-design.md).
    Draft any change as current state, proposed change, expected effect and rollback for the account owner to approve.
+
+Sources are in [sources.md](sources.md).
 
 Adapted from coreyhaines31/marketingskills skills/ads/references/audit-guardrails.md and operating-check.md (52e78c7), MIT, Copyright (c) 2025 Corey Haines.
 Adapted from Insightful-Pipe/marketing-skills skills/ad-creative-fatigue-detector (efba88b), MIT, Copyright (c) 2026 InsightfulPipe.

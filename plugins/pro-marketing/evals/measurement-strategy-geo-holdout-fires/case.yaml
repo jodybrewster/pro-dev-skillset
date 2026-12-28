@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: measurement-strategy-geo-holdout-fires
+context:
+  scaffold_script: scaffold.sh
