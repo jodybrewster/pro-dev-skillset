@@ -45,7 +45,7 @@ This file is the procedure for a real plan.
 | Cause | Evidence | Fix | Verify |
 | --- | --- | --- | --- |
 | Stale statistics | `pg_stat_user_tables.last_autoanalyze` old, large `n_mod_since_analyze` | `ANALYZE table`, then tune autovacuum analyze thresholds for that table | Estimate matches actual after the run |
-| Correlated columns | Two filters on one table, estimate is the product of two selectivities, actual is close to the larger one | `CREATE STATISTICS name (dependencies) ON a, b FROM t`, then `ANALYZE` | Estimate moves toward actual and the join strategy changes |
+| Correlated columns | Two filters on one table: the estimate is the product of two selectivities. When one predicate implies the other the actual equals the smaller single-column count (the more selective predicate) | `CREATE STATISTICS name (dependencies) ON a, b FROM t`, then `ANALYZE` | Estimate moves toward actual and the join strategy changes |
 | Many distinct combinations | `GROUP BY a, b` estimate too high or too low | `CREATE STATISTICS (ndistinct)` | Group count estimate |
 | Skewed values | A common value misestimated | Raise `default_statistics_target` or `ALTER TABLE ... SET STATISTICS` on the column, then `ANALYZE` | `pg_stats.most_common_vals` holds the value |
 | Expression in the predicate | `lower(email)`, `date_trunc(...)` | Expression index (this also collects statistics) or a generated column | Estimate and plan |
@@ -57,9 +57,12 @@ It makes the planner choose a nested loop, which is then run hundreds of thousan
 
 ## Red herrings in a PostgreSQL plan
 
-- A `Seq Scan` on a small table is correct.
+- A `Seq Scan` on a small table is correct and is not the root cause.
   Check `rows` and `Buffers`, not the node name.
   The planner prefers a scan when the table fits in a few pages or the query reads most rows.
+  An index on it is the wrong fix because a scan of a one-page table touches one buffer and an index probe would touch more.
+  Multiply by `loops` before dismissing it: under a nested loop that ran hundreds of thousands of times it still costs real time.
+  Fixing the estimate that caused the loops removes that time.
 - A large `cost` number is not a duration.
   Costs are in planner units.
   Only `actual time` is time.
@@ -78,24 +81,28 @@ Fictional company Larkspur Supply, PostgreSQL 15, the dashboard query "shipped N
 The second run of the statement printed this plan (trimmed).
 
 ```
-Limit  (cost=2107.55..2107.56 rows=1 width=72) (actual time=2214.88..2214.89 rows=10 loops=1)
-  Buffers: shared hit=1493211 read=612
-  ->  Sort  (cost=2107.55..2107.56 rows=1 width=72) (actual time=2214.88..2214.88 rows=10 loops=1)
+Limit  (cost=2100.35..2100.36 rows=1 width=72) (actual time=2214.89..2214.90 rows=10 loops=1)
+  Buffers: shared hit=2246036 read=612
+  ->  Sort  (cost=2100.35..2100.36 rows=1 width=72) (actual time=2214.88..2214.88 rows=10 loops=1)
         Sort Key: o.created_at DESC
         Sort Method: top-N heapsort  Memory: 27kB
-        ->  Nested Loop  (cost=1.15..2107.54 rows=1 width=72) (actual time=0.41..2171.00 rows=483912 loops=1)
+        Buffers: shared hit=2246036 read=612
+        ->  Nested Loop  (cost=1.15..2100.34 rows=1 width=72) (actual time=0.41..2205.60 rows=483912 loops=1)
               Join Filter: (r.code = o.ship_country)
-              Rows Removed by Join Filter: 4839120
-              ->  Nested Loop  (cost=1.15..2099.20 rows=1 width=76) (actual time=0.39..1998.40 rows=483912 loops=1)
+              Rows Removed by Join Filter: 5323032
+              Buffers: shared hit=2246036 read=612
+              ->  Nested Loop  (cost=1.15..2099.20 rows=1 width=76) (actual time=0.39..1498.30 rows=483912 loops=1)
+                    Buffers: shared hit=1762124 read=612
                     ->  Index Scan using orders_tenant_idx on orders o  (cost=0.57..2090.60 rows=1 width=68) (actual time=0.33..402.10 rows=483912 loops=1)
                           Index Cond: (tenant_id = '6f0c...'::uuid)
                           Filter: ((ship_country = 'NZ') AND (currency = 'NZD'))
                           Rows Removed by Filter: 1203344
                           Buffers: shared hit=311000
-                    ->  Index Scan using customers_pkey on customers c  (cost=0.43..8.45 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=483912)
+                    ->  Index Scan using customers_pkey on customers c  (cost=0.43..8.45 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=483912)
                           Index Cond: (id = o.customer_id)
-                          Buffers: shared hit=1181600 read=612
-              ->  Seq Scan on regions r  (cost=0.00..1.12 rows=12 width=4) (actual time=0.002..0.004 rows=10 loops=483912)
+                          Buffers: shared hit=1451124 read=612
+              ->  Seq Scan on regions r  (cost=0.00..1.12 rows=12 width=4) (actual time=0.001..0.001 rows=12 loops=483912)
+                    Buffers: shared hit=483912
 Planning Time: 0.61 ms
 Execution Time: 2216.40 ms
 ```
@@ -105,11 +112,20 @@ Reading it:
 1. The first wrong number is the `orders` index scan, estimated `rows=1`, actual 483912.
    The filter holds two correlated columns: nearly every NZ order is in NZD.
    The planner multiplied two selectivities.
-2. Everything above is the consequence: nested loops chosen for one row, then `customers_pkey` probed 483912 times (0.003 ms times 483912 is about 1.4 s) and `regions` scanned 483912 times.
-3. The `Seq Scan on regions` is the red herring.
-   It has 12 rows and each scan takes 0.004 ms.
-   Adding an index to `regions` changes nothing worth having.
-4. The cold cache is not the issue: `read=612` against `hit=1493211`.
+2. Everything above is the consequence: nested loops chosen for one row, then `customers_pkey` probed 483912 times and `regions` scanned 483912 times.
+   The probes cost about 1.0 s (0.002 ms times 483912 is about 968 ms) and the `regions` scans about 0.5 s (0.001 ms times 483912 is about 484 ms).
+   Both per-loop figures are rounded to 0.001 ms.
+   Read the products as rough.
+   The times nest: 402 ms for the orders scan plus about 968 ms of probes fits inside the inner join's 1498 ms.
+   That plus about 484 ms of `regions` scans fits inside the outer join's 2206 ms.
+3. The `Seq Scan on regions` is the red herring as a cause and a real cost as a symptom.
+   It has 12 rows and one scan takes about 0.001 ms.
+   An index on `regions` changes nothing worth having.
+   The 483912 loops are what make it cost about 0.5 s.
+   `Buffers: shared hit=483912` shows one page touched per loop.
+   Fix the estimate on `orders` and the plan stops looping: a hash join scans `regions` once.
+   The join filter agrees: 12 rows per loop times 483912 loops is 5806944 candidate pairs, of which 483912 matched and 5323032 were removed.
+4. The cold cache is not the issue: `read=612` against `hit=2246036`.
 5. Next actions: `CREATE STATISTICS orders_country_currency (dependencies) ON ship_country, currency FROM orders; ANALYZE orders;` then re-run and check that the estimate rises and the planner picks a hash join.
    If the tenant skew still misleads the planner, an index on `(tenant_id, ship_country, created_at DESC)` serves the dashboard order directly.
    State its write cost.

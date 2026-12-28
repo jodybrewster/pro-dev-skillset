@@ -18,8 +18,12 @@ Features below depend on version, compatibility level and tier: check current do
 
 1. Start at the statement header: `StatementEstRows`, `CompileTime`, `CompileMemory`, `StatementOptmLevel`, `StatementOptmEarlyAbortReason`.
    `TimeOut` or `MemoryLimitExceeded` as an early abort reason means the plan is not a thorough search.
-2. Find the thick arrows and the operators with the highest cost, then compare `EstimateRows` with `ActualRows` times `ActualExecutions` at each.
-   `EstimateRows` is per execution.
+2. Find the thick arrows and the operators with the highest cost, then compare `ActualRows` with `EstimateRows` times the estimated executions at each.
+   `EstimateRows` is per execution and `ActualRows` is the total over all executions.
+   SSMS 18.5 and later label them "Estimated Number of Rows Per Execution" and "Actual Number of Rows for All Executions".
+   `ActualExecutions` says how often the operator ran.
+   The plan shows the estimated executions as `EstimateExecutions` or "Estimated Number of Executions" where it has them.
+   Do not multiply `ActualRows` by `ActualExecutions` again.
 3. Read the warnings on operators: spill to tempdb (`SpillToTempDb`), `NoJoinPredicate`, `PlanAffectingConvert`, `ColumnsWithNoStatistics`, memory grant excess or shortfall.
 4. Look at the `ParameterList`: `ParameterCompiledValue` against `ParameterRuntimeValue`.
    If they differ and the shapes of the data differ, sniffing is a candidate.
@@ -53,6 +57,7 @@ Options, in the order to consider them:
 | Force a plan in Query Store | A known good plan exists and a regression must stop now | Can fail to apply after schema change, hides the underlying skew |
 | Split the procedure or branch on a selectivity test | The two shapes are distinct and permanent | Code change, more plans to own |
 | Better statistics or a filtered statistic | The estimate is wrong for a reason a statistic can fix | Maintenance |
+| Covering index that removes the key lookups | The query is hot enough to pay for the write and storage cost and the lookup versus scan tipping point is what makes it sniffing-sensitive | Wider index, more write cost, must be tested at the small and the large parameter values |
 
 Never recommend `OPTION (RECOMPILE)` or `OPTIMIZE FOR UNKNOWN` as a reflex without saying what they cost.
 
@@ -126,15 +131,22 @@ An actual plan for tenant 17 (trimmed):
 
 Reading it:
 
-1. The seek and key lookup estimated 12 and 12 executions and ran 1840233.
+1. The seek estimated 12 rows from one execution and returned 1840233.
+   The key lookup estimated 1 row per execution for 12 executions (12 rows in all) and ran 1840233 times, returning 1840233 rows in all.
    The plan is correct for the compiled values (a small tenant and a rare status) and wrong for the runtime values.
 2. `ParameterCompiledValue` differs from `ParameterRuntimeValue` on both parameters.
    That is the sniffing signature.
-3. The missing index group (impact 96.8) is the red herring.
-   The estimate of impact is computed against the compiled-for-small plan.
-   The proposed index orders the keys by the suggestion's own rule and omits the sort column as a key.
-   For the runtime values, 1.8 million qualifying rows is a scan-and-sort workload, so a narrow seek index will not rescue it.
-   Do not create it from this evidence.
+3. The missing index group (impact 96.8) is a hypothesis and not the fix.
+   The impact is estimated against the compiled-for-small plan.
+   It lists the equality columns in its own order and puts `CreatedAt` in `INCLUDE` so the sort stays.
+   Do not create it as given.
+   It does point at the real cost: 1.8 million key lookups, one per row.
+   A seek plus a lookup is cheap for 12 rows and ruinous for 1.8 million.
+   The optimizer flips between lookups and a scan at a tipping point and that flip is what makes the query sniffing-sensitive.
+   A covering index removes the lookups and with them the tipping point.
+   Adapt the suggestion: key `(TenantId, Status, CreatedAt)` or `(Status, TenantId, CreatedAt)`, chosen by which leading column the other queries on the table filter on, with `INCLUDE (Total)`.
+   Both equality columns lead and `CreatedAt` follows so rows come out in `ORDER BY` order (a backward scan for `DESC`) with no sort.
+   Test it on a copy at the values for tenant 17 and for tenant 902 and state its write cost.
 4. Next steps: look at Query Store for this query id across plans and across tenants, compare runtime and logical reads for the two plans, check `dbo.Orders` density for `Status` and tenant and then pick from the option table.
    A likely fit is parameter-sensitive plan optimisation if compat 160 is available, otherwise a procedure split on tenant size or a Query Store hint, after a test on a copy.
 5. Ask for: the Query Store plan history, the row counts per status and per tenant for the top tenants and the call mix.

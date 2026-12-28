@@ -30,11 +30,15 @@ Procedure before creating an index:
 ## Harmful indexes
 
 An index is harmful when its cost exceeds its benefit.
-Find them with evidence over a full business cycle, including month-end jobs and after the last restart (usage counters reset).
+Find them with evidence over a full business cycle, including month-end jobs.
+Usage counters are per node and per reset.
+A read replica's reads do not show on the primary so check every node that serves reads.
+PostgreSQL statistics survive a clean restart and reset after a crash or recovery or when someone runs `pg_stat_reset`.
+SQL Server `sys.dm_db_index_usage_stats` resets at every instance restart.
 
 | Kind | Evidence | Action |
 | --- | --- | --- |
-| Unused | Zero scans in `pg_stat_user_indexes` or `sys.dm_db_index_usage_stats` with non-zero writes | Make invisible or disable first where the engine allows, drop after a soak, keep the create script |
+| Unused | Zero scans in `pg_stat_user_indexes` (on every node that serves reads) or `sys.dm_db_index_usage_stats` with non-zero writes | Make invisible or disable first where the engine allows, drop after a soak, keep the create script |
 | Duplicate or left-prefix | One index's key list is a prefix of another with the same include and filter | Drop the shorter unless it enforces uniqueness |
 | Wide and rarely useful | Many included columns, large size, small read benefit | Narrow it |
 | Blocks cheap updates | PostgreSQL: an index on a frequently updated column prevents heap-only tuple (HOT) updates | Move the volatile column out of the index, lower `fillfactor` on the table |

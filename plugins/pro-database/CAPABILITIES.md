@@ -90,7 +90,7 @@ Listed with URLs in each skill's `sources.md`: PostgreSQL, SQL Server, MySQL, Or
 | Data migration between engines | none | gap | none | not yet |
 | Vendor-specific managed service limits | none by design: check current documentation | gap | none | not yet |
 
-Counts: 25 shipped, 3 out of scope, 4 gap, 0 optional upstream.
+Counts: 24 shipped, 3 out of scope, 4 gap, 0 optional upstream.
 
 ## Ranked gaps
 

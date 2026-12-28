@@ -80,8 +80,7 @@ CONTEXT:  while updating tuple (4,12) in relation "stock"
 
 Reading it: each process updates SKUs in the order of its own basket.
 Two baskets with the same SKUs in different order deadlock.
-Fix: sort the SKUs before updating, or update in one statement ordered by key.
-`SELECT ... FOR UPDATE` with `ORDER BY` takes locks in that order.
+Fix: sort the SKUs before updating, or lock the rows first with `SELECT ... ORDER BY sku FOR UPDATE` and then run the updates (`UPDATE` has no `ORDER BY` of its own).
 `SKIP LOCKED` is for queues, not for correctness of an inventory deduction.
 
 ## MySQL InnoDB notes
