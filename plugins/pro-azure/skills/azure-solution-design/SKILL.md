@@ -51,8 +51,8 @@ AWS and GCP are out of scope.
 5. Recovery: map the stated RTO and RPO using [resilience-and-recovery.md](resilience-and-recovery.md).
 6. Monitoring baseline: Application Insights (workspace-based) for the app, one Log Analytics workspace per environment and region policy, Azure Monitor alerts on the user-facing signal first, a dashboard of the availability target.
 7. Compare at least two Azure options plus keeping what exists, then recommend one.
-   Use the weighted table from `solution-architecture`.
-8. Record costly decisions with `/pro-ai-sdlc:adr`.
+   Use the weighted table from `solution-architecture` when pro-architecture is installed; otherwise score each option against the stated constraints in a plain table with one row per criterion.
+8. Record costly decisions with `/pro-ai-sdlc:adr` when that plugin is installed; otherwise write them as a decision section in the output.
 
 ## Decision criteria
 
@@ -109,7 +109,7 @@ Offer the multi-region design as a priced option with its operations burden: dat
 
 An options table with a recommendation, the compute and messaging choices with trade-offs, data ownership per entity, the recovery mapping with UNSET targets named, a monitoring baseline, a cost view with its assumptions and a list of items to verify on current Microsoft pages.
 Use the Azure Pricing Calculator for numbers; label any figure an estimate.
-Send the finished design to `architecture-review`.
+When pro-architecture is installed, send the finished design to `architecture-review`; otherwise list the open risks for a human reviewer.
 
 ## Verification
 
