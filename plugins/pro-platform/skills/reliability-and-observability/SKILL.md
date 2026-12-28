@@ -105,3 +105,4 @@ SLO sheet, alert set, telemetry gaps, dashboard outline, readiness checklist or 
 After an incident hand the facts to `/pro-ai-sdlc:incident` (or `/pro-ai-sdlc-egm:incident`) when one of those is installed, which writes the record and the regression plan.
 For an independent pass use the `platform-reviewer` agent through `/pro-platform:reliability`.
 Sources are in [sources.md](sources.md).
+Read on demand: [incident-diagnosis-and-postmortems.md](incident-diagnosis-and-postmortems.md) for diagnosing an incident from partial evidence and writing a postmortem that produces actions.

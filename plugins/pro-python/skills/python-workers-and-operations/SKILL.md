@@ -56,6 +56,7 @@ Ask at most four questions and only for what the files cannot show.
 | Profiling | Measure first with a sampling profiler; change one thing; measure again |
 
 Details: [workers-and-queues.md](workers-and-queues.md), [testing-with-pytest.md](testing-with-pytest.md), [profiling-and-production.md](profiling-and-production.md).
+Read on demand: [concurrency-and-the-gil.md](concurrency-and-the-gil.md) for threads, processes, asyncio and free-threaded builds, [property-based-and-test-strategy.md](property-based-and-test-strategy.md) for Hypothesis and test layering, [data-and-scientific-boundaries.md](data-and-scientific-boundaries.md) for NumPy, pandas and notebook seams.
 Dated facts and links are in [sources.md](sources.md).
 
 ## Worked example

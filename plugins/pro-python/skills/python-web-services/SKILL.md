@@ -58,6 +58,7 @@ Ask at most four questions and only for what the files cannot show.
 | Config | Typed settings read at start-up, secrets from the environment or a secret store, none in git |
 
 Framework detail is in [fastapi.md](fastapi.md), [django.md](django.md) and [sqlalchemy.md](sqlalchemy.md).
+For a security-minded review read [service-security.md](service-security.md); it lists what to hand to `pro-security`.
 Dated facts and links are in [sources.md](sources.md).
 
 ## Worked example

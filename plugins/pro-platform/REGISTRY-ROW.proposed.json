@@ -1,0 +1,49 @@
+{
+  "id": "kubernetes-skill",
+  "owner": "pro-platform",
+  "bridges": [
+    "kubernetes-skills-bridge"
+  ],
+  "kind": "skills-cli",
+  "default": false,
+  "detect": {
+    "all": [
+      {
+        "file": "skills/kubernetes-skill/SKILL.md",
+        "scopes": [
+          "project",
+          "user"
+        ]
+      }
+    ]
+  },
+  "install": [
+    "npx",
+    "-y",
+    "skills@1.9.0",
+    "add",
+    "https://github.com/LukasNiessen/kubernetes-skill/tree/34f93c1e409156958cc7c410ab1aa88ab512f10f",
+    "-a",
+    "claude-code",
+    "-y",
+    "-s",
+    "kubernetes-skill"
+  ],
+  "update": [
+    "npx",
+    "-y",
+    "skills@1.9.0",
+    "add",
+    "https://github.com/LukasNiessen/kubernetes-skill/tree/34f93c1e409156958cc7c410ab1aa88ab512f10f",
+    "-a",
+    "claude-code",
+    "-y",
+    "-s",
+    "kubernetes-skill"
+  ],
+  "why": "KubeShark, a failure-mode-first Kubernetes skill (insecure workload defaults, resource starvation, network exposure, privilege sprawl, fragile rollouts, API drift) with provider and GitOps reference files that load on demand, for a kubernetes-skills-bridge skill in pro-platform to route to.",
+  "upstream": [
+    "gh api 'repos/LukasNiessen/kubernetes-skill/git/trees/34f93c1e409156958cc7c410ab1aa88ab512f10f?recursive=1' --jq '.tree[] | .path' | grep -E '(^SKILL.md$|^references/)'"
+  ],
+  "note": "Pinned to commit 34f93c1 (2026-09-13, v1.0.0, MIT, Copyright 2025 Lukas Niessen). One SKILL.md at the repository root plus 26 markdown files under references/ (six of them in references/conditional/) and no scripts or hooks; the repository also holds a docs/ HonKit site with a package.json that is not part of the skill. PROPOSAL ONLY, unverified by an install: (1) whether the skills CLI at the pinned version accepts a repository-root tree URL with -s and copies references/ beside SKILL.md must be checked in a scratch directory by the orchestrator; (2) the project is young (one release, single maintainer, 566 stars on 2026-12-28) so moving the pin needs the usual reread; (3) the skill does not read the repository, so the bridge must say to run pro-platform's own evidence steps first and to prefer the cluster version's documentation where they disagree; (4) a bridge skill kubernetes-skills-bridge does not exist yet in pro-platform and adding it needs a routing case and a pro-core bump per ADR-0006. Alternatives checked and not proposed: the kubernetes-operations plugin in wshobson/agents (k8s-manifest-generator, helm-chart-scaffolding, gitops-workflow, k8s-security-policies) is MIT and already pinned for pro-python but is template-oriented and was not read in full."
+}

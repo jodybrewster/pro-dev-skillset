@@ -102,3 +102,4 @@ A ranked findings list or a proposed change, as the task needs.
 For an independent pass send the files to the `platform-reviewer` agent through `/pro-platform:delivery`.
 Record costly decisions with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
 Sources for the guidance are in [sources.md](sources.md).
+Read on demand: [supply-chain-security.md](supply-chain-security.md) for pipeline trust, provenance and signing, [progressive-delivery.md](progressive-delivery.md) for canary, blue-green and flags, [kubernetes-operations.md](kubernetes-operations.md) for diagnosing pods and upgrades and [iac-operations.md](iac-operations.md) for state, plans, drift and modules.
