@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: python-typing-and-packaging-fires
+context:
+  scaffold_script: scaffold.sh

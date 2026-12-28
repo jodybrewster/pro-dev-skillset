@@ -213,6 +213,7 @@ codex plugin add pro-marketing@pro-dev-skillset   # optional: campaign reporting
 codex plugin add pro-azure@pro-dev-skillset   # optional: Azure expertise
 codex plugin add pro-database@pro-dev-skillset   # optional: database expertise
 codex plugin add pro-dotnet@pro-dev-skillset   # optional: C# and .NET expertise
+codex plugin add pro-python@pro-dev-skillset   # optional: Python expertise
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
@@ -349,6 +350,7 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 - **`pro-azure`** - `/pro-azure:design` (compute, messaging, data, regions, resilience against stated RTO and RPO, cost estimates), `/pro-azure:identity` (Entra ID, managed identity, workload identity federation, least-privilege RBAC), `/pro-azure:landing-zone` (policy, networking, private endpoint DNS, diagnostics and IaC with file evidence), the read-only `azure-reviewer` agent and `azure-skills-bridge` (Microsoft's `cloud-solution-architect`, pinned, plus opt-in tenant planning skills, installed with `/pro-azure:install`). Never provisions or deploys.
 - **`pro-database`** - `/pro-database:design` (choose a store and model it from access patterns: relational, document, graph and the rest, partition keys, tenant isolation), `/pro-database:engineering` (indexes, query plans, locking, pools, safe migrations and backfills), `/pro-database:operations` (backups and restore drills, replication, monitoring, retention) and the read-only `database-reviewer` agent. Drafts only; Prisma and Drizzle stay in `pro-data`.
 - **`pro-dotnet`** - `/pro-dotnet:async` (cancellation, hosted services, message consumers, DI lifetimes), `/pro-dotnet:web` (authn and authz, resilient HttpClient, logging and OpenTelemetry, EF Core or Dapper), `/pro-dotnet:modernise` (.NET Framework porting and a C# review checklist), the read-only `dotnet-reviewer` agent and `dotnet-skills-bridge` (the official dotnet/skills, pinned, installed with `/pro-dotnet:install`).
+- **`pro-python`** - `/pro-python:typing` (strict typing, pyproject, uv, ruff), `/pro-python:web` (FastAPI and Django, Pydantic, SQLAlchemy, authorisation), `/pro-python:workers` (Celery and other queues with idempotent retries, pytest, profiling, production), the read-only `python-reviewer` agent and `python-skills-bridge` (eight community skills from wshobson/agents, pinned, installed with `/pro-python:install`).
 
 **Meta:**
 
@@ -374,6 +376,7 @@ plugins/
   pro-azure/                         # Azure solution design, identity, landing zone review and Microsoft's pinned skills
   pro-database/                      # database design, engineering and operations across engines
   pro-dotnet/                        # C# and .NET: async, hosting, web, data, modernisation, dotnet/skills bridge
+  pro-python/                        # Python typing, packaging, FastAPI, Django, workers, pytest
   pro-design/                        # design skills
   pro-testing/                       # testing skills
   pro-data/                          # data/auth skills + schema formatting hook
@@ -451,6 +454,7 @@ codex plugin add pro-architecture@pro-dev-skillset   # optional: architecture ex
 codex plugin add pro-azure@pro-dev-skillset   # optional: Azure expertise
 codex plugin add pro-database@pro-dev-skillset   # optional: database expertise
 codex plugin add pro-dotnet@pro-dev-skillset   # optional: C# and .NET expertise
+codex plugin add pro-python@pro-dev-skillset   # optional: Python expertise
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
