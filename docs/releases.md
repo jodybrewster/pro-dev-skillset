@@ -4,7 +4,7 @@ The current version of every plugin, when it shipped and what it shipped.
 A release row is added or updated in the same PR as the version bump, and each version is tagged `<plugin>--v<version>` after the PR merges (see [RELEASING.md](../RELEASING.md)).
 Dates and commits come from `git log -- plugins/<name>`; the last tag column shows where tagging stood before this table existed.
 
-Marketplace `metadata.version`: 1.122.0.
+Marketplace `metadata.version`: 1.123.0.
 
 | Plugin | Version | Date | What shipped | Commit | Last tag before this table |
 |---|---|---|---|---|---|
@@ -36,5 +36,6 @@ Marketplace `metadata.version`: 1.122.0.
 | pro-spdd | 0.3.6 | 2026-10-28 | Adds `sdlc-method.json` so pro-ai-sdlc offers `/pro-spdd:spdd-story` at the intent stage. Also carries the PORT-PLAN placeholder change (0.3.5) | PR 66 | pro-spdd--v0.2.1 |
 | pro-speckit | 0.1.3 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-speckit:install` sees its output and exit code | this PR | none |
 | pro-starter | 1.14.6 | 2026-12-02 | Version bump only, because pro-dev-starter ships a new version | this PR | pro-starter--v1.0.3 |
+| pro-tanstack | 0.1.0 | 2026-12-28 | First release: tanstack-query, tanstack-start, tanstack-choose and tanstack-intent-bridge with `/pro-tanstack:query` and `/pro-tanstack:start`, eight eval cases | this PR | none |
 | pro-testing | 0.8.4 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-testing:install` sees its output and exit code | this PR | pro-testing--v0.2.0 |
 | pro-typescript | 0.1.0 | 2026-12-28 | First release: typescript-modelling, node-runtime and typescript-monorepo with `/pro-typescript:model`, `/pro-typescript:node` and `/pro-typescript:monorepo`, the read-only typescript-reviewer agent with its Codex twin, `specialist.json`, seven eval cases | this PR | none |

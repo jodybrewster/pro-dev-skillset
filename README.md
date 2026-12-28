@@ -63,7 +63,7 @@ It then tells you to run `/pro-core:pro-dev install` in a Claude Code session.
 ### Set up a site
 
 1. Install `pro-dev-starter` and any stack or method plugins you want, such as `claude plugin install pro-nextjs@pro-dev-skillset`.
-   `pro-nextjs`, `pro-astro`, `pro-electron` and the specialist plugins (such as `pro-architecture`) are opt-in.
+   `pro-nextjs`, `pro-astro`, `pro-electron`, `pro-tanstack` and the specialist plugins (such as `pro-architecture`) are opt-in.
 2. Run `/pro-core:pro-dev install` in a Claude Code session.
 3. After each `claude plugin update`, run `/pro-core:pro-dev update`.
 4. Run `/pro-core:pro-dev check` any time to see what is installed and what is stale.
@@ -216,6 +216,7 @@ codex plugin add pro-dotnet@pro-dev-skillset   # optional: C# and .NET expertise
 codex plugin add pro-python@pro-dev-skillset   # optional: Python expertise
 codex plugin add pro-platform@pro-dev-skillset   # optional: platform, DevOps and SRE expertise
 codex plugin add pro-typescript@pro-dev-skillset   # optional: TypeScript and Node.js expertise
+codex plugin add pro-tanstack@pro-dev-skillset   # optional: TanStack Start, Router and Query
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
@@ -344,6 +345,7 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 - **`pro-nextjs`** - Next.js projects: `next-best-practices` and `next-upgrade`, written from the Next.js docs, `next-skills-bridge`, which routes to the official Next.js agent skills in vercel/next.js and installs them with `/pro-core:pro-dev install`, `vercel-skills-bridge`, which routes to the React performance and Vercel cost skills in [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) (MIT per its README) the same way and `shadcn`. Pairs with the optional `vercel@claude-plugins-official` and `figma@claude-plugins-official` companions.
 - **`pro-astro`** - Astro projects: `astro-best-practices` (auto-applied guardrails), `astro-upgrade` (Astro 5 to 6 to 7 and adapter majors), `astro-on-cloudflare` (`@astrojs/cloudflare` on Workers) and `astro-on-vercel` (`@astrojs/vercel`). The content is original, written from the official Astro, Cloudflare and Vercel docs. Pairs with the official Astro Docs MCP server and, on Cloudflare, the official `cloudflare/skills` plugin.
 - **`pro-electron`** - Electron apps: `electron-skills-bridge` (routes to jwynia's `electron-best-practices` and laststance's `electron-release`, pinned and installed with `/pro-core:pro-dev install`), `electron-upgrade` (major-version upgrades) and `electron-security-audit` (a read-only audit against the official security checklist). Driving the running app through Playwright MCP over CDP is a manual setup the skills describe.
+- **`pro-tanstack`** - TanStack apps: `/pro-tanstack:query` (tenant-scoped query keys, invalidation, optimistic updates, SSR hydration), `/pro-tanstack:start` (server functions, server-side auth, loaders, search params, deployment), `tanstack-choose` (which TanStack library, if any) and `tanstack-intent-bridge` (the version-matched skills TanStack packages ship, read through `npx @tanstack/intent@0.5.7 list` and `load`).
 
 **Specialist plugins (opt-in, installed per project, never part of `pro-dev-starter`):**
 
@@ -383,6 +385,7 @@ plugins/
   pro-python/                        # Python typing, packaging, FastAPI, Django, workers, pytest
   pro-platform/                      # IaC, containers, Kubernetes, CI/CD, SLOs, OpenTelemetry, FinOps
   pro-typescript/                    # TypeScript modelling, Node.js runtime, monorepo boundaries
+  pro-tanstack/                      # TanStack Query, Start and Router, library choice, Intent bridge
   pro-design/                        # design skills
   pro-testing/                       # testing skills
   pro-data/                          # data/auth skills + schema formatting hook
@@ -463,6 +466,7 @@ codex plugin add pro-dotnet@pro-dev-skillset   # optional: C# and .NET expertise
 codex plugin add pro-python@pro-dev-skillset   # optional: Python expertise
 codex plugin add pro-platform@pro-dev-skillset   # optional: platform, DevOps and SRE expertise
 codex plugin add pro-typescript@pro-dev-skillset   # optional: TypeScript and Node.js expertise
+codex plugin add pro-tanstack@pro-dev-skillset   # optional: TanStack Start, Router and Query
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset

@@ -170,3 +170,9 @@
 {"prompt": "ERR_REQUIRE_ESM after adding type module to package.json; how should the exports map look for a dual ESM and CommonJS package?", "expect": "node-runtime"}
 {"prompt": "The admin app imports a file from the storefront app in our pnpm workspace; set up project references and package boundaries.", "expect": "typescript-monorepo"}
 {"prompt": "Have a fresh-context reviewer check this TypeScript diff for any leaks, unvalidated request bodies and floating promises.", "expect": ["typescript-reviewer", "typescript-modelling"]}
+{"prompt": "Users see the previous customer's invoices after switching workspace in our TanStack Query app; fix the query keys and cache.", "expect": "tanstack-query"}
+{"prompt": "Add an optimistic update with rollback to this TanStack useMutation and invalidate the right queries.", "expect": "tanstack-query"}
+{"prompt": "Review this TanStack Start createServerFn that takes userId from the client, and our beforeLoad auth guard.", "expect": "tanstack-start"}
+{"prompt": "Why do I get a hydration mismatch on the date in this TanStack Start route loader?", "expect": "tanstack-start"}
+{"prompt": "Which TanStack libraries do we need for a new Vite dashboard with a large virtualised table?", "expect": "tanstack-choose"}
+{"prompt": "Load the version-matched skills that @tanstack/react-router ships with TanStack Intent list and load.", "expect": "tanstack-intent-bridge"}

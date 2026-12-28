@@ -391,7 +391,7 @@ checks.router = (m) => {
   // inverse drift: shipped skills that the router never mentions
   for (const p of m.plugins) {
     // skip plugins the router references by family/abbreviation, not exact slug
-    if (["pro-starter", "pro-dev-starter", "pro-nextjs", "pro-astro", "pro-electron",
+    if (["pro-starter", "pro-dev-starter", "pro-nextjs", "pro-astro", "pro-electron", "pro-tanstack",
          "pro-data", "pro-design", "pro-spdd", "pro-research"].includes(p.name)) continue;
     // specialist plugins are opt-in domains the router does not route into
     if (isSpecialist(p)) continue;
@@ -405,7 +405,7 @@ checks.router = (m) => {
 
 // pro-dev-starter dependency integrity: all same-marketplace deps resolve, all
 // default-stack plugins are covered. Stack and method plugins (pro-nextjs,
-// pro-astro, pro-spdd, pro-legal) are opt-in; the pro-starter shim and
+// pro-astro, pro-tanstack, pro-spdd, pro-legal) are opt-in; the pro-starter shim and
 // pro-dev-starter itself are never listed as their own dependency.
 checks["pro-dev-starter"] = (m) => {
   const failures = [], warnings = [];
@@ -425,7 +425,7 @@ checks["pro-dev-starter"] = (m) => {
       failures.push(`pro-dev-starter: dependency "${name}" not found in marketplace`);
   }
   // opt-in plugins are intentionally excluded from the default stack
-  const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
+  const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-tanstack", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
   for (const p of m.plugins) {
     if (OPT_IN.has(p.name) || isSpecialist(p)) continue;
     if (!sameMktDeps.has(p.name))

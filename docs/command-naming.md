@@ -121,6 +121,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:pr-babysit` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:pr-babysit` | `pro-ai-sdlc-egm` |
 | `/pro-core:pro-dev` | `pro-core` |
+| `/pro-tanstack:query` | `pro-tanstack` |
 | `/pro-platform:reliability` | `pro-platform` |
 | `/pro-speckit:remove` | `pro-speckit` |
 | `/pro-research:research` | `pro-research` |
@@ -143,6 +144,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-spdd:spdd-story` | `pro-spdd` |
 | `/pro-spdd:spdd-sync` | `pro-spdd` |
 | `/pro-ai-sdlc:spec` | `pro-ai-sdlc` |
+| `/pro-tanstack:start` | `pro-tanstack` |
 | `/pro-architecture:technical` | `pro-architecture` |
 | `/pro-security:threat-model` | `pro-security` |
 | `/pro-python:typing` | `pro-python` |
