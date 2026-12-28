@@ -84,7 +84,7 @@ Use the `/pro-core:pro-dev` command (in pro-core):
 
 - `/pro-core:pro-dev check` - report which install names are present and where.
 - `/pro-core:pro-dev install` - ask about each row and install the ones the person wants.
-- `/pro-core:pro-dev update` - re-run the install. Updates move the pinned commit only when pro-dotnet does, so a new upstream revision is reviewed first.
+- `/pro-core:pro-dev update` - re-run the install. The pinned commits live in pro-core's engine registry, so they move only in a reviewed pro-core release and a new upstream revision is read first.
 
 ---
 
