@@ -37,5 +37,77 @@
   },
   "review": {
     "agent": "azure-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Set up a managed identity so the function app can read from Key Vault without secrets.",
+      "Deploy this API to Azure Container Apps.",
+      "Write Bicep for a storage account behind a private endpoint.",
+      "Why does my Service Bus queue keep dead-lettering messages?",
+      "Review our Azure landing zone and subscription layout.",
+      "Azure Functions cold starts hurt latency. What are the hosting options?",
+      "Configure Entra ID sign-in for the web app.",
+      "The private DNS zone does not resolve the private endpoint from the virtual network.",
+      "Choose between Event Grid, Event Hubs and Service Bus.",
+      "How do we keep data in the EU regions on Azure?",
+      "Reduce our Azure bill with right-sized App Service plans and reservations.",
+      "The Terraform azurerm plan wants to destroy the SQL server. Why?",
+      "Put Azure Front Door and a WAF in front of the app.",
+      "Set up an AKS cluster with workload identity.",
+      "Move this app from App Service to Container Apps."
+    ],
+    "negatives": [
+      "Use an azure blue color for the primary button.",
+      "Deploy this site to Vercel.",
+      "Deploy this container to AWS ECS.",
+      "Store the API key in a dotenv file.",
+      "Set up GitHub Actions to run the tests on every push.",
+      "Add session login to the Express app.",
+      "Use Firebase for the chat feature.",
+      "Make the S3 bucket private.",
+      "Put the Azure partner badge in the footer."
+    ],
+    "strong": [
+      "azure",
+      "azure functions",
+      "service bus",
+      "event grid",
+      "event hubs",
+      "managed identity",
+      "entra id",
+      "key vault",
+      "private endpoint",
+      "landing zone",
+      "bicep",
+      "app service",
+      "container apps",
+      "aks",
+      "azure sql",
+      "terraform azurerm",
+      "azure devops",
+      "front door",
+      "azure openai",
+      "azure storage"
+    ],
+    "weak": [
+      "private networking",
+      "dns",
+      "subscription",
+      "resource group",
+      "identity",
+      "vnet",
+      "regions",
+      "dead letter",
+      "queue"
+    ],
+    "stack": [
+      "**/*.bicep",
+      "**/*.bicepparam",
+      "**/azure-pipelines*.yml",
+      "**/host.json",
+      "**/local.settings.json",
+      "**/azure.yaml",
+      "**/.azure/**"
+    ]
   }
 }

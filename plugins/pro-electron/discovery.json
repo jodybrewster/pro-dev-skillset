@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "domain": "electron",
+  "label": "Electron",
+  "covers": "Electron desktop apps: process security, preload and IPC, packaging, signing and updates.",
+  "discovery": {
+    "intents": [
+      "Audit the security of this Electron app.",
+      "Expose a safe API from the preload script with contextBridge.",
+      "Turn off nodeIntegration and enable context isolation.",
+      "Add auto-update to the Electron app.",
+      "Package the desktop app with electron-builder.",
+      "Upgrade Electron to the latest major version.",
+      "Sign and notarize the macOS build of the Electron app.",
+      "Handle IPC between the main and renderer processes.",
+      "Open external links safely from a BrowserWindow.",
+      "Set a content security policy for the Electron renderer."
+    ],
+    "negatives": [
+      "Explain how electrons move in a circuit.",
+      "Build a web app and a desktop-sized layout.",
+      "Add a native feeling title bar to the site.",
+      "Create a CLI tool in Node.",
+      "Write a Tauri app.",
+      "Add a window resize listener to the page.",
+      "Explain the electron shell model in a chemistry quiz app."
+    ],
+    "strong": [
+      "electron",
+      "contextbridge",
+      "ipcmain",
+      "ipcrenderer",
+      "nodeintegration",
+      "electron builder",
+      "preload script",
+      "browserwindow",
+      "electron forge",
+      "notarize",
+      "context isolation"
+    ],
+    "weak": [
+      "desktop app",
+      "auto update",
+      "main process",
+      "renderer",
+      "packaging"
+    ],
+    "stack": [
+      "**/electron-builder.*",
+      "**/electron.vite.config.*",
+      "**/forge.config.*"
+    ]
+  }
+}

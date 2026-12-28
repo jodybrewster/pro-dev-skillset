@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "domain": "nextjs",
+  "label": "Next.js",
+  "covers": "Next.js apps: caching and Cache Components, the app router, server components and actions, upgrades, bundle size and Vercel cost.",
+  "discovery": {
+    "intents": [
+      "Turn on Cache Components in this Next.js app.",
+      "Why is this Next.js page fully dynamic when I expected it to be static?",
+      "Move the pages router routes to the app router.",
+      "Upgrade this project from Next.js 14 to the latest version.",
+      "Add a shadcn dialog component to the settings page.",
+      "Fix the hydration mismatch in this server component.",
+      "Use a server action to save the form and revalidate the page.",
+      "Reduce the client bundle size of this Next.js app.",
+      "Set up middleware that redirects signed-out users.",
+      "Deploy this Next.js app to Vercel and keep the cost down.",
+      "Add metadata and Open Graph images in the app router.",
+      "Prefetching feels slow when I navigate between routes in Next.js."
+    ],
+    "negatives": [
+      "Add a next button to the onboarding form.",
+      "Write the next step of the plan.",
+      "Build a React component with local state.",
+      "Create an Express route for orders.",
+      "Configure Vite for a library build.",
+      "Add a component to the Remix route.",
+      "Add a Vue component for the sidebar."
+    ],
+    "strong": [
+      "nextjs",
+      "app router",
+      "server components",
+      "server action",
+      "cache components",
+      "next config",
+      "getserversideprops",
+      "shadcn",
+      "partial prefetching"
+    ],
+    "weak": [
+      "react",
+      "ssr",
+      "hydration",
+      "routing",
+      "middleware",
+      "revalidate",
+      "vercel"
+    ],
+    "stack": [
+      "**/next.config.*",
+      "**/components.json",
+      "**/app/layout.tsx",
+      "**/pages/_app.tsx"
+    ]
+  }
+}

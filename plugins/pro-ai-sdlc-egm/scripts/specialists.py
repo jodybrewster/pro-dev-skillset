@@ -15,6 +15,12 @@ against the evidence of the stage and names which to dispatch, which to defer pa
 which are not relevant and which relevant ones from the marketplace catalog are not
 installed. Only plugins from the pro-dev-skillset marketplace count.
 
+A specialist may also carry a `discovery` block (intents, negatives, strong phrases, weak terms and
+stack globs; see capability_match.py beside this file). When it does, `select` scores the design or
+the diff against it as well and counts a confident match as relevant. The path and keyword rule
+above still decides on its own, so a specialist without the block, or a run where capability_match.py
+cannot be loaded, behaves exactly as before.
+
 Discovery reads `claude plugin list --json` (skipped when PRO_DEV_SPECIALISTS_NO_CLI=1) and
 falls back to installed_plugins.json under PRO_DEV_PLUGINS_ROOT (default ~/.claude/plugins),
 honouring enabledPlugins in PRO_DEV_CLAUDE_HOME/settings.json (default ~/.claude) and the
@@ -27,6 +33,7 @@ message on bad arguments.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -291,6 +298,45 @@ def catalog_specialists(repo):
     return specs, True
 
 
+# ---------- discovery block (optional, shared with pro-core) ----------
+
+DISCOVERY_RELEVANT = 0.6
+_CM = []
+
+
+def capability_match():
+    """The sibling capability_match module, or None when it cannot be loaded."""
+    if not _CM:
+        mod = None
+        try:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capability_match.py")
+            spec = importlib.util.spec_from_file_location("pro_dev_capability_match", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:
+            mod = None
+        _CM.append(mod)
+    return _CM[0]
+
+
+def discovery_context(specs):
+    """{"cm", "prepared", "cands"} for the specs that carry a discovery block, else None."""
+    cm = capability_match()
+    if cm is None:
+        return None
+    try:
+        cands = {}
+        for s in specs:
+            c = cm.load_candidate(s["root"], s["plugin"])
+            if c:
+                cands[s["plugin"]] = c
+        if not cands:
+            return None
+        return {"cm": cm, "prepared": cm.prepare(list(cands.values())), "cands": cands}
+    except Exception:
+        return None
+
+
 # ---------- matching ----------
 
 def glob_re(pat):
@@ -328,8 +374,12 @@ def kw_re(kw):
     return re.compile(r"(?<![A-Za-z0-9_])" + r"\s+".join(words) + r"(?![A-Za-z0-9_])", re.I)
 
 
-def evaluate(spec, paths, text):
-    """(score, reasons, relevant) of one specialist against the evidence."""
+def evaluate(spec, paths, text, ctx=None):
+    """(score, reasons, relevant) of one specialist against the evidence.
+
+    Relevant when one path glob matches or two distinct keywords match. With a discovery context a
+    confident match against the plugin's discovery block counts as well and adds to the score.
+    """
     reasons, pm, score = [], 0, 0
     for p in paths:
         for g in spec["paths"]:
@@ -347,7 +397,18 @@ def evaluate(spec, paths, text):
     if hits:
         reasons.append("keywords: " + ", ".join(hits))
     score = 3 * pm + len(hits)
-    return score, reasons, (pm >= 1 or len(hits) >= 2)
+    relevant = pm >= 1 or len(hits) >= 2
+    cand = ctx["cands"].get(spec.get("plugin")) if ctx else None
+    if cand:
+        try:
+            conf, why = ctx["cm"].score_document(text, cand, ctx["prepared"])
+        except Exception:
+            conf, why = 0.0, ""
+        if conf >= DISCOVERY_RELEVANT:
+            reasons.append("discovery: %s" % why)
+            score += int(round(2 * conf))
+            relevant = True
+    return score, reasons, relevant
 
 
 PATH_TOKEN = re.compile(r"[A-Za-z0-9_.@~-][A-Za-z0-9_.@~/-]*")
@@ -413,10 +474,12 @@ def cmd_select(repo, stage, target, base, extra, limit):
     source, found = discover(repo)
     ok, invalid = installed_specialists(found)
     paths, text = design_evidence(repo, target, extra) if stage == "design" else review_evidence(repo, base, extra)
+    cat, avail = catalog_specialists(repo)
+    ctx = discovery_context(ok + cat)
     chosen, notrel = [], []
     for s in ok:
         agent = s[stage]
-        score, reasons, rel = evaluate(s, paths, text)
+        score, reasons, rel = evaluate(s, paths, text, ctx)
         if agent and rel:
             chosen.append({"plugin": s["plugin"], "domain": s["domain"], "label": s["label"], "agent": agent,
                            "dispatch": "%s:%s" % (s["plugin"], agent), "score": score, "reasons": reasons})
@@ -425,12 +488,11 @@ def cmd_select(repo, stage, target, base, extra, limit):
     chosen.sort(key=lambda c: (-c["score"], c["plugin"]))
     selected, deferred = chosen[:limit], chosen[limit:]
     have = {s["plugin"] for s in ok} | {n for n, _ in found}
-    cat, avail = catalog_specialists(repo)
     missing = []
     for s in cat:
         if s["plugin"] in have or not s[stage]:
             continue
-        score, reasons, rel = evaluate(s, paths, text)
+        score, reasons, rel = evaluate(s, paths, text, ctx)
         if rel:
             missing.append((score, {"plugin": s["plugin"], "domain": s["domain"], "label": s["label"],
                                     "reasons": reasons}))

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "domain": "marketing",
+  "label": "Marketing",
+  "covers": "Campaign reporting, ad performance diagnosis, tracking and attribution checks, UTM links and ad sheet preflight from exported or pasted data.",
+  "triggers": {
+    "paths": [
+      "**/*campaign*.csv",
+      "**/*-ads-*.csv",
+      "**/ads_*.csv",
+      "**/*utm*.csv"
+    ],
+    "keywords": [
+      "ROAS",
+      "CPA",
+      "CTR",
+      "CPC",
+      "UTM",
+      "ad spend",
+      "campaign report",
+      "attribution",
+      "ad creative",
+      "conversion tracking"
+    ]
+  },
+  "discovery": {
+    "intents": [
+      "Write the weekly campaign report from this Google Ads export.",
+      "Why did our CPA go up last week?",
+      "Audit our Meta ads and tell me which creatives are fatiguing.",
+      "Check that conversion events are not counted twice across GA4 and the ad platform.",
+      "Build UTM links for the spring campaign across email, social and paid.",
+      "Validate this bulk ad sheet before we upload it.",
+      "Compare ROAS by campaign for the last thirty days.",
+      "Which channel deserves more budget next month?",
+      "Platform-reported conversions do not match our CRM revenue. Why?",
+      "Calculate CTR, CPC and CPA from this CSV.",
+      "Spend rose but conversions fell. Diagnose it.",
+      "Set naming conventions for utm_source and utm_campaign.",
+      "Plan one prioritised creative test for the paid social account.",
+      "Review the tracking plan and the event names in this export."
+    ],
+    "negatives": [
+      "Write a catchy tagline for our new coffee brand.",
+      "Design a hero section for the product launch page.",
+      "Write a blog post about our product launch.",
+      "Add the analytics script tag to the layout.",
+      "Parse the UTM parameters in the signup form handler.",
+      "Read the utm_source query parameter in the signup script and store it on the user record.",
+      "Strip the tracking parameters from the URL in the router.",
+      "Update the copy on the pricing page.",
+      "Add SEO meta tags to the page."
+    ],
+    "strong": [
+      "roas",
+      "cpa",
+      "ctr",
+      "cpc",
+      "campaign report",
+      "ad spend",
+      "utm",
+      "google ads",
+      "meta ads",
+      "facebook ads",
+      "ad creative",
+      "ad sheet",
+      "attribution",
+      "conversion tracking",
+      "marketing report",
+      "ad platform",
+      "paid social",
+      "ad campaign",
+      "creative fatigue",
+      "bulk upload",
+      "ga4",
+      "duplicate conversion",
+      "conversion events"
+    ],
+    "weak": [
+      "campaign",
+      "conversion",
+      "spend",
+      "impressions",
+      "clicks",
+      "budget",
+      "channel",
+      "tracking"
+    ],
+    "stack": [
+      "**/*campaign*.csv",
+      "**/*-ads-*.csv",
+      "**/ads_*.csv",
+      "**/*utm*.csv"
+    ]
+  }
+}

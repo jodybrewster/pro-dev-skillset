@@ -34,5 +34,71 @@
   },
   "review": {
     "agent": "typescript-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Model this API response as a discriminated union instead of optional fields.",
+      "Turn on strict mode and noUncheckedIndexedAccess and fix the errors.",
+      "Validate request bodies at the boundary with Zod.",
+      "The Node server ignores SIGTERM and kills in-flight requests on deploy.",
+      "Convert this package to ESM and fix the CommonJS interop.",
+      "Set up a TypeScript monorepo with project references and pnpm workspaces.",
+      "Remove the type assertions and any types from this module.",
+      "Fix the floating promises and unhandled rejections in the Node server.",
+      "Configure tsconfig moduleResolution for a library with an exports map.",
+      "Add branded types for user ids and order ids.",
+      "Speed up the TypeScript builds with Turborepo caching.",
+      "Use an AbortController for timeouts on fetch calls.",
+      "Design the shared types package between the frontend and the backend.",
+      "Write a type guard that narrows this union."
+    ],
+    "negatives": [
+      "Change the text color of the page heading.",
+      "Write a React component that shows a list of users.",
+      "Why does npm install fail with a permissions error?",
+      "Explain the difference between let and const.",
+      "Install Node 20 with nvm.",
+      "Fix the Next.js hydration error on the home page.",
+      "Add a prop to this component and update the story.",
+      "Write a Bash script that cleans the build folder."
+    ],
+    "strong": [
+      "discriminated union",
+      "branded type",
+      "nouncheckedindexedaccess",
+      "type assertion",
+      "zod",
+      "valibot",
+      "tsconfig",
+      "project references",
+      "floating promise",
+      "abortcontroller",
+      "graceful shutdown",
+      "moduleresolution",
+      "esm",
+      "commonjs",
+      "typescript monorepo",
+      "pnpm workspace",
+      "turborepo",
+      "type guard",
+      "type narrowing",
+      "declaration files"
+    ],
+    "weak": [
+      "typescript",
+      "types",
+      "node",
+      "monorepo",
+      "any",
+      "package",
+      "interface",
+      "strict mode"
+    ],
+    "stack": [
+      "**/tsconfig*.json",
+      "**/pnpm-workspace.yaml",
+      "**/turbo.json",
+      "**/nx.json"
+    ]
   }
 }

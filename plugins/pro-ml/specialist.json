@@ -33,5 +33,83 @@
   },
   "review": {
     "agent": "ml-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Build a churn prediction model from this customer table.",
+      "The validation score is great but production accuracy is poor. Check for data leakage.",
+      "Pick an evaluation metric for imbalanced classes with precision and recall.",
+      "Set up MLflow experiment tracking and a model registry.",
+      "Cross-validate and tune the hyperparameters of this XGBoost model.",
+      "Detect model drift and decide when to retrain.",
+      "Deploy the model as a batch scoring job.",
+      "Build a feature store with the same features for training and serving.",
+      "Split the time series for forecasting without leaking future data.",
+      "Explain the feature importance with SHAP.",
+      "Calibrate the predicted probabilities and choose a threshold.",
+      "Use a grouped train test split so one customer is never in both sets.",
+      "Check whether live inputs differ from the training data distribution.",
+      "Frame this business problem as a supervised learning task.",
+      "Turn this notebook into a training pipeline."
+    ],
+    "negatives": [
+      "Add a train schedule page to the site.",
+      "Explain what machine learning is in simple terms.",
+      "Plot a bar chart of sales per month.",
+      "Add an LLM chat box to the app.",
+      "Split this string on commas.",
+      "Run an A/B test on the landing page headline.",
+      "Model the data as a class hierarchy.",
+      "Recall the last command I ran."
+    ],
+    "strong": [
+      "data leakage",
+      "train test split",
+      "cross validation",
+      "model drift",
+      "concept drift",
+      "feature store",
+      "mlflow",
+      "model registry",
+      "xgboost",
+      "lightgbm",
+      "scikit learn",
+      "hyperparameter",
+      "overfitting",
+      "precision recall",
+      "class imbalance",
+      "feature engineering",
+      "churn model",
+      "shap",
+      "model monitoring",
+      "batch scoring",
+      "ml pipeline",
+      "supervised learning",
+      "forecasting model",
+      "auc",
+      "leakage",
+      "data drift",
+      "distribution shift",
+      "feature distribution"
+    ],
+    "weak": [
+      "model",
+      "training",
+      "accuracy",
+      "features",
+      "notebook",
+      "metrics",
+      "validation",
+      "retrain"
+    ],
+    "stack": [
+      "**/*.ipynb",
+      "**/mlflow/**",
+      "**/dvc.yaml",
+      "**/feature_store/**",
+      "**/MLproject",
+      "**/training/**/*.py",
+      "**/mlruns/**"
+    ]
   }
 }

@@ -45,5 +45,84 @@
   },
   "review": {
     "agent": "platform-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Write a Dockerfile with a multi-stage build and a non-root user.",
+      "Set up a GitHub Actions pipeline that builds, tests and deploys.",
+      "Our Kubernetes pods keep restarting with OOMKilled.",
+      "Define SLOs and an error budget for the API.",
+      "Add OpenTelemetry tracing and metrics to the services.",
+      "Write Terraform modules for the VPC and the cluster.",
+      "Create a Helm chart for this service.",
+      "Set up Prometheus alert rules with a runbook link.",
+      "Cut our cloud costs with tagging and right-sizing.",
+      "Prepare an on-call rotation and an incident response runbook.",
+      "Add autoscaling based on queue depth.",
+      "Choose between a blue-green and a canary deployment for this service.",
+      "The pipeline is slow. Cache dependencies and run jobs in parallel.",
+      "Set up centralized logging and dashboards for the cluster.",
+      "Detect Terraform drift and lock the state."
+    ],
+    "negatives": [
+      "Add a build status badge to the README.",
+      "Fix the typo in the workflow file name.",
+      "Deploy this static site to Netlify.",
+      "Create a dashboard page with charts of sales.",
+      "Add a console log to this function to see the value.",
+      "Scale the image down to half its size.",
+      "Run the tests before pushing.",
+      "Explain what Docker is to my manager."
+    ],
+    "strong": [
+      "kubernetes",
+      "helm chart",
+      "terraform",
+      "dockerfile",
+      "github actions",
+      "azure devops pipeline",
+      "opentelemetry",
+      "slo",
+      "error budget",
+      "runbook",
+      "on call",
+      "autoscaling",
+      "finops",
+      "prometheus",
+      "grafana",
+      "docker compose",
+      "canary deployment",
+      "blue green",
+      "infrastructure as code",
+      "cicd",
+      "ci pipeline",
+      "oomkilled",
+      "ingress",
+      "alert rule",
+      "incident response"
+    ],
+    "weak": [
+      "docker",
+      "container",
+      "pipeline",
+      "deploy",
+      "monitoring",
+      "alert",
+      "logs",
+      "cluster",
+      "cost"
+    ],
+    "stack": [
+      "**/*.tf",
+      "**/docker-compose*.yml",
+      "**/docker-compose*.yaml",
+      "**/k8s/**",
+      "**/helm/**",
+      "**/charts/**",
+      "**/.github/workflows/**",
+      "**/Dockerfile*",
+      "**/otel*.yaml",
+      "**/prometheus/**"
+    ]
   }
 }

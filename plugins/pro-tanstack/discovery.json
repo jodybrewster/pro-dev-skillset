@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "domain": "tanstack",
+  "label": "TanStack",
+  "covers": "TanStack Query, Start and Router: query keys, caching, server functions, loaders and choosing the right library.",
+  "discovery": {
+    "intents": [
+      "Design the query keys so caches never leak across tenants.",
+      "What should staleTime and gcTime be for this list?",
+      "Invalidate the right queries after this mutation.",
+      "Add an optimistic update with rollback to this mutation.",
+      "Hydrate TanStack Query on the server without a flash of loading.",
+      "Write a server function in TanStack Start that checks auth.",
+      "Use loaders and validated search params in TanStack Router.",
+      "Should I use TanStack Table or build the grid by hand?",
+      "Which TanStack library fits this problem?",
+      "Stop retrying a non-idempotent mutation in React Query.",
+      "Add an infinite query for the feed.",
+      "Test components that use React Query with a fresh client."
+    ],
+    "negatives": [
+      "Write a SQL query for the feed.",
+      "Add a table of results to the report page.",
+      "Build a form with plain React state.",
+      "Fetch the data with fetch and useEffect.",
+      "Create a router for the Express app.",
+      "Add a start button to the timer."
+    ],
+    "strong": [
+      "tanstack",
+      "react query",
+      "query key",
+      "staletime",
+      "gctime",
+      "usequery",
+      "usemutation",
+      "invalidatequeries",
+      "server functions",
+      "tanstack router",
+      "tanstack start",
+      "tanstack table",
+      "tanstack form",
+      "optimistic update",
+      "infinite query"
+    ],
+    "weak": [
+      "cache",
+      "mutation",
+      "loader",
+      "hydration",
+      "retry"
+    ],
+    "stack": [
+      "**/routeTree.gen.ts",
+      "**/.tanstack/**"
+    ]
+  }
+}

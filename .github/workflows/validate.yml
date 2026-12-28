@@ -35,6 +35,9 @@ jobs:
       - name: Lexical routing floor and description collisions (keyless)
         run: node tests/route-lexical.mjs --min-rank1 70
 
+      - name: Capability discovery gate (keyless)
+        run: node tests/discovery-eval.mjs --min-precision 0.9 --min-recall 0.85 --max-fpr 0.05
+
       - name: Unit tests
         run: node --test tests/unit/*.test.mjs
 

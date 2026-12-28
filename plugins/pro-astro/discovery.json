@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "domain": "astro",
+  "label": "Astro",
+  "covers": "Astro sites: content collections, islands, adapters and hosting, upgrades and images.",
+  "discovery": {
+    "intents": [
+      "Build a blog with Astro content collections.",
+      "Which Astro components should hydrate with client:load and which with client:visible?",
+      "Deploy this Astro site to Cloudflare.",
+      "Upgrade this Astro project to the latest major version.",
+      "Add an SSR adapter to the Astro site.",
+      "Add view transitions to the Astro layout.",
+      "Write MDX pages for the docs in Astro.",
+      "Optimize images with the Astro image component.",
+      "Deploy the Astro app to Vercel.",
+      "Add an Astro action for the contact form."
+    ],
+    "negatives": [
+      "Explain astronomy facts for the kids page.",
+      "Add a star rating component.",
+      "Build a static site with plain HTML.",
+      "Create a Next.js blog.",
+      "Set up Jekyll for the docs.",
+      "Write a Hugo template."
+    ],
+    "strong": [
+      "astro",
+      "content collections",
+      "astro islands",
+      "astro config",
+      "astro adapter",
+      "client load",
+      "view transitions"
+    ],
+    "weak": [
+      "static site",
+      "mdx",
+      "islands",
+      "hydrate",
+      "adapter"
+    ],
+    "stack": [
+      "**/astro.config.*",
+      "**/*.astro"
+    ]
+  }
+}

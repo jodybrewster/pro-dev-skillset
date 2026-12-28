@@ -286,3 +286,49 @@ test("the real catalog selects architecture for a CSS-free design and nothing fo
   const q = run(["select", "--stage", "design", "--repo", ROOT, "--target", join(t, "copy.md")], w.env).out;
   assert.deepEqual(q.notInstalled, []);
 });
+
+// A discovery block (capability discovery, ADR-0034) adds relevance on top of the path and keyword rule.
+const DISC = {
+  intents: ["Why is this query so slow?", "Which index should I add?", "Design the schema for orders.", "Walk through this execution plan.",
+    "Should we use a graph database?", "Fix the deadlocks between these transactions.", "Plan a restore test for the backups.", "Model tenants in one database."],
+  negatives: ["Add a rollback button to the page.", "Rename the index page.", "Write a project execution plan.", "Roll back the last commit.", "Split the work into milestones."],
+  strong: ["slow query", "execution plan"], weak: [], stack: [],
+};
+const DBD = { ...DATA, discovery: DISC };
+const SLOW = "# Design\n\nThe report is a slow query. We read the execution plan before changing anything.\n";
+
+test("a discovery block makes a design relevant when no path or two keywords match", { skip }, () => {
+  const w = world({ "pro-data": DBD });
+  write(join(w.repo, "d.md"), SLOW);
+  const r = run(["select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], w.env).out;
+  assert.equal(r.selected.length, 1);
+  assert.match(r.selected[0].reasons.join(" "), /discovery: mentions "slow query"/);
+});
+
+test("without a discovery block the same design selects nothing", { skip }, () => {
+  const w = world({ "pro-data": DATA });
+  write(join(w.repo, "d.md"), SLOW);
+  const r = run(["select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], w.env).out;
+  assert.deepEqual(r.selected, []);
+});
+
+test("an ordinary design still selects nothing with a discovery block", { skip }, () => {
+  const w = world({ "pro-data": DBD });
+  write(join(w.repo, "d.md"), "# Design\n\nChange the button color and add a rollback button on the index page.\n");
+  const r = run(["select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], w.env).out;
+  assert.deepEqual(r.selected, []);
+});
+
+test("select works when capability_match.py is missing", { skip }, () => {
+  const w = world({ "pro-data": DBD });
+  const lone = tmp();
+  writeFileSync(join(lone, "specialists.py"), readFileSync(SCRIPT, "utf8"));
+  write(join(w.repo, "d.md"), SLOW + "\nThe partition key and the index change.\n");
+  const r = spawnSync("python3", [join(lone, "specialists.py"), "select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], {
+    encoding: "utf8", env: { ...process.env, PRO_DEV_SPECIALISTS_NO_CLI: "1", ...w.env },
+  });
+  assert.equal(r.status, 0);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.selected.length, 1);
+  assert.doesNotMatch(out.selected[0].reasons.join(" "), /discovery/);
+});

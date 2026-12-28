@@ -2187,6 +2187,67 @@ checks.commandNamespace = (m) => {
   return { failures, warnings };
 };
 
+// Capability discovery (ADR-0034): pro-core and pro-ai-sdlc-egm each ship capability_match.py because
+// plugins do not import each other; the copies must be byte for byte the same. Every discovery block
+// (inside specialist.json, or discovery.json at a plugin root) has 8 to 15 intents and 5 to 10 negatives
+// and the hook is the one pro-core registers. A specialist without a block only warns.
+checks["discovery"] = () => {
+  const failures = [], warnings = [];
+  const copies = ["plugins/pro-core/scripts/capability_match.py", "plugins/pro-ai-sdlc-egm/scripts/capability_match.py"];
+  const bodies = copies.map((f) => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f)) : null));
+  copies.forEach((f, i) => { if (bodies[i] === null) failures.push(`${f} missing`); });
+  if (bodies[0] && bodies[1] && !bodies[0].equals(bodies[1])) failures.push(`${copies[1]} differs from ${copies[0]}; change both copies in one commit`);
+  if (!existsSync(join(ROOT, "plugins/pro-core/scripts/capability-nudge.py"))) failures.push("plugins/pro-core/scripts/capability-nudge.py missing");
+  if (!existsSync(join(ROOT, "plugins/pro-core/skills/capability-discovery/SKILL.md"))) failures.push("plugins/pro-core/skills/capability-discovery/SKILL.md missing");
+  const strs = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && x.trim() !== "");
+  const withBlock = new Set();
+  for (const p of model.plugins) {
+    const sj = join(p.dir, "specialist.json"), dj = join(p.dir, "discovery.json");
+    const fromSpec = existsSync(sj) ? readJSON(sj) : null;
+    const fromFile = existsSync(dj) ? readJSON(dj) : null;
+    if (fromSpec?.discovery && fromFile) warnings.push(`${p.name}: has a discovery block in specialist.json and a discovery.json; the specialist.json block wins`);
+    const where = fromSpec?.discovery ? "specialist.json" : fromFile ? "discovery.json" : null;
+    const block = fromSpec?.discovery ?? fromFile?.discovery;
+    if (!where) {
+      if (isSpecialist(p)) warnings.push(`${p.name}: a specialist with no discovery block is never suggested`);
+      continue;
+    }
+    withBlock.add(p.name);
+    const at = `${p.name}/${where}`;
+    if (typeof block !== "object" || block === null) { failures.push(`${at}: discovery must be an object`); continue; }
+    for (const k of ["intents", "negatives", "strong", "weak", "stack"]) if (!strs(block[k])) failures.push(`${at}: discovery.${k} must be a list of non-empty strings`);
+    if (strs(block.intents) && (block.intents.length < 8 || block.intents.length > 15)) failures.push(`${at}: discovery.intents has ${block.intents.length}; it needs 8 to 15`);
+    if (strs(block.negatives) && (block.negatives.length < 5 || block.negatives.length > 10)) failures.push(`${at}: discovery.negatives has ${block.negatives.length}; it needs 5 to 10`);
+    if (strs(block.strong) && block.strong.length === 0) failures.push(`${at}: discovery.strong is empty`);
+    if (where === "discovery.json") for (const k of ["schemaVersion", "domain", "label", "covers"]) if (fromFile[k] === undefined) failures.push(`${at}: ${k} is missing`);
+    if (where === "discovery.json" && fromFile.schemaVersion !== 1) failures.push(`${at}: schemaVersion must be 1`);
+  }
+  const hooks = existsSync(join(ROOT, "plugins/pro-core/hooks/hooks.json")) ? readJSON(join(ROOT, "plugins/pro-core/hooks/hooks.json")) : {};
+  const ups = (hooks.hooks?.UserPromptSubmit ?? []).flatMap((g) => g.hooks ?? []).map((h) => h.command ?? "");
+  if (!ups.some((c) => c.includes("scripts/capability-nudge.py"))) failures.push("plugins/pro-core/hooks/hooks.json does not register capability-nudge.py under UserPromptSubmit");
+  for (const f of ["tests/cases/discovery.jsonl", "tests/cases/discovery-conversations.jsonl"]) {
+    const path = join(ROOT, f);
+    if (!existsSync(path)) { failures.push(`${f} missing`); continue; }
+    const rows = [];
+    readFileSync(path, "utf8").split("\n").forEach((line, i) => {
+      if (!line.trim()) return;
+      try { rows.push(JSON.parse(line)); } catch { failures.push(`${f}:${i + 1}: not valid JSON`); }
+    });
+    const names = [];
+    for (const r of rows) {
+      if (f.endsWith("discovery.jsonl")) names.push(r.expect);
+      else for (const t of r.turns ?? []) { names.push(t.expect, t.resume); }
+    }
+    for (const n of names) {
+      const plugin = typeof n === "string" ? n.replace(/^installed:/, "") : null;
+      if (plugin && !withBlock.has(plugin)) failures.push(`${f}: expects ${plugin}, which has no discovery block`);
+    }
+    if (f.endsWith("discovery.jsonl") && rows.length < 80) failures.push(`${f}: ${rows.length} cases; it needs at least 80`);
+    if (f.endsWith("conversations.jsonl") && rows.length < 15) failures.push(`${f}: ${rows.length} conversations; it needs at least 15`);
+  }
+  return { failures, warnings };
+};
+
 const only = process.argv[2];
 const model = loadModel();
 const names = only ? [only] : Object.keys(checks);
