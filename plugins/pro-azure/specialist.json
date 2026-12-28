@@ -7,10 +7,8 @@
     "paths": [
       "**/*.bicep",
       "**/*.bicepparam",
-      "**/*.tf",
       "**/azure-pipelines*.yml",
       "**/.github/workflows/*azure*",
-      "**/appsettings*.json",
       "**/host.json",
       "**/local.settings.json"
     ],
@@ -34,6 +32,10 @@
       "Terraform azurerm"
     ]
   },
-  "design": { "agent": "azure-reviewer" },
-  "review": { "agent": "azure-reviewer" }
+  "design": {
+    "agent": "azure-reviewer"
+  },
+  "review": {
+    "agent": "azure-reviewer"
+  }
 }
