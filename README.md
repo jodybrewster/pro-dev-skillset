@@ -364,6 +364,8 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 - **`pro-ml`** - `/pro-ml:frame` (is ML needed, baselines, leakage and splits, data quality), `/pro-ml:validate` (reproducibility, metrics tied to the decision, slices, fairness, model cards), `/pro-ml:deploy` (serving, canary and rollback, drift and retraining) and the read-only `ml-reviewer` agent. Generative AI work is `pro-ai`.
 - **`pro-ai`** - `/pro-ai:design` (model choice, structured outputs, tool permissions, agents, realtime voice), `/pro-ai:retrieval` (RAG with tenant filters, hybrid search, citations), `/pro-ai:evals` (golden sets, calibrated judges, tracing with redaction, cost and latency) and the read-only `ai-reviewer` agent. Predictive ML is `pro-ml`.
 
+See [docs/enterprise-install.md](./docs/enterprise-install.md) for a per-project install recipe and [docs/capabilities.md](./docs/capabilities.md) for what each plugin ships, bridges and tests.
+
 **Meta:**
 
 - **`pro-dev-starter`** - pulls the default stack: `pro-core` + `pro-pdd` + `pro-execution` + `pro-quality` + `pro-design` + `pro-testing` + `pro-data` + `pro-research` + `pro-motion` + `pro-security` + `pro-ship`. One install gives the default stack. `pro-ai-sdlc`, `pro-nextjs`, `pro-astro`, `pro-electron`, `pro-spdd`, `pro-egm` and `pro-speckit` are opt-in and installed by hand.
