@@ -19,6 +19,8 @@ Facts are as documented on 2026-12-28; verify current behaviour, limits and role
 - Roles and scopes need choosing or an existing assignment set needs a review.
 - A B2B SaaS must decide between a multi-tenant app and per-tenant isolation.
 
+Tenant, privileged access, break-glass and customer identity structure are in [tenant-and-access-topology.md](tenant-and-access-topology.md).
+
 ## When to stay quiet
 
 An answer that fits in one line ("what is the built-in role for reading blobs") needs none of this.

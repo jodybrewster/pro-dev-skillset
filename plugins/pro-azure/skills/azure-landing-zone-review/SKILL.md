@@ -50,6 +50,8 @@ Each area has a sidecar with the checks and the common failures.
 - Hub-spoke or Virtual WAN, private endpoints, private DNS zones, egress and firewall: [networking-private-connectivity.md](networking-private-connectivity.md).
 - Bicep and Terraform quality, state, what-if and plan in CI, drift: [iac-review.md](iac-review.md).
 - Defender for Cloud, diagnostic settings, Key Vault, backup and recovery: [operations-baseline.md](operations-baseline.md).
+- Designing a landing zone rather than reviewing one: [landing-zone-design.md](landing-zone-design.md).
+- Rolling Azure Policy out and diagnosing a policy that does not act: [policy-rollout-and-diagnosis.md](policy-rollout-and-diagnosis.md).
 - Current Microsoft pages these checks rest on, with the date they were read: [sources.md](sources.md).
 
 ## Read-only rules

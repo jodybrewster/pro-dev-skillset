@@ -34,7 +34,7 @@ The author decides what to do with the findings.
 1. Name the target: a proposal path, a repository path or a diff range.
    Record the scope and what is out of scope.
 2. Dispatch the `architecture-reviewer` subagent with the target and scope and nothing else.
-   In a harness without subagents, run the review yourself in a fresh context following the agent's instructions, and say the pass was not independent.
+   In a harness without subagents, run the review yourself in a fresh context following the agent's instructions. Say the pass was not independent.
 3. Collect the findings in the format in [findings-format.md](findings-format.md).
 4. Check that every finding has evidence you can open.
    Drop or move to unknowns any finding that rests on a guess.
@@ -49,6 +49,9 @@ For a diff it reads the code around each hunk, the callers and the tests.
 For a repository it reads the entry points, module layout, schema, queue definitions, deployment config and any existing architecture docs.
 Each finding cites `path:line` or a document section.
 What cannot be established from the files goes under unknowns, never under findings.
+
+When evidence is incomplete, when the author names the cause or when a document and the code disagree, follow [evidence-discipline.md](evidence-discipline.md) before writing any finding.
+Sources are in [sources.md](sources.md).
 
 ## Decision criteria
 
