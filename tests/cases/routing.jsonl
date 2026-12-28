@@ -157,3 +157,10 @@
 {"prompt": "Our Celery task retries a card charge with acks_late; is that safe and how do we make it idempotent?", "expect": "python-workers-and-operations"}
 {"prompt": "Install the community uv and pytest skills for Python from the pinned upstream.", "expect": "python-skills-bridge"}
 {"prompt": "Have a fresh-context reviewer check this Python diff for blocking IO in async code, mutable default arguments and broad except clauses.", "expect": ["python-reviewer", "python-web-services"]}
+{"prompt": "Harden our GitHub Actions deploy workflow: it stores a cloud access key, uses actions/checkout@main and has permissions write-all.", "expect": "infrastructure-and-delivery"}
+{"prompt": "Add readiness and liveness probes, resource limits and a PodDisruptionBudget to this Kubernetes Deployment.", "expect": "infrastructure-and-delivery"}
+{"prompt": "Define SLOs and burn-rate alerts for checkout instead of our CPU alert, and propagate OpenTelemetry trace context through the queue.", "expect": "reliability-and-observability"}
+{"prompt": "Are we ready for on-call: runbooks, game days and alerting that pages on symptoms for the order service?", "expect": "reliability-and-observability"}
+{"prompt": "Our cloud bill grew 40 percent; work out cost per tenant from the billing export and what to cut first.", "expect": "finops"}
+{"prompt": "Have a fresh-context reviewer check our .github/workflows and k8s manifests for platform risks before merge.", "expect": ["platform-reviewer", "infrastructure-and-delivery"]}
+{"prompt": "Should we ship this release to production today? Give me a go or no-go.", "expect": "ship", "notOneOf": ["infrastructure-and-delivery", "reliability-and-observability"]}

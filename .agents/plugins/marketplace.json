@@ -110,6 +110,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-platform",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-platform"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-python",
       "source": {
         "source": "local",
