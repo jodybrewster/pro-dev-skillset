@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.125.0"
+    "version": "1.126.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -144,6 +144,14 @@
       "name": "pro-mobile",
       "source": "./plugins/pro-mobile",
       "description": "Opt-in mobile expertise for Android, iOS and React Native. /pro-mobile:architecture covers platform-neutral design: offline-first data with sync queues, idempotency keys and conflict resolution, OAuth with PKCE and secure token storage, deep and universal links that never bypass auth, push, accessibility, performance and release readiness. /pro-mobile:android covers Kotlin and Jetpack Compose (ViewModel and StateFlow, coroutines, Compose state, Room, WorkManager, testing and Play release). /pro-mobile:ios covers Swift and SwiftUI (Observation, Swift concurrency, navigation, persistence, accessibility, testing and TestFlight). /pro-mobile:react-native covers React Native and Expo (Expo or bare, Expo Router, EAS Build and Update with runtime versions, config plugins, testing). The read-only mobile-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. mobile-skills-bridge routes to Callstack's React Native skills and Expo's official skills, pinned and installed with /pro-mobile:install.",
+      "version": "0.1.0",
+      "category": "development",
+      "strict": true
+    },
+    {
+      "name": "pro-ml",
+      "source": "./plugins/pro-ml",
+      "description": "Opt-in predictive machine learning engineering, kept apart from generative AI application work (pro-ai). /pro-ml:frame decides whether ML is needed, sets a rules baseline and the cost of each error, checks data quality and prevents leakage with time-based and group splits, preprocessing fitted on training data only and features shared between training and serving. /pro-ml:validate makes experiments reproducible (seeds, data and environment versions, tracking), ties metrics to the decision and the operating threshold, analyses errors by slice, checks fairness across groups and writes model cards. /pro-ml:deploy covers batch or online serving, registry and promotion, shadow and canary releases, rollback, data and concept drift with delayed labels, retraining triggers and runbooks. The read-only ml-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant.",
       "version": "0.1.0",
       "category": "development",
       "strict": true

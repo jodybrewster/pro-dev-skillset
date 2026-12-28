@@ -110,6 +110,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-ml",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-ml"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-mobile",
       "source": {
         "source": "local",
