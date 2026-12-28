@@ -34,7 +34,7 @@ import sys
 
 NAME = "pro-egm"
 PREFERRED = "pro-egm@pro-dev-skillset"
-COMMANDS = ("brainstorm", "draft", "resolve", "review")
+COMMANDS = ("brainstorm", "draft", "resolve", "review", "drift")
 GOLDFISH = os.path.join("scripts", "goldfish.py")
 RUNNING = os.path.join("skills", "egm-bridge", "running-egm.md")
 

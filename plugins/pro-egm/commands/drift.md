@@ -7,6 +7,7 @@ allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/goldfish.py":*), Read
 ## Context
 
 The argument at the end of this prompt is the directory of design docs or README contracts.
+This is the periodic full audit; the per-change scoped check belongs to `/pro-ai-sdlc-egm:execute` (docs/specialists.md).
 Default to `docs/designs` when it exists; otherwise ask for the directory in one plain question.
 
 ## Your task

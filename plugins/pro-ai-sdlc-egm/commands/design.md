@@ -1,7 +1,7 @@
 ---
 description: "Write or update the one design file of a feature for an intent, have fresh-context reviewers check it and record who approved which version. Usage: /pro-ai-sdlc-egm:design <change id or intent folder> | /pro-ai-sdlc-egm:design review <intent> | /pro-ai-sdlc-egm:design approve <intent>"
 argument-hint: "[review | approve] <change id or intent folder>"
-allowed-tools: Bash(git status:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git switch:*), Bash(git config:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(date:*), Bash(ls:*), Bash(mkdir:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/factory.py" level:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-egm.py":*), Read, Glob, Grep, Write, Edit, Agent
+allowed-tools: Bash(git status:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git switch:*), Bash(git config:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(date:*), Bash(ls:*), Bash(mkdir:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/factory.py" level:*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-egm.py":*), Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py":*), Read, Glob, Grep, Write, Edit, Agent
 ---
 
 ## Context
@@ -107,8 +107,25 @@ It prints the design as `target` and a reading list as `context`: the intent, th
 - When pro-egm is `absent`, dispatch one read-only subagent on the review model with the target path and the reading list and nothing from this conversation.
   Ask it for findings marked Blocker, Major or Minor on four questions: is anything undefined or ambiguous, does the design fit the code that exists, could the implementation section be built without a new decision and is anything larger than it needs to be.
 
-Show one list of findings ranked by severity, each in one line with the section it is about.
-The reviewers inform the person and approve nothing.
+Specialists join this stage when one is installed and relevant; none is ever required.
+In the same turn as the review above, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py" select --stage design --repo . --target docs/designs/<feature>.md --text "<one-line summary of the intent>"`.
+It prints JSON and always exits 0.
+Print its `summary` line to the person as one line: who was chosen and why plus which relevant expertise is not installed (`notInstalled`).
+A relevant specialist that is not installed is shown and never blocks anything.
+When `selected` is empty, say so in that line and go on exactly as without this step.
+For each item in `selected`, dispatch its `dispatch` agent (`<plugin>:<agent>`) as a read-only subagent with fresh context in the same turn as the reviewer above, so they run in parallel.
+Hand it only the design path, the intent path and the scope "design review", with nothing from this conversation and no claim about the design (ADR-0012).
+There is no review committee: dispatch at most the specialists `selected` names (the script caps them at three) and none for an ordinary change with nothing relevant.
+
+Consolidate before showing anything.
+Merge findings that describe the same problem into one, keep the strongest severity and list every source.
+Map a specialist's severities to Blocker, Major and Minor.
+Specialist findings join the list as review findings, each with the specialist's `label` as its source.
+Stage 4 treats them exactly like the reviewer's findings: the person chooses which to act on and only a finding about policy, security or personal data that is left open becomes a `## Flagged concerns` row.
+A specialist never adds a row on its own, so it can inform a design and never block it.
+
+Show one list of findings ranked by severity, each in one line with the section it is about and its sources.
+The reviewers and specialists inform the person and approve nothing.
 
 ### 4. Fix it
 
@@ -119,7 +136,7 @@ When pro-egm is `absent`, edit the design file yourself.
 A finding about policy, security or personal data that is left open becomes a row under `## Flagged concerns` with Status `open`, in your words with no quoted file content.
 With no one to answer, fix nothing and count every Blocker and Major finding as open.
 
-Commit the design file, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" reviewed <intent> --open <Blocker and Major findings left open> --reviewers <names>`.
+Commit the design file, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" reviewed <intent> --open <Blocker and Major findings left open> --reviewers <names>`, adding the label of each specialist that ran to the names.
 The record is bound to the exact version of the file, so run it after the commit and never before.
 When the only change since a recorded review is the Status cell of a flagged concern, record the review again with the same counts and do not rerun the reviewers.
 
