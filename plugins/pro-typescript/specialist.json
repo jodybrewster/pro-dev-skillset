@@ -29,6 +29,10 @@
       "Turborepo"
     ]
   },
-  "design": { "agent": "typescript-reviewer" },
-  "review": { "agent": "typescript-reviewer" }
+  "design": {
+    "agent": "typescript-reviewer"
+  },
+  "review": {
+    "agent": "typescript-reviewer"
+  }
 }
