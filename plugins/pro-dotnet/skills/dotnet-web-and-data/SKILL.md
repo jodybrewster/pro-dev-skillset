@@ -1,6 +1,6 @@
 ---
 name: dotnet-web-and-data
-description: Use when building or reviewing the parts of an ASP.NET Core service that sit around the endpoints - "JWT bearer", "Entra ID", "Microsoft.Identity.Web", "authorization policy", "resource-based authorization", "tenant isolation", "IHttpClientFactory", "typed client", "Polly", "retry policy", "circuit breaker", "HTTP retry without double charging", "ILogger message template", "PII in logs", "OpenTelemetry", "Application Insights", "EF Core vs Dapper", "Dapper multi-mapping", "API versioning", "problem details". Not for EF query tuning (optimizing-ef-core-queries), controller or minimal API structure (dotnet-webapi), async and hosted services (dotnet-async-and-hosting), porting (dotnet-modernisation) or a full security threat model (security-architect).
+description: Use when building or reviewing the parts of an ASP.NET Core service that sit around the endpoints - "JWT bearer", "Entra ID", "Microsoft.Identity.Web", "authorization policy", "resource-based authorization", "tenant isolation", "IHttpClientFactory", "typed client", "Polly", "retry policy", "circuit breaker", "HTTP retry without double charging", "ILogger message template", "PII in logs", "OpenTelemetry", "Application Insights", "EF Core vs Dapper", "Dapper multi-mapping", "API versioning", "problem details", "EF Core migration in production", "middleware order", "rate limiter", "Data Protection keys". Not for EF query tuning (optimizing-ef-core-queries), controller or minimal API structure (dotnet-webapi), async and hosted services (dotnet-async-and-hosting), porting (dotnet-modernisation) or a full security threat model (security-architect).
 ---
 
 # Web, resilience and data in ASP.NET Core
@@ -23,6 +23,7 @@ Every finding cites a file and line.
 
 - Routing, DTO shape, OpenAPI and error middleware structure belong to the bridged `dotnet-webapi` when installed.
 - Slow EF Core queries, N+1 and tracking belong to the bridged `optimizing-ef-core-queries` when installed.
+- A live service that is slow, hot or growing with an unknown cause starts in [dotnet-runtime-diagnosis](../dotnet-runtime-diagnosis/SKILL.md).
 - A threat model of the whole design belongs to `/pro-security:threat-model`.
 - A cosmetic change or a single-line question needs none of this.
 
@@ -42,6 +43,9 @@ Ask at most four questions: which identity provider issues tokens, what a tenant
 | Outbound HTTP | Factory client, timeout per attempt and total, retry only if safe | [resilience-and-http.md](resilience-and-http.md) |
 | Logs and telemetry | Templates, no personal data, traces and metrics | [logging-and-otel.md](logging-and-otel.md) |
 | Data access | EF Core, Dapper or ADO.NET and how they share a transaction | [data-access.md](data-access.md) |
+| Pipeline and request cost | Middleware order, caching, limits, health | [pipeline-and-performance.md](pipeline-and-performance.md) |
+| Schema change | Migration method, expand and contract, rollback | [ef-core-migrations.md](ef-core-migrations.md) |
+| Hardening | Secrets, Data Protection, CORS, input, SSRF | [hardening.md](hardening.md) |
 | Contracts | Versioning scheme and one error shape | below |
 
 API versioning and errors:

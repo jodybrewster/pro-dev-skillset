@@ -76,6 +76,10 @@ A list screen applies an optimistic add while a background refetch of the same l
 With two mutations pending, the second snapshot already contains the first optimistic row, so restoring a snapshot after the first fails can erase or resurrect the wrong rows.
 Either invalidate instead of restoring when `queryClient.isMutating({ mutationKey })` is above one, or show pending rows from `useMutationState` and leave the cache alone.
 
+## Deeper references
+
+- What invalidation does, choosing between `setQueryData` and invalidate, races, scopes, paged lists, offline and persisted caches: [invalidation-and-consistency.md](invalidation-and-consistency.md).
+
 ## Failure modes to avoid
 
 - A key that omits a variable the `queryFn` reads.

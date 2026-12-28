@@ -32,3 +32,17 @@ Checked 2026-12-28 by `npm pack` and reading the `.d.ts` files, nothing executed
 
 - The key order `[tenantId, userId, ...]`, the sample retry function and the test table are this plugin's recommendations.
   The docs say a key should list every input to the `queryFn` and that account data needs isolating; they do not prescribe an order.
+
+## Added in the depth pass (checked 2026-12-28, raw Markdown from the TanStack Query repository)
+
+- Query invalidation guide: what `invalidateQueries` marks and refetches, prefix, `exact` and `predicate` matching.
+- Important defaults guide: `staleTime`, `'static'` versus `Infinity`, `gcTime` 5 minutes, retry default.
+- Mutations guide: `scope.id` for serial mutations, mutation retry default of none, callbacks on settle.
+- Optimistic updates guide: UI-level optimism through `variables` and the cache-level approach.
+- Updates from mutation responses guide: `setQueryData` from a response.
+- Network mode guide: `online` default, `always`, `fetchStatus` paused.
+- Placeholder and initial query data guides: placeholder data is not written to the cache, `initialData` is treated as fresh, `initialDataUpdatedAt`.
+- Infinite queries guide: sequential refetch of all pages and `maxPages`.
+- Query cancellation guide: the `signal` in a query function and state reverting on cancel.
+
+Not verified: persisted mutation resume after reload (registered defaults by `mutationKey`), cache persistence and buster options, `select` stability and structural sharing behaviour; these are written from general knowledge of the library and need a check against the installed version.

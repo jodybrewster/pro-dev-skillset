@@ -29,4 +29,21 @@ Check current documentation before quoting a default or an API name.
 - OpenAPI in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview
   Used for the API description context only.
 
+- ASP.NET Core middleware: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/
+  Used for the middleware order and the rate limiter and output cache placement.
+- ASP.NET Core best practices: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices
+  Used for the request-path performance guidance.
+- Rate limiting middleware: https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit
+  Used for the limiter algorithms and partitioning.
+- Output caching middleware: https://learn.microsoft.com/en-us/aspnet/core/performance/caching/output
+  Used for output cache versus response caching.
+- Applying migrations (EF Core): https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying
+  Used for bundles, idempotent scripts, the EF Core 9 migration lock and has-pending-model-changes.
+- Managing migrations (EF Core): https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/managing
+  Used for reviewing scaffolded migrations and renames.
+- Data Protection introduction: https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/introduction
+  Used for the key ring and shared storage across instances.
+
+Not fetched, written from general practice and to be checked against current documentation: Kestrel option defaults, SSRF controls, antiforgery and cookie guidance, expand and contract and online index options per provider.
+
 Dapper and Asp.Versioning have no learn.microsoft.com page used here; their guidance is from general practice and should be checked against each project's own documentation.

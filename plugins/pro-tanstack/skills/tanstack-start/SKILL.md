@@ -78,6 +78,11 @@ The guard never runs for a direct call to the endpoint.
 Move the read behind a server function that derives the user from the session, delete the parameter and test it with no cookie.
 Add the resource check as well: a signed-in user can still request another user's order id.
 
+## Deeper references
+
+- Middleware order, request versus function middleware, client-sent context and server routes: [middleware-and-server-routes.md](middleware-and-server-routes.md).
+- Stale, duplicated or slow data across loaders, preloads, Query and HTTP caches, with a symptom table and procedure: [loader-and-cache-diagnosis.md](loader-and-cache-diagnosis.md).
+
 ## Failure modes to avoid
 
 - Reading a secret in a loader or a component.

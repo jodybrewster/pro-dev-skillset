@@ -1,6 +1,6 @@
 ---
 name: node-runtime
-description: Use for Node.js service and worker behaviour in TypeScript or JavaScript - "unhandled rejection", "floating promise", "Promise.all vs allSettled", "AbortController", "timeout", "event loop blocked", "stream backpressure", "ESM vs CommonJS", "package.json exports", "dual package", "nodenext", "graceful shutdown", "SIGTERM", "process.env config", "structured logging", "pino", "OpenTelemetry for Node". Covers async correctness, cancellation, streams, module format, shutdown, configuration and observability. Not for type design, strict config or Zod and Valibot schemas (typescript-modelling), workspace layout (typescript-monorepo), Next.js or Astro server behaviour (pro-nextjs, pro-astro), Prisma or Drizzle (pro-data), idempotency and distributed design (pro-architecture:technical), or a Python, CSS or "what is Node" question.
+description: Use for Node.js service and worker behaviour in TypeScript or JavaScript - "unhandled rejection", "floating promise", "Promise.all vs allSettled", "AbortController", "timeout", "event loop blocked", "stream backpressure", "ESM vs CommonJS", "package.json exports", "dual package", "nodenext", "graceful shutdown", "SIGTERM", "process.env config", "structured logging", "pino", "OpenTelemetry for Node", "memory leak in Node", "heap snapshot", "event loop delay". Covers async correctness, cancellation, streams, module format, shutdown, configuration and observability. Not for type design, strict config or Zod and Valibot schemas (typescript-modelling), workspace layout (typescript-monorepo), Next.js or Astro server behaviour (pro-nextjs, pro-astro), Prisma or Drizzle (pro-data), idempotency and distributed design (pro-architecture:technical) or a Python, CSS or "what is Node" question.
 ---
 
 # Node runtime
@@ -73,6 +73,11 @@ A service calls three downstream APIs in parallel with `Promise.all`.
 One fails, the others keep running, their results are discarded and one of them has a side effect.
 `allSettled` does not cancel either.
 Pass one `AbortSignal` to all three, abort on the first failure and make the side-effecting call idempotent, because abort does not undo a request already accepted.
+
+## Deeper references
+
+- A live process with latency spikes, high CPU or growing memory and an unknown cause: [diagnosing-event-loop-and-memory.md](diagnosing-event-loop-and-memory.md).
+  Take the cheapest measurement first and say what it does not show.
 
 ## Failure modes to avoid
 

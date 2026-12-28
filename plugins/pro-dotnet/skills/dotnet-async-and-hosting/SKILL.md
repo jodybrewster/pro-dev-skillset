@@ -23,6 +23,7 @@ It reads the code first and names a file and line for every finding.
 - A one-line question about `await` syntax or a rename needs no checklist.
 - The slow part is a SQL query or an EF Core call: hand it to the bridged `optimizing-ef-core-queries` when installed.
 - The question is controller or minimal API structure: hand it to the bridged `dotnet-webapi` when installed.
+- A live service is slow, hot or growing and the cause is unknown: use [dotnet-runtime-diagnosis](../dotnet-runtime-diagnosis/SKILL.md) to measure first.
 - The change is an HTTP retry policy or a log template: use [dotnet-web-and-data](../dotnet-web-and-data/SKILL.md).
 - The change is a design for a whole service: use `/pro-architecture:technical`.
 

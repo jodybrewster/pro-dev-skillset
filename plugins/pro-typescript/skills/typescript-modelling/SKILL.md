@@ -1,6 +1,6 @@
 ---
 name: typescript-modelling
-description: Use to model data and contracts in TypeScript so the compiler catches mistakes - "tsconfig strict", "strict mode", "noUncheckedIndexedAccess", "discriminated union", "branded type", "exhaustive switch never", "unknown vs any", "as assertion", "satisfies", "Zod schema", "Valibot", "parse don't validate", "validate request body", "shared API types between client and server", "z.infer". Covers compiler settings, type design and runtime validation at trust boundaries. Not for Node service behaviour such as promises, streams, ESM packaging or shutdown (node-runtime), workspace and package boundaries (typescript-monorepo), Next.js or Astro routing and rendering (pro-nextjs, pro-astro), Prisma or Drizzle schemas (pro-data), a one-line type question or a CSS change.
+description: Use to model data and contracts in TypeScript so the compiler catches mistakes - "tsconfig strict", "strict mode", "noUncheckedIndexedAccess", "discriminated union", "branded type", "exhaustive switch never", "unknown vs any", "as assertion", "satisfies", "Zod schema", "Valibot", "parse don't validate", "validate request body", "shared API types between client and server", "z.infer", "migrate a large codebase to strict", "OpenAPI client drift", "slow tsc type checking". Covers compiler settings, type design and runtime validation at trust boundaries. Not for Node service behaviour such as promises, streams, ESM packaging or shutdown (node-runtime), workspace and package boundaries (typescript-monorepo), Next.js or Astro routing and rendering (pro-nextjs, pro-astro), Prisma or Drizzle schemas (pro-data), a one-line type question or a CSS change.
 ---
 
 # TypeScript modelling
@@ -85,6 +85,12 @@ A legacy API returns the same field as a number, a numeric string or null depend
 A schema with `z.coerce.number()` would hide the inconsistency and turn null into 0.
 Model it as a union of the three shapes, parse each explicitly and normalise to one domain type at the boundary.
 Log the variant seen so the team can retire the old ones.
+
+## Deeper references
+
+- Migrating a large codebase to strict settings with a ratchet and an error budget: [strictness-migration.md](strictness-migration.md).
+- Generic API design, inference control, type tests and slow type checking: [advanced-types-and-type-performance.md](advanced-types-and-type-performance.md).
+- Choosing the source of truth for a client and server contract, drift checks and what counts as breaking: [api-contracts.md](api-contracts.md).
 
 ## Failure modes to avoid
 
