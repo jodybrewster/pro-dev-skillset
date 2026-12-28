@@ -1,0 +1,1 @@
+{"required":["campaign","ad_group","headline","final_url","daily_budget"],"unique":[["campaign","ad_group","headline"]],"max_length":{"headline":30,"description":90},"url_columns":["final_url"],"budget":{"column":"daily_budget","group_by":"campaign"},"creative_column":"image_ref","creative_list":"assets.txt","allowed_values":{"status":["paused","enabled"]}}

@@ -1,0 +1,8 @@
+campaign,ad_group,headline,description,final_url,daily_budget,image_ref,status
+Brand,Core,Buy Shoes Today,Great shoes,https://shop.example.com/shoes,20,shoes.png,enabled
+Brand,Core,Buy Shoes Today,Great shoes,https://shop.example.com/shoes,20,shoes.png,enabled
+Brand,Core,A headline that is far too long for thirty chars,Short,https://shop.example.com/shoes,25,shoes.png,paused
+Brand,Boots,Boots Sale,,not a url,20,boots.png,enabled
+Brand,,Winter Boots,Warm,https://shop.example.com/boots,20,missing.png,enabled
+Promo,Core,Sale Now,Big sale,https://shop.example.com/sale,15,,live
+Promo,Core,"=HYPERLINK(""a.io"",""x"")",x,https://shop.example.com/sale,15,shoes.png,paused

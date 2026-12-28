@@ -1,0 +1,6 @@
+date,campaign,channel,spend,impressions,clicks,conversions,revenue,currency
+2025-03-03,Alpha Search,google,100.00,1000,100,10,400.00,USD
+2025-03-04,Alpha Search,google,300.00,9000,200,40,1500.00,USD
+2025-03-03,Beta Social,meta,50.00,5000,50,0,0.00,USD
+2025-03-05,Beta Social,meta,150.00,15000,250,0,0.00,USD
+2025-03-05,Gamma Display,google,20.00,4000,40,2,60.00,USD

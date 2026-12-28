@@ -1,0 +1,10 @@
+url,utm_source,utm_medium,utm_campaign,utm_content,utm_term
+https://shop.example.com/sale?ref=abc&color=red#reviews,Newsletter,Email,Spring Sale,,
+https://shop.example.com/old?utm_source=legacy&x=1,facebook,paid social,spring sale,,
+https://shop.example.com/sale?ref=abc&color=red#reviews,newsletter,email,spring sale,,
+shop.example.com/nope,google,cpc,brand,,
+ftp://files.example.com/x,google,cpc,brand,,
+https://shop.example.com/signup?email=jane@example.com,google,cpc,brand,,
+https://shop.example.com/p,google,cpc,,,
+https://shop.example.com/p2,google,cpc,Summer & Co,promo 50%,
+https://shop.example.com/p3,google,cpc,launch,call-0412345678,
