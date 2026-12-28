@@ -14,6 +14,7 @@
     "test:mieruka-sync": "node tests/mieruka-sync.mjs",
     "test:bridge-smoke": "node tests/bridge-install-smoke.mjs",
     "test:doc-hooks": "node tests/doc-hooks.mjs",
+    "test:docs-drift": "node tests/docs-drift.mjs",
     "test:handoff": "node tests/handoff.mjs",
     "test:execute": "node tests/execute.mjs",
     "test:cleanup": "node tests/cleanup.mjs",

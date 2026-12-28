@@ -37,7 +37,9 @@ RULES = (
 )
 MAX_LINE = 120
 MAX_UNTRACKED = 2_000_000
-PUSH_RE = re.compile(r"\bgit\b.*\bpush\b|\bgh\b.*\bpr\b.*\bcreate\b", re.DOTALL)
+PUSH_RE = re.compile(
+    r"\bgit\b.*\bpush\b|\bgh\b.*\bpr\b.*\bcreate\b|\baz\b.*\brepos\b.*\bpr\b.*\bcreate\b", re.DOTALL
+)
 
 # ---------------------------------------------------------------------------
 # Mode lookup and warn.log writer.
@@ -236,7 +238,7 @@ def push_spec(args: list[str]):
 
 
 def actions(command: str, base: str | None) -> list[tuple[str, str | None, tuple | None]]:
-    """(kind, directory, push spec) for each git push or gh pr create in the command.
+    """(kind, directory, push spec) for each git push, gh pr create or az repos pr create in the command.
 
     kind is "push" or "pr". The directory follows `cd <path>`, `git -C <path>` and the
     wrappers env, command, timeout and bash/sh -c. A target that cannot be resolved (a
@@ -270,6 +272,14 @@ def actions(command: str, base: str | None) -> list[tuple[str, str | None, tuple
             while i < len(toks) and toks[i].startswith("-"):
                 i += 2 if toks[i] in ("-R", "--repo") else 1
             if i + 1 < len(toks) and toks[i] == "pr" and toks[i + 1] == "create":
+                found.append(("pr", cur, None))
+            continue
+        if name == "az":  # Azure DevOps: az repos pr create
+            rest = toks[i + 1 :]
+            if rest[:3] == ["repos", "pr", "create"] or (
+                "repos" in rest and "pr" in rest and "create" in rest
+                and rest.index("repos") < rest.index("pr") < rest.index("create")
+            ):
                 found.append(("pr", cur, None))
             continue
         if name != "git":

@@ -73,6 +73,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-quality:constraints` | `pro-quality` |
 | `/pro-design:critique-screen` | `pro-design` |
 | `/pro-ai-sdlc-egm:design` | `pro-ai-sdlc-egm` |
+| `/pro-quality:docs-drift` | `pro-quality` |
 | `/pro-quality:document` | `pro-quality` |
 | `/pro-egm:draft` | `pro-egm` |
 | `/pro-core:dream` | `pro-core` |

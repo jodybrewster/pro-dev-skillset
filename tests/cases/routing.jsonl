@@ -99,3 +99,4 @@
 {"prompt": "We just deployed to production. Record the deploy and walk me through the post-deploy checks.", "expect": "deployed", "notOneOf": ["ship"], "note": "pro-ship deploy record and post-deploy checks"}
 {"prompt": "Run an Elephant-Goldfish brainstorm on this idea before I write an intent, with options research and a concepts brief.", "expect": "egm-bridge", "note": "EGM brainstorm in front of /intent through pro-egm"}
 {"prompt": "Run an EGM drift report on our design docs against the code.", "expect": "egm-bridge", "note": "EGM drift report through pro-egm; plain doc drift stays with documentation-engineer"}
+{"prompt": "Our docs keep falling behind the code. Set up something so a push that changes the API routes or the settings without touching the docs gets flagged, in every repo we use.", "expect": "docs-drift", "notOneOf": ["constraints"], "note": "pro-quality docs-drift guard and check script"}

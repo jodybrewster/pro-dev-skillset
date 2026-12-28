@@ -35,6 +35,7 @@ import { runIncidentCases } from "./incident.mjs";
 import { runLessonsCases } from "./lessons.mjs";
 import { runVisualCases } from "./visual.mjs";
 import { runRequiredDocsCases } from "./required-docs.mjs";
+import { runDocsDriftCases } from "./docs-drift.mjs";
 import { runCodexRunCases } from "./codex-run.mjs";
 import { runLegalHookCases } from "./legal-hooks.mjs";
 import { runMemoryHookCases } from "./memory-hooks.mjs";
@@ -1561,6 +1562,19 @@ checks["quality-hooks"] = () => {
   }
   if (!results.length) failures.push("tests/quality-hooks.mjs produced no cases to run");
   for (const r of results) if (!r.ok) failures.push(`quality hook ${r.id}: expected ${r.expect}${r.reason ? ` - ${r.reason}` : ""}`);
+  return { failures, warnings };
+};
+
+// pro-quality docs drift guard and check script (cases in tests/docs-drift.mjs).
+checks["docs-drift"] = () => {
+  const failures = [], warnings = [];
+  const { skipped, results } = runDocsDriftCases();
+  if (skipped) {
+    warnings.push(`docs-drift cases skipped - ${skipped}`);
+    return { failures, warnings };
+  }
+  if (!results.length) failures.push("tests/docs-drift.mjs produced no cases to run");
+  for (const r of results) if (!r.ok) failures.push(`docs-drift ${r.id}: expected ${r.expect}${r.reason ? ` - ${r.reason}` : ""}`);
   return { failures, warnings };
 };
 
