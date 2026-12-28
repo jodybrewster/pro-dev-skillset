@@ -73,7 +73,7 @@ The route's `beforeLoad` redirect stays, for the user's benefit.
 
 A dashboard is protected by a layout route `_authenticated`.
 Its loader fetches `/api/orders` with `fetch` and an `orders.functions.ts` server function also exists.
-Both run on the client during navigation and the endpoint trusts a `userId` query parameter.
+The loader runs in the browser during client navigation and calls the endpoint and the server function over the network (the server function handler itself runs on the server). The endpoint trusts a `userId` query parameter.
 The guard never runs for a direct call to the endpoint.
 Move the read behind a server function that derives the user from the session, delete the parameter and test it with no cookie.
 Add the resource check as well: a signed-in user can still request another user's order id.

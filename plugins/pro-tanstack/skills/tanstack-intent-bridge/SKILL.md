@@ -1,6 +1,6 @@
 ---
 name: tanstack-intent-bridge
-description: Bridge to TanStack Intent - version-matched library skills that ship inside installed TanStack npm packages (router-core, react-router, react-start, start-client-core, react-table, db). Use for "load the TanStack Router skill", "is there an agent skill for TanStack Start", "intent list", "intent load", "set up TanStack Intent", "review what intent surfaced after an upgrade". This is a BRIDGE (not vendored, no registry row; the person runs the commands). TanStack Query and Form ship no Intent skills, so use tanstack-query for Query and tanstack-start for Form, Table and Virtual notes. Not for choosing a library (tanstack-choose).
+description: Bridge to TanStack Intent - version-matched library skills that ship inside installed TanStack npm packages (router-core, react-router, react-start, start-client-core, react-table, db). Use for "load the TanStack Router skill", "is there an agent skill for TanStack Start", "intent list", "intent load", "set up TanStack Intent", "review what intent surfaced after an upgrade". This is a BRIDGE (not vendored; it has no registry row and the agent asks before running the pinned npx command). TanStack Query and Form ship no Intent skills, so use tanstack-query for Query and tanstack-start for Form, Table and Virtual notes. Not for choosing a library (tanstack-choose).
 ---
 
 # tanstack-intent-bridge
@@ -9,6 +9,7 @@ This is a bridge, not a vendored skill.
 [TanStack Intent](https://tanstack.com/intent) (npm `@tanstack/intent`, MIT) is a CLI that finds agent skills published inside npm packages and prints them from the installed version.
 A skill therefore matches the library version in `node_modules`, not the model's training data.
 This marketplace copies nothing from it.
+It has no registry row: the skills ship inside the project's own dependencies, so nothing is installed into the agent's skill folders and `/pro-core:pro-dev` has nothing to detect or install (ADR-0033).
 
 ## When to use and when to stay quiet
 
@@ -40,7 +41,9 @@ Prefer the shipped skill for API detail at the installed version and keep this p
 
 ## The commands
 
-Read-only and local, safe to run when the task needs them.
+`npx` downloads and runs the pinned package from npm on first use, because `@tanstack/intent` is usually not a dependency of the consumer repo.
+Ask the person before the first run.
+Or suggest adding `@tanstack/intent@0.5.7` as a dev dependency so later runs use the local copy.
 Pin the version so every run reads the same program:
 
 ```sh
@@ -52,9 +55,11 @@ npx @tanstack/intent@0.5.7 load @tanstack/react-router#data-loading
 - `list` scans installed packages and prints each package, version and skill with its load command.
 - `load <package>#<skill>` prints that skill's `SKILL.md` to the terminal from the installed version.
 - Neither command edits a file.
-  `list` and `load` read `node_modules` and do not call the network.
+  Once the package is present locally, `list` and `load` read `node_modules` only.
   The maintainer subcommands such as `maintainer stale` do reach the network and are not for consumers.
 - The same skill name can appear in several packages, so always load by `<package>#<skill>`.
+- A run that fails offline or in a sandbox means "could not run", not "no skills".
+  Say so and ask the person to run it or to allow the download.
 
 Package names and skill names come from `list`, never from memory.
 Quote a skill only after it printed in this session.

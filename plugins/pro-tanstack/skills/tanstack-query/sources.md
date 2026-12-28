@@ -1,7 +1,7 @@
 # Sources - tanstack-query
 
 Checked 2026-12-28 with `curl -sL` on the raw Markdown of the TanStack docs (current major v5; `@tanstack/react-query` 5.109.0 on npm that day).
-All text in this skill is written in my own words.
+Text in this skill is original prose written from these pages.
 
 ## TanStack Query guides (https://tanstack.com/query/latest/docs/framework/react/guides/)
 
@@ -22,6 +22,11 @@ All text in this skill is written in my own words.
 ## TanStack Start with Query
 
 - https://tanstack.com/start/latest/docs/framework/react/guide/tanstack-query (page marked updated 2026-09-11, tested with react-start 1.168.52 and react-query 5.102.0): client per router, `setupRouterSsrQueryIntegration`, account isolation beyond SSR, `Cache-Control: private, no-store` on personalised responses.
+
+## API check
+
+Checked 2026-12-28 by `npm pack` and reading the `.d.ts` files, nothing executed: `@tanstack/query-core` 5.109.0.
+`QueryClient` has `query()`, `ensureQueryData()`, `fetchQuery()` and `prefetchQuery()`, and `environmentManager.isServer()` and a top-level `isServer` are both exported.
 
 ## Judgement, not from a source
 

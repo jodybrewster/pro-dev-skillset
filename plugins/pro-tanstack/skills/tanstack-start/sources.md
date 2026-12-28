@@ -1,7 +1,7 @@
 # Sources - tanstack-start
 
 Checked 2026-12-28 with `curl -sL` on the raw Markdown of the TanStack docs, plus `npm pack` of `@tanstack/start-client-core` 1.170.42 read without executing.
-All text is written in my own words.
+Text in this skill is original prose written from these pages.
 
 ## TanStack Start (https://tanstack.com/start/latest/docs/framework/react/guide/)
 
@@ -36,6 +36,12 @@ All text is written in my own words.
 
 - `@tanstack/start-client-core` 1.170.42 contains `skills/start-core` with execution-model, server-functions, middleware, server-routes, auth-server-primitives and deployment sub-skills.
   Its type definitions expose `.validator()`.
+
+## API check
+
+Checked 2026-12-28 by `npm pack` and reading the `.d.ts` files, nothing executed: `@tanstack/react-start` 1.170.3, `@tanstack/start-client-core` 1.170.42 and `@tanstack/query-core` 5.109.0.
+- `createServerFn` exposes `.validator()`. No `inputValidator` exists in these versions, so skills and scaffolds use `.validator()`. Later releases may rename it; check the installed version.
+- `createCsrfMiddleware` is exported from `start-client-core`.
 
 ## Judgement, not from a source
 

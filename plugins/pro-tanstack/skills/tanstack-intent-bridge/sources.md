@@ -21,13 +21,14 @@ Checked 2026-12-28.
 - With no allowlist every discovered skill surfaces and a migration notice prints.
 - `npx` can run it without adding the package to `package.json`.
 
-## Corrections to the earlier research
+## What the package itself shows
 
-- The research said `npm i -D @tanstack/intent` comes first.
-  The 0.5.7 README and code run through `npx` with no local install.
-- The research said `list` and `load` need no network.
-  Confirmed for those two commands only.
-- The research listed `install` as "interactive". Confirmed, with the nuance that it fails in a non-interactive shell only when no allowlist exists yet.
+- The 0.5.7 README and code run through `npx` with no local install.
+  A consumer repo usually does not depend on `@tanstack/intent`, so the first `npx` run fetches and runs the package from npm.
+- `list` and `load` need no network once the package is present.
+  Only the staleness code does.
+- `install` is interactive.
+  It fails in a non-interactive shell only when no allowlist exists yet.
 
 ## Pages and repos
 
