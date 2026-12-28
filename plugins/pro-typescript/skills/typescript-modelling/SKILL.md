@@ -78,7 +78,6 @@ The cache map is typed `Map<CacheKey, Entry>`, so a bare `productId` no longer c
 The single `as CacheKey` is the one allowed assertion and the function body is the proof.
 The tenant id comes from the verified session and is parsed once at the request edge, never from the payload.
 A test requests the same product for two tenants and asserts different prices.
-The fixture in `tests/fixtures/order-service/src/bff/tenantCache.ts` shows the unfixed shape.
 
 ## Difficult case
 

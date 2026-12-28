@@ -63,7 +63,6 @@ Fictional worker Heron Sync drains an offline mutation queue and posts each item
 `flush` loops over the queue and calls `await api.patchOrder` with no timeout.
 A network error returns silently and leaves the item at the head.
 The process has no `SIGTERM` handler, so a deploy kills it mid-request and the item is sent again on restart with no idempotency key.
-The shape matches `tests/fixtures/order-service/src/mobile/syncQueue.ts`.
 
 Fix order: give each mutation a stable key and send it as a header so a replay is safe; add `signal: AbortSignal.timeout(ms)` to the call with the number from configuration; catch only network errors and log the rest; on `SIGTERM` stop taking new work, wait for the in-flight call with a deadline shorter than the platform's grace period, then exit.
 Test with a server that accepts the request and then drops the connection and assert one applied mutation after two sends.

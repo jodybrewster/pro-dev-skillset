@@ -102,4 +102,4 @@ Replace the rest:
 - Prefer `interface` for object shapes that are extended and `type` for unions and computed types; consistency matters more than the rule.
 - Avoid enums in new code that must run under type-stripping runtimes, which cannot transform them; a `const` object with `as const` and a derived union is portable.
 - Make invalid input unrepresentable in signatures: a non-empty array type `[T, ...T[]]` beats a runtime length check.
-- A mutation queue entry needs an idempotency key and an expected version in its type, so a replay cannot be written without them; the fixture `tests/fixtures/order-service/src/mobile/syncQueue.ts` has `value: unknown` and neither.
+- A mutation queue entry needs an idempotency key and an expected version in its type, so a replay cannot be written without them; a queue entry typed `value: unknown` with neither is the unfixed shape.

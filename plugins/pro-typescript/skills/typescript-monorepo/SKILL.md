@@ -64,7 +64,6 @@ Now a storefront refactor breaks admin, the admin build pulls the storefront's s
 Fix: move `priceFormat` into `packages/pricing` with an `exports` entry, add `workspace:*` dependencies from both apps, delete the relative import and add a lint rule that forbids importing from `apps/*` outside the app itself.
 `pricing` has no dependency on either app.
 CI runs the graph check and a build of everything affected by the change.
-The fixture `tests/fixtures/order-service` is a single service and does not show this shape; use it only for the BFF and mobile code the packages would contain.
 
 ## Difficult case
 

@@ -6,8 +6,6 @@
   "triggers": {
     "paths": [
       "**/tsconfig*.json",
-      "**/*.ts",
-      "**/*.tsx",
       "**/pnpm-workspace.yaml",
       "**/turbo.json",
       "**/nx.json"

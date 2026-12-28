@@ -26,8 +26,12 @@ const stop = async (signal: string) => {
   await Promise.race([drain(), once(deadline, "abort")]);
   process.exit(deadline.aborted ? 1 : 0);
 };
-process.once("SIGTERM", () => void stop("SIGTERM"));
-process.once("SIGINT", () => void stop("SIGINT"));
+const fail = (err: unknown) => {
+  log.error({ err }, "shutdown failed");
+  process.exit(1);
+};
+process.once("SIGTERM", () => stop("SIGTERM").catch(fail));
+process.once("SIGINT", () => stop("SIGINT").catch(fail));
 ```
 
 A job that was in flight when time ran out must be safe to run again: acknowledge a queue message only after the work succeeds and make the work idempotent.

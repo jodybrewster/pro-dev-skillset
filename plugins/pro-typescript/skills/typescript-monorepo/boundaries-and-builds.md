@@ -19,7 +19,7 @@ Do not mix inside one package: `types` pointing at `src` while `import` points a
 
 Project references let `tsc --build` compile packages in dependency order and incrementally.
 
-- Each referenced package sets `"composite": true` (which implies declarations and an `outDir`).
+- Each referenced package sets `"composite": true` (which forces `declaration` on and requires every source file to be matched by `include` or `files`; it does not set `outDir`, so set one per package).
 - The consumer lists `"references": [{ "path": "../pricing" }]`.
 - The root tsconfig has `"files": []` and references every package so `tsc --build` at the root walks the graph.
 - A reference cycle is an error, which makes it a boundary check as well as a speed feature.
