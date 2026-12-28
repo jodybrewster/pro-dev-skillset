@@ -164,3 +164,9 @@
 {"prompt": "Our cloud bill grew 40 percent; work out cost per tenant from the billing export and what to cut first.", "expect": "finops"}
 {"prompt": "Have a fresh-context reviewer check our .github/workflows and k8s manifests for platform risks before merge.", "expect": ["platform-reviewer", "infrastructure-and-delivery"]}
 {"prompt": "Should we ship this release to production today? Give me a go or no-go.", "expect": "ship", "notOneOf": ["infrastructure-and-delivery", "reliability-and-observability"]}
+{"prompt": "Tighten the types in this TypeScript service: tsconfig has no strict and the handler casts req.body as Order.", "expect": "typescript-modelling"}
+{"prompt": "Should I use Zod or Valibot to validate webhook payloads at the trust boundary and infer the TypeScript types?", "expect": "typescript-modelling"}
+{"prompt": "Our Node worker drops jobs on deploy and sometimes dies with an unhandled promise rejection.", "expect": "node-runtime"}
+{"prompt": "ERR_REQUIRE_ESM after adding type module to package.json; how should the exports map look for a dual ESM and CommonJS package?", "expect": "node-runtime"}
+{"prompt": "The admin app imports a file from the storefront app in our pnpm workspace; set up project references and package boundaries.", "expect": "typescript-monorepo"}
+{"prompt": "Have a fresh-context reviewer check this TypeScript diff for any leaks, unvalidated request bodies and floating promises.", "expect": ["typescript-reviewer", "typescript-modelling"]}

@@ -111,7 +111,10 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-research:lead-research` | `pro-research` |
 | `/pro-legal:legal-review` | `pro-legal` |
 | `/pro-egm:lite` | `pro-egm` |
+| `/pro-typescript:model` | `pro-typescript` |
 | `/pro-dotnet:modernise` | `pro-dotnet` |
+| `/pro-typescript:monorepo` | `pro-typescript` |
+| `/pro-typescript:node` | `pro-typescript` |
 | `/pro-database:operations` | `pro-database` |
 | `/pro-ai-sdlc:plan` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:plan` | `pro-ai-sdlc-egm` |
