@@ -35,6 +35,10 @@
       "RU/s"
     ]
   },
-  "design": { "agent": "database-reviewer" },
-  "review": { "agent": "database-reviewer" }
+  "design": {
+    "agent": "database-reviewer"
+  },
+  "review": {
+    "agent": "database-reviewer"
+  }
 }
