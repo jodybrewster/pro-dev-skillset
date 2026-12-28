@@ -142,3 +142,11 @@
 {"prompt": "Draft a runbook for replication lag, failover and point-in-time restore on our PostgreSQL cluster.", "expect": "database-operations"}
 {"prompt": "Have a fresh-context reviewer check this migration and schema diff for locking DDL, missing indexes and tenant isolation.", "expect": ["database-reviewer", "database-engineering"]}
 {"prompt": "Fix the relation syntax in this Prisma schema between User and Post.", "expect": "prisma-schema-patterns", "notOneOf": ["database-design", "database-engineering"]}
+{"prompt": "Our .NET Service Bus consumer ships an order twice when a message is redelivered and the BackgroundService ignores the stopping token on shutdown.", "expect": "dotnet-async-and-hosting"}
+{"prompt": "ASP.NET Core requests hang under load and I see .Result and .Wait() on async calls in the controllers.", "expect": "dotnet-async-and-hosting"}
+{"prompt": "Add a retry and circuit breaker to the payment HttpClient in our ASP.NET Core API without double charging customers.", "expect": "dotnet-web-and-data"}
+{"prompt": "Does this ASP.NET Core authorization policy stop tenant B reading tenant A's orders, and should this repository use Dapper or EF Core?", "expect": "dotnet-web-and-data"}
+{"prompt": "Plan porting our .NET Framework 4.8 app with System.Web and WCF services to modern .NET.", "expect": "dotnet-modernisation"}
+{"prompt": "Our EF Core orders endpoint runs hundreds of SQL statements per request; use the official dotnet skills to review the queries.", "expect": "dotnet-skills-bridge"}
+{"prompt": "Have a fresh-context reviewer check this C# diff for DI lifetime, disposal and missing CancellationToken bugs.", "expect": ["dotnet-reviewer", "dotnet-async-and-hosting"]}
+{"prompt": "Spring Boot @Transactional does not apply to a private helper method in my Java service; why?", "notOneOf": ["dotnet-async-and-hosting", "dotnet-web-and-data", "dotnet-modernisation", "dotnet-skills-bridge"]}

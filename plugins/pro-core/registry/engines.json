@@ -1766,6 +1766,297 @@
         "gh api 'repos/microsoft/skills/git/trees/a50fc3f32c922763fef923d8ce4623fd5badbf73?recursive=1' --jq '.tree[] | select(.path | test(\"^.github/plugins/azure-skills/skills/(azure-enterprise-infra-planner|azure-reliability|azure-quotas)/\")) | .path'"
       ],
       "note": "Pinned to commit a50fc3f so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed (Copyright (c) Microsoft Corporation). Optional: these skills use az login credentials and the Azure MCP tools when present. They can deploy or change resources. The row installs three skill folders from the azure-skills plugin subpath; never install the whole plugin, which brings telemetry hooks and an Azure MCP server. The subpath form is used because the repo-root form is unverified: the upstream marketplace manifest joins pluginRoot and each plugin source, which doubles the path. The fetcher is pinned too: the row names `skills@1.9.0`. Verified 2026-12-28 with `npx -y skills@1.9.0 add <url> --list`: found 28 skills including all three names."
+    },
+    {
+      "id": "dotnet-core",
+      "owner": "pro-dotnet",
+      "bridges": [
+        "dotnet-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": true,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/dotnet-webapi/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/optimizing-ef-core-queries/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/csharp-refactoring/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/analyzing-dotnet-performance/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/test-review/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dotnet-testability/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "dotnet-webapi",
+        "optimizing-ef-core-queries",
+        "csharp-refactoring",
+        "analyzing-dotnet-performance",
+        "test-review",
+        "dotnet-testability"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "dotnet-webapi",
+        "optimizing-ef-core-queries",
+        "csharp-refactoring",
+        "analyzing-dotnet-performance",
+        "test-review",
+        "dotnet-testability"
+      ],
+      "why": "The core dotnet/skills subset (Web API, EF Core queries, refactoring, performance scan, test review and testability) behind dotnet-skills-bridge.",
+      "upstream": [
+        "gh api 'repos/dotnet/skills/git/trees/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412?recursive=1' --jq '.tree[] | select(.path | test(\"^(plugins/dotnet-aspnetcore/skills/dotnet-webapi/|plugins/dotnet-data/skills/optimizing-ef-core-queries/|plugins/dotnet/skills/csharp-refactoring/|plugins/dotnet-diag/skills/analyzing-dotnet-performance/|plugins/dotnet-test/skills/test-review/|plugins/dotnet-test/skills/dotnet-testability/)\")) | .path'"
+      ],
+      "note": "Pinned to commit 33c0c74 (the full sha is in the URL) so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed, Copyright (c) .NET Foundation and Contributors. --skill must stay last because it consumes every name after it. Six skills install by default so session context stays small. Left out on purpose: csharp-expert (a router that tells the person to install other plugins), every Blazor, MAUI and WinForms skill, troubleshoot-binlog-mcp (needs a binlog MCP server) and the test framework migration skills. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "dotnet-modernise",
+      "owner": "pro-dotnet",
+      "bridges": [
+        "dotnet-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/migrate-dotnet8-to-dotnet9/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/migrate-dotnet9-to-dotnet10/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/migrate-dotnet10-to-dotnet11/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/migrate-nullable-references/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dotnet-aot-compat/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/convert-to-cpm/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dotnet-breaking-changes/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "migrate-dotnet8-to-dotnet9",
+        "migrate-dotnet9-to-dotnet10",
+        "migrate-dotnet10-to-dotnet11",
+        "migrate-nullable-references",
+        "dotnet-aot-compat",
+        "convert-to-cpm",
+        "dotnet-breaking-changes"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "migrate-dotnet8-to-dotnet9",
+        "migrate-dotnet9-to-dotnet10",
+        "migrate-dotnet10-to-dotnet11",
+        "migrate-nullable-references",
+        "dotnet-aot-compat",
+        "convert-to-cpm",
+        "dotnet-breaking-changes"
+      ],
+      "why": "dotnet/skills version migration, nullable adoption, AOT compatibility, central package management and public API guard skills behind dotnet-skills-bridge.",
+      "upstream": [
+        "gh api 'repos/dotnet/skills/git/trees/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412?recursive=1' --jq '.tree[] | select(.path | test(\"^(plugins/dotnet-upgrade/skills/migrate-dotnet8-to-dotnet9/|plugins/dotnet-upgrade/skills/migrate-dotnet9-to-dotnet10/|plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11/|plugins/dotnet-upgrade/skills/migrate-nullable-references/|plugins/dotnet-upgrade/skills/dotnet-aot-compat/|plugins/dotnet-nuget/skills/convert-to-cpm/|plugins/dotnet/skills/dotnet-breaking-changes/)\")) | .path'"
+      ],
+      "note": "Pinned to commit 33c0c74 (the full sha is in the URL) so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed, Copyright (c) .NET Foundation and Contributors. --skill must stay last because it consumes every name after it. Off by default because these only matter during an upgrade. Left out on purpose: csharp-expert (a router that tells the person to install other plugins), every Blazor, MAUI and WinForms skill, troubleshoot-binlog-mcp (needs a binlog MCP server) and the test framework migration skills. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "dotnet-diagnostics",
+      "owner": "pro-dotnet",
+      "bridges": [
+        "dotnet-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/microbenchmarking/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dotnet-trace-collect/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dump-collect/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/test-authoring/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/test-evidence/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/dotnet-test-runner/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "microbenchmarking",
+        "dotnet-trace-collect",
+        "dump-collect",
+        "test-authoring",
+        "test-evidence",
+        "dotnet-test-runner"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "microbenchmarking",
+        "dotnet-trace-collect",
+        "dump-collect",
+        "test-authoring",
+        "test-evidence",
+        "dotnet-test-runner"
+      ],
+      "why": "dotnet/skills profiling, trace and dump collection and test authoring and running skills behind dotnet-skills-bridge.",
+      "upstream": [
+        "gh api 'repos/dotnet/skills/git/trees/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412?recursive=1' --jq '.tree[] | select(.path | test(\"^(plugins/dotnet-diag/skills/microbenchmarking/|plugins/dotnet-diag/skills/dotnet-trace-collect/|plugins/dotnet-diag/skills/dump-collect/|plugins/dotnet-test/skills/test-authoring/|plugins/dotnet-test/skills/test-evidence/|plugins/dotnet-test/skills/dotnet-test-runner/)\")) | .path'"
+      ],
+      "note": "Pinned to commit 33c0c74 (the full sha is in the URL) so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed, Copyright (c) .NET Foundation and Contributors. --skill must stay last because it consumes every name after it. Off by default because trace and dump collection run local tools on a live process and the person opts in. Left out on purpose: csharp-expert (a router that tells the person to install other plugins), every Blazor, MAUI and WinForms skill, troubleshoot-binlog-mcp (needs a binlog MCP server) and the test framework migration skills. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
     }
   ]
 }
