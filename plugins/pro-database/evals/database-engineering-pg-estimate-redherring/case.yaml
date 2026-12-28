@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: database-engineering-pg-estimate-redherring
+context:
+  scaffold_script: scaffold.sh

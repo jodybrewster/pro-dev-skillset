@@ -44,7 +44,8 @@ A one-column addition to an existing table needs none of this: say so in one lin
   Many ad hoc joins and strong integrity point to relational ([relational-modelling.md](relational-modelling.md)).
   Reads that fetch one aggregate by key point to document ([document-modelling.md](document-modelling.md)).
   Questions about paths and relationships of unknown depth point to graph ([graph-modelling.md](graph-modelling.md)).
-  The remaining shapes are in [other-stores.md](other-stores.md).
+  The remaining shapes are in [other-stores.md](other-stores.md) and the design of DynamoDB, Redis, time-series and search stores is in [key-value-timeseries-and-search.md](key-value-timeseries-and-search.md).
+- Characterise the workload and compare engines with [workload-and-engine-selection.md](workload-and-engine-selection.md) before recommending one.
 - Prefer the store the team already operates.
   A second store adds a sync path, a second backup plan, a second access model and a consistency gap.
   It must earn that cost with a named access pattern the first store cannot serve at the stated need.
@@ -54,6 +55,7 @@ A one-column addition to an existing table needs none of this: say so in one lin
 - One owner service per store.
   Other services read through its API or its published events, not its tables.
 - Pick the tenant isolation level from the largest tenant and the strictest contract ([multi-tenancy.md](multi-tenancy.md)).
+  Row-level security, noisy-neighbour control and tenant moves are in [tenant-isolation-in-depth.md](tenant-isolation-in-depth.md).
 - Prefer schemas that evolve by adding: nullable columns, optional fields, versioned documents.
 - Engine strengths and limits are in [engine-notes.md](engine-notes.md); numeric limits there say "check current docs" and must be re-read before use.
 

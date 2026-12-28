@@ -47,6 +47,10 @@ Collect these before changing anything and record each with its file and line or
 - How the code and the migration are deployed and in what order.
 - The connection settings: pool size, timeouts, instance count and the server connection limit.
 
+When the evidence cannot support a conclusion (an estimated plan, a plan for the fast case only, "slow since Tuesday" with no measurements), say what it cannot show, name the conclusion you will not draw and ask for the specific missing artefact.
+A red herring in a plan (a scan on a tiny table, a missing index hint, a cold first run) is named and set aside with the evidence for doing so.
+A problem whose time is not spent in the database (an application trace with a few milliseconds of query time) is handed back without a database change.
+
 Never invent row counts, latencies or limits.
 Where a limit matters, say "check current documentation" and cite the engine.
 
@@ -60,6 +64,12 @@ Where a limit matters, say "check current documentation" and cite the engine.
 | Connections | Pool size, pooler mode, serverless callers | [connection-pools.md](connection-pools.md) |
 | Schema change | Expand, migrate, contract, online options, backfill | [safe-migrations.md](safe-migrations.md) |
 | Engine behaviour | What differs per engine | [engine-specifics.md](engine-specifics.md) |
+| PostgreSQL plan in hand | Read EXPLAIN ANALYZE BUFFERS, estimate errors, red herrings | [postgres-explain.md](postgres-explain.md) |
+| SQL Server plan or regression | Showplan, parameter sniffing, Query Store, statistics | [sqlserver-plans-and-query-store.md](sqlserver-plans-and-query-store.md) |
+| Index suggestion or index audit | Missing versus harmful indexes, statistics | [index-judgement.md](index-judgement.md) |
+| Deadlock graph or long block | Read the cycle, pick the fix class | [deadlock-graphs.md](deadlock-graphs.md) |
+| DDL on a live table | Lock behaviour and online options per engine | [migration-locks-by-engine.md](migration-locks-by-engine.md) |
+| Oracle or MySQL | Plans with run-time numbers, plan stability, online change | [oracle-and-mysql-reference.md](oracle-and-mysql-reference.md) |
 
 Rules that hold across areas:
 
