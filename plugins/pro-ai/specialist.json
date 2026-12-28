@@ -5,8 +5,9 @@
   "covers": "Applications built on large language models: model and provider choice, prompts, structured outputs, tools and agents, retrieval, evaluation, guardrails, cost and voice.",
   "triggers": {
     "paths": [
-      "**/prompts/**",
-      "**/*.prompt"
+      "**/*.prompt",
+      "**/prompts/**/*.md",
+      "**/prompts/**/*.txt"
     ],
     "keywords": [
       "LLM",

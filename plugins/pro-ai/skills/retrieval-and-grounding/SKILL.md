@@ -96,5 +96,5 @@ Keep tenant filters on the graph too.
 ## Output
 
 A retrieval design note: corpus and access model, chunking rules, embedding and search choice with measured recall, filter design, citation and refusal rules, freshness plan, the labelled question set and its results.
-Record costly choices with `/pro-ai-sdlc:adr`.
+Record costly choices as an ADR (`/pro-ai-sdlc:adr` or `/pro-ai-sdlc-egm:adr` when one of those is installed; otherwise a decision section in the output).
 Dispatch the read-only `ai-reviewer` agent on the result.

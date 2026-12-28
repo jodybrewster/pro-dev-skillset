@@ -83,4 +83,4 @@ Never rely on the prompt alone to enforce a rule that matters.
 5. Fix at the right layer: permission, prompt, retrieval, model or validation.
 6. Add the case to the golden and adversarial sets.
 7. Write the review with timeline and follow-ups.
-   `/pro-ai-sdlc:incident` can structure it.
+   `/pro-ai-sdlc:incident` or `/pro-ai-sdlc-egm:incident` can structure it when installed.

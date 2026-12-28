@@ -1,6 +1,6 @@
 ---
 name: llm-evaluation-and-operations
-description: Use when measuring, protecting or running a language model feature in production - "evals", "golden set", "LLM as judge", "judge calibration", "regression gate", "red team set", "should we switch models", "monitor our LLM", "trace prompts", "PII in logs", "guardrails", "jailbreak test", "prompt injection test", "token cost too high", "caching", "LLM latency", "AI incident". Covers eval sets and rubrics, monitoring, guardrails, cost and latency control and incident handling for AI features. Not for designing the prompt, tools or agent (llm-application-design), building retrieval (retrieval-and-grounding), evaluating predictive ML models such as churn classifiers (pro-ml), ordinary application monitoring with no model call or running this repository's own plugin evals (docs/evals.md).
+description: Use when measuring, protecting or running a language model feature in production - "evals", "golden set", "LLM as judge", "judge calibration", "regression gate", "red team set", "should we switch models", "monitor our LLM", "trace prompts", "PII in logs", "LLM guardrails", "jailbreak test", "prompt injection test", "token cost too high", "prompt or response caching for an LLM", "LLM latency", "AI incident". Covers eval sets and rubrics, monitoring, guardrails, cost and latency control and incident handling for AI features. Not for designing the prompt, tools or agent (llm-application-design), building retrieval (retrieval-and-grounding), evaluating predictive ML models such as churn classifiers (pro-ml), ordinary application monitoring or caching with no model call.
 ---
 
 # LLM evaluation and operations
@@ -106,4 +106,4 @@ Treat the offline set as a living artefact with an owner and a refresh date.
 
 An evaluation and operations plan: set sources and sizes, rubrics, judge calibration results, gate rule with UNSET thresholds called out, monitoring and redaction design, guardrail list with tests, cost and latency plan and the incident path.
 Dispatch the read-only `ai-reviewer` agent on the plan or the diff.
-Record costly decisions with `/pro-ai-sdlc:adr`.
+Record costly decisions as an ADR (`/pro-ai-sdlc:adr` or `/pro-ai-sdlc-egm:adr` when one of those is installed; otherwise a decision section in the output).

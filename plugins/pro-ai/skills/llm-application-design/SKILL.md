@@ -102,5 +102,5 @@ The agent can be wrong, so the amount and the customer come from the order syste
 ## Output
 
 A design note with: the task and its UNSET list, the chosen shape (call, workflow or agent) with the rejected options, the prompt and context layout, the output contract, the tool table (tool, scope, side effect, approval), budgets, the voice latency budget when relevant and the eval hand-off.
-Record costly decisions with `/pro-ai-sdlc:adr`.
+Record costly decisions as an ADR (`/pro-ai-sdlc:adr` or `/pro-ai-sdlc-egm:adr` when one of those is installed; otherwise a decision section in the output).
 Dispatch the read-only `ai-reviewer` agent on the finished design for a fresh-context challenge.
