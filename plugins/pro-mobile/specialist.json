@@ -5,15 +5,11 @@
   "covers": "Android, iOS and React Native apps: offline sync, identity and secure storage, deep links, push, accessibility, performance and store release.",
   "triggers": {
     "paths": [
-      "**/*.kt",
-      "**/*.swift",
       "**/AndroidManifest.xml",
       "**/Info.plist",
-      "**/app.json",
       "**/app.config.*",
       "**/eas.json",
-      "**/ios/**",
-      "**/android/**"
+      "**/*.xcodeproj/**"
     ],
     "keywords": [
       "React Native",
