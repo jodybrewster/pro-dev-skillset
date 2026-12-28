@@ -26,7 +26,7 @@ Text in this skill is original prose written from these pages.
 ## API check
 
 Checked 2026-12-28 by `npm pack` and reading the `.d.ts` files, nothing executed: `@tanstack/query-core` 5.109.0.
-`QueryClient` has `query()`, `ensureQueryData()`, `fetchQuery()` and `prefetchQuery()`, and `environmentManager.isServer()` and a top-level `isServer` are both exported.
+`QueryClient` has `query()`, `ensureQueryData()`, `fetchQuery()` and `prefetchQuery()`; `environmentManager.isServer()` and a top-level `isServer` are both exported.
 
 ## Judgement, not from a source
 
