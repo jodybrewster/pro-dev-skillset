@@ -218,6 +218,7 @@ codex plugin add pro-platform@pro-dev-skillset   # optional: platform, DevOps an
 codex plugin add pro-typescript@pro-dev-skillset   # optional: TypeScript and Node.js expertise
 codex plugin add pro-tanstack@pro-dev-skillset   # optional: TanStack Start, Router and Query
 codex plugin add pro-mobile@pro-dev-skillset   # optional: Android, iOS and React Native expertise
+codex plugin add pro-ml@pro-dev-skillset   # optional: predictive ML engineering
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
@@ -359,6 +360,7 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 - **`pro-platform`** - `/pro-platform:delivery` (IaC, containers, Kubernetes, CI/CD with OIDC and pinned actions), `/pro-platform:reliability` (SLOs, burn-rate alerts, OpenTelemetry, incident readiness, capacity and recovery), `/pro-platform:finops` (cost from your own bill, no invented prices) and the read-only `platform-reviewer` agent. Shipping decisions stay in `pro-ship`.
 - **`pro-typescript`** - `/pro-typescript:model` (strict config, unions, branded types, Zod or Valibot at trust boundaries), `/pro-typescript:node` (async pitfalls, cancellation, streams, ESM and CommonJS, shutdown, OpenTelemetry), `/pro-typescript:monorepo` (workspace boundaries, project references) and the read-only `typescript-reviewer` agent.
 - **`pro-mobile`** - `/pro-mobile:architecture` (offline sync, identity and secure storage, deep links, push, accessibility, release readiness), `/pro-mobile:android` (Kotlin and Compose), `/pro-mobile:ios` (Swift and SwiftUI), `/pro-mobile:react-native` (React Native and Expo, EAS), the read-only `mobile-reviewer` agent and `mobile-skills-bridge` (Callstack's React Native skills and Expo's official skills, pinned, installed with `/pro-mobile:install`).
+- **`pro-ml`** - `/pro-ml:frame` (is ML needed, baselines, leakage and splits, data quality), `/pro-ml:validate` (reproducibility, metrics tied to the decision, slices, fairness, model cards), `/pro-ml:deploy` (serving, canary and rollback, drift and retraining) and the read-only `ml-reviewer` agent. Generative AI work is `pro-ai`.
 
 **Meta:**
 
@@ -389,6 +391,7 @@ plugins/
   pro-typescript/                    # TypeScript modelling, Node.js runtime, monorepo boundaries
   pro-tanstack/                      # TanStack Query, Start and Router, library choice, Intent bridge
   pro-mobile/                        # mobile architecture, Compose, SwiftUI, React Native and Expo, Callstack and Expo bridges
+  pro-ml/                            # ML framing, leakage, validation, deployment and drift
   pro-design/                        # design skills
   pro-testing/                       # testing skills
   pro-data/                          # data/auth skills + schema formatting hook
@@ -471,6 +474,7 @@ codex plugin add pro-platform@pro-dev-skillset   # optional: platform, DevOps an
 codex plugin add pro-typescript@pro-dev-skillset   # optional: TypeScript and Node.js expertise
 codex plugin add pro-tanstack@pro-dev-skillset   # optional: TanStack Start, Router and Query
 codex plugin add pro-mobile@pro-dev-skillset   # optional: Android, iOS and React Native expertise
+codex plugin add pro-ml@pro-dev-skillset   # optional: predictive ML engineering
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset

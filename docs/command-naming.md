@@ -25,6 +25,7 @@ Ten command names in this marketplace are owned by more than one plugin:
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `review`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`, `pro-architecture`, `pro-egm`, `pro-quality`
+- `validate`: `pro-ml`, `pro-quality`
 
 `/review` alone could mean five different commands.
 
@@ -77,6 +78,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-quality:constraints` | `pro-quality` |
 | `/pro-design:critique-screen` | `pro-design` |
 | `/pro-platform:delivery` | `pro-platform` |
+| `/pro-ml:deploy` | `pro-ml` |
 | `/pro-ai-sdlc-egm:design` | `pro-ai-sdlc-egm` |
 | `/pro-azure:design` | `pro-azure` |
 | `/pro-database:design` | `pro-database` |
@@ -89,6 +91,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:execute` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:execute` | `pro-ai-sdlc-egm` |
 | `/pro-platform:finops` | `pro-platform` |
+| `/pro-ml:frame` | `pro-ml` |
 | `/pro-core:gh` | `pro-core` |
 | `/pro-egm:goldfish` | `pro-egm` |
 | `/pro-azure:identity` | `pro-azure` |
@@ -153,6 +156,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-architecture:technical` | `pro-architecture` |
 | `/pro-security:threat-model` | `pro-security` |
 | `/pro-python:typing` | `pro-python` |
+| `/pro-ml:validate` | `pro-ml` |
 | `/pro-quality:validate` | `pro-quality` |
 | `/pro-quality:verify` | `pro-quality` |
 | `/pro-dotnet:web` | `pro-dotnet` |

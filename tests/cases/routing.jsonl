@@ -183,3 +183,9 @@
 {"prompt": "Can I ship this with eas update after adding a native module, or does the Expo runtime version need a new build?", "expect": "react-native-expo"}
 {"prompt": "Upgrade our React Native app from 0.79 to 0.81 and profile the dropped frames with the Callstack skills.", "expect": "mobile-skills-bridge"}
 {"prompt": "Have a fresh-context reviewer check this mobile diff for token storage, deep link handling and accessibility labels.", "expect": ["mobile-reviewer", "mobile-architecture"]}
+{"prompt": "My train.py fits a StandardScaler on all rows and then randomly splits two years of daily sales; check it for leakage.", "expect": "ml-problem-framing-and-data"}
+{"prompt": "Should we build an ML churn model or start with a rules baseline, and what does each kind of error cost?", "expect": "ml-problem-framing-and-data"}
+{"prompt": "Which metric should we report for the fraud model at our operating threshold, and how do we make the training run reproducible in MLflow?", "expect": "ml-experiments-and-validation"}
+{"prompt": "Is this credit model fair across regions? Do slice error analysis and write the model card.", "expect": "ml-experiments-and-validation"}
+{"prompt": "Labels arrive after 60 days; how do we monitor data and concept drift for the deployed model and decide when to retrain?", "expect": "ml-deployment-and-monitoring"}
+{"prompt": "Have a fresh-context reviewer check this training notebook and pipeline for leakage, a missing baseline and training-serving skew.", "expect": ["ml-reviewer", "ml-problem-framing-and-data"]}
