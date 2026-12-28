@@ -1,7 +1,6 @@
 [
   "pro-core/find-skills",
   "pro-data/nextauth-patterns",
-  "pro-data/prisma-schema-patterns",
   "pro-design/design-token",
   "pro-design/motion",
   "pro-design/motion-system",

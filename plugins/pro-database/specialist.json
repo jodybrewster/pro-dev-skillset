@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "domain": "database",
+  "label": "Database",
+  "covers": "Database design, implementation and operations across engines: data models and partition keys, indexes and query plans, locking, migrations, backup and restore, replication and retention.",
+  "triggers": {
+    "paths": [
+      "**/migrations/**",
+      "**/Migrations/**",
+      "**/*.sql",
+      "**/schema.prisma",
+      "**/drizzle/**",
+      "**/*.cypher"
+    ],
+    "keywords": [
+      "index",
+      "query plan",
+      "deadlock",
+      "isolation level",
+      "partition key",
+      "hot partition",
+      "connection pool",
+      "migration",
+      "rollback",
+      "backfill",
+      "replication",
+      "restore",
+      "point-in-time",
+      "retention",
+      "Cosmos DB",
+      "PostgreSQL",
+      "SQL Server",
+      "MongoDB",
+      "Neo4j",
+      "RU/s"
+    ]
+  },
+  "design": { "agent": "database-reviewer" },
+  "review": { "agent": "database-reviewer" }
+}

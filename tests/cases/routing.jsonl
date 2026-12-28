@@ -134,3 +134,11 @@
 {"prompt": "Run a Well-Architected review with Microsoft's Azure cloud solution architect skill on our order platform.", "expect": "azure-skills-bridge"}
 {"prompt": "Have a fresh-context reviewer check this diff for Azure concerns: Service Bus consumer settings, managed identity and private endpoint DNS.", "expect": ["azure-reviewer", "azure-landing-zone-review"]}
 {"prompt": "Our Lambda function on AWS times out talking to DynamoDB; how do I fix the retry config?", "notOneOf": ["azure-solution-design", "azure-identity", "azure-landing-zone-review", "azure-skills-bridge"]}
+{"prompt": "Our Cosmos orders container is partitioned on /status and one partition throttles; what should the partition key be?", "expect": "database-design"}
+{"prompt": "Should we add Neo4j for our org chart reporting-line queries or can PostgreSQL handle them?", "expect": "database-design"}
+{"prompt": "Write a safe migration that adds a NOT NULL column with a default to our 200M-row PostgreSQL orders table and indexes it without locking writes.", "expect": "database-engineering"}
+{"prompt": "This query got slow after the deploy; here is the EXPLAIN ANALYZE output with a sequential scan and a deadlock graph from last night.", "expect": "database-engineering"}
+{"prompt": "We have Azure SQL backups and a geo-replica but never ran a restore drill; is our database recovery ready for go-live against a one hour RTO?", "expect": "database-operations"}
+{"prompt": "Draft a runbook for replication lag, failover and point-in-time restore on our PostgreSQL cluster.", "expect": "database-operations"}
+{"prompt": "Have a fresh-context reviewer check this migration and schema diff for locking DDL, missing indexes and tenant isolation.", "expect": ["database-reviewer", "database-engineering"]}
+{"prompt": "Fix the relation syntax in this Prisma schema between User and Post.", "expect": "prisma-schema-patterns", "notOneOf": ["database-design", "database-engineering"]}
