@@ -20,7 +20,7 @@ Review by blast radius, not by file order.
 
 | Finding | Why it matters | Fix | Proof |
 | --- | --- | --- | --- |
-| `pickle` or unsafe YAML on data from outside the process boundary | Arbitrary code execution on load | A data format with a schema (JSON with a model) | `rg -e "pickle.loads" -e "yaml.load("` returns only trusted-source uses with a comment saying why |
+| `pickle` or unsafe YAML on data from outside the process boundary | Arbitrary code execution on load | A data format with a schema (JSON with a model) | `rg -F -e "pickle.load(" -e "pickle.loads(" -e "yaml.load(" -e "yaml.unsafe_load" -e "marshal.loads"` returns only trusted-source uses with a comment saying why |
 | SQL by string formatting | Injection | Parameter binding or the ORM expression language | A test that sends a quote character and gets a normal result |
 | Fetching a user-supplied URL | Reaches cloud metadata endpoints and internal services | Allow-list of hosts, resolve and check the address after DNS, refuse private ranges, no redirects to other hosts, short timeout | A test that points the URL at a loopback address and expects refusal |
 | Authenticated but not authorised | One user reads or edits another's rows (object-level authorisation) | Filter queries by the caller's tenant or owner in one shared place | A two-user test per route that takes an id |
@@ -55,7 +55,8 @@ Review by blast radius, not by file order.
 ## Evidence that misleads
 
 - A `Depends(get_current_user)` at the top of one router does not mean every router has it.
-- A WAF or API gateway in front is not a reason to skip input validation; the service may also be reachable from inside the network.
+- A WAF filters inbound requests and never sees the server's outbound fetch.
+  Internal callers that reach the service without passing the WAF are a second reason it cannot stand in for input validation.
 - A clean dependency scan says known advisories are absent, not that the code is safe.
 - A path parameter typed `int` blocks injection on that route and tells you nothing about the pattern elsewhere.
 

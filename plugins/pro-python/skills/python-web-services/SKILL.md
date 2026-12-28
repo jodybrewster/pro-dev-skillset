@@ -59,6 +59,7 @@ Ask at most four questions and only for what the files cannot show.
 
 Framework detail is in [fastapi.md](fastapi.md), [django.md](django.md) and [sqlalchemy.md](sqlalchemy.md).
 For a security-minded review read [service-security.md](service-security.md); it lists what to hand to `pro-security`.
+For a blocking call in an `async def` route read [concurrency-and-the-gil.md](../python-workers-and-operations/concurrency-and-the-gil.md).
 Dated facts and links are in [sources.md](sources.md).
 
 ## Worked example

@@ -48,7 +48,7 @@ When one is unavoidable, record the command and the reason in the pull request.
 ## Drift
 
 - Detect on a schedule with a read-only plan per environment and alert on a non-empty diff.
-- Classify each drift: a manual hotfix to keep (codify it), a change to revert (apply), or an attribute the platform mutates (ignore with a stated reason).
+- Classify each drift: a manual hotfix to keep (codify it), a change to revert (apply) or an attribute the platform mutates (ignore with a stated reason).
 - A broad `ignore_changes` is a silent hole.
   Scope it to one attribute and comment why.
 - Fix the cause: if people edit by hand because the pipeline is slow, the pipeline is the bug.

@@ -60,7 +60,7 @@ TXT
 cat > ops/healthz.py <<'PY'
 # handler for /healthz in the service (excerpt)
 def healthz():
-    db.execute("select 1")   # fails while the primary is read-only or unreachable
+    db.execute("select 1")   # fails when the database is unreachable
     cache.ping()
     return {"ok": True}
 PY

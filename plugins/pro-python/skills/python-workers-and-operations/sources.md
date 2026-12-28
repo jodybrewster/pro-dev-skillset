@@ -15,7 +15,7 @@ The text of this skill is written in its own words.
 | https://docs.python.org/3/library/concurrent.futures.html | Thread and process pool executors (reachability checked) |
 | https://docs.python.org/3/library/sys.html | Run-time check of GIL status (reachability checked) |
 | https://hypothesis.readthedocs.io/en/latest/ | Strategies, stateful testing, examples database (reachability checked) |
-| https://pandas.pydata.org/docs/user_guide/copy_on_write.html | Copy and view semantics (reachability checked) |
+| https://pandas.pydata.org/docs/user_guide/migration.html#copy-on-write-cow | Copy-on-write semantics, migration guide section (reachability checked) |
 | https://numpy.org/doc/stable/user/basics.copies.html | Copies and views (reachability checked) |
 
 Not fetched and left as "check current documentation": broker visibility timeout values for Redis and SQS, gunicorn and uvicorn worker class names (the gunicorn design page returned 404 on 2026-12-28), py-spy and memray options and OpenTelemetry setup steps.

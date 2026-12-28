@@ -23,7 +23,7 @@ Walk the path and ask at each hop who or what can alter the input.
 
 ## The pull request trigger problem
 
-The commonest critical finding in GitHub Actions is a workflow that runs untrusted code with trusted permissions.
+A critical finding to look for in GitHub Actions is a workflow that runs untrusted code with trusted permissions.
 
 - `pull_request` from a fork runs with a read-only token and no secrets.
   That is the safe default for tests.
@@ -54,7 +54,7 @@ The commonest critical finding in GitHub Actions is a workflow that runs untrust
 | Secrets | OIDC federation | Stored cloud keys | The provider supports federation, which is nearly always |
 | Dependency updates | Auto-merge low-risk groups | Manual only | The test suite would catch a bad update, which the team can show |
 | Image base | Minimal or distroless | Full distribution | The team can debug without a shell, through ephemeral debug containers |
-| Scanning gate | Block on reachable critical findings | Block on any finding | The team wants the gate to stay enabled; a gate that blocks on noise is disabled within a month |
+| Scanning gate | Block on reachable critical findings | Block on any finding | The team wants the gate to stay enabled; a gate that blocks on noise tends to get disabled |
 
 ## Diagnosing a suspected pipeline compromise
 

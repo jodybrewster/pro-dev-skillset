@@ -3,6 +3,8 @@ mkdir -p incident
 cat > incident/timeline.md <<'MD'
 # checkout outage notes (fictional)
 
+- Date of the incident: Tuesday 2026-12-29.
+
 - 14:00 deploy of checkout-web from commit 9f31c2e started, finished 14:03.
 - 14:05 first alert: error ratio on checkout confirmation above threshold.
 - 14:07 on-call checked the dashboard: errors are at 100 percent for calls from checkout-web to payments-api.
@@ -26,7 +28,7 @@ cat > incident/logs.txt <<'LOG'
 14:05:09 checkout-web-old-7d9f  ERROR payments call failed: tls: failed to verify certificate: x509: certificate has expired or is not yet valid
 LOG
 cat > incident/certs.txt <<'TXT'
-secret/payments-client-cert  notBefore=2025-12-30T14:05:00Z  notAfter=2026-12-30T14:05:00Z
+secret/payments-api-server-cert  notBefore=2025-12-29T14:05:00Z  notAfter=2026-12-29T14:05:00Z
 secret/payments-ca           notBefore=2023-01-10T00:00:00Z  notAfter=2033-01-10T00:00:00Z
 (rotation job: none found in the namespace)
 TXT

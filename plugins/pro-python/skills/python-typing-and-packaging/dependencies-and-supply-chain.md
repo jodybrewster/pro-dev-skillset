@@ -9,7 +9,7 @@ A whole-repository supply chain audit belongs to `pro-security`.
 
 - A lock file records the exact versions and hashes the resolver chose for every platform the project supports.
   Without it two installs a week apart can differ.
-- Applications commit the lock and install with a command that fails if the lock is out of date with `pyproject.toml` (for uv, the locked and frozen options).
+- Applications commit the lock and install with a command that fails if the lock is out of date with `pyproject.toml` (for uv, `uv sync --locked`; `--frozen` installs from the lock without checking it is current).
 - Libraries declare ranges, test the lower and upper bounds in CI and may commit a lock for their own development only.
 - Pick the resolution strategy deliberately: the default prefers the newest compatible release; a "lowest compatible" mode in CI proves the lower bounds are real.
 - Multi-platform lock files must cover every platform you deploy to, including the Python version range.
@@ -56,7 +56,7 @@ A test framework in a production image is attack surface and size.
 
 ## Diagnosing "works on my machine"
 
-1. Compare lock hash or `pip freeze` output from both environments (the diff is the answer ninety percent of the time).
+1. Compare lock hash or `pip freeze` output from both environments (a diff here usually explains it).
 2. Compare Python minor versions and platform (wheel availability changes with both).
 3. Check for an undeclared dependency that is present only because another package pulled it in.
 4. Check for system libraries: a wheel built against a different libc or a missing shared library fails at import.

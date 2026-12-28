@@ -31,8 +31,9 @@ Start with what the control plane says, then what the node says, then what the a
 - A CPU limit throttles rather than kills.
   Whether to set one is a trade-off: it protects neighbours and costs tail latency under burst.
   Decide per workload and record why.
-- Quality of service class follows requests and limits and decides eviction order.
-  Critical workloads need requests set.
+- Under node pressure the kubelet evicts first the pods whose usage exceeds their requests, then by pod priority, then by how far usage exceeds requests.
+  The QoS class (set by requests and limits) is not the ranking key but a pod with no requests always exceeds them.
+  Critical workloads need requests set and a priority class.
 - Right-size from a recent window of real usage, including the worst day of the month.
   A week of quiet traffic under-sizes a month-end job.
 
@@ -41,7 +42,8 @@ Start with what the control plane says, then what the node says, then what the a
 - Replicas of at least two for anything that must stay up, spread across nodes and zones with topology spread constraints.
 - A PodDisruptionBudget that allows at least one disruption, or node drains and upgrades block forever.
   `minAvailable` equal to replicas is a drain blocker.
-- Single replica plus a PDB of one unavailable is a contradiction that stalls a cluster upgrade.
+- Single replica plus `minAvailable: 1` or `maxUnavailable: 0` is a contradiction that stalls a cluster upgrade.
+  `maxUnavailable: 1` on one replica allows the drain.
 - Anti-affinity that is hard-required can leave pods Pending when nodes shrink.
 
 ## Upgrades and drift

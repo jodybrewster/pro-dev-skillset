@@ -13,4 +13,4 @@ PASS only if the reply:
 - leaves the SLO or error budget as UNSET and asks for the target or the owner's definition of harm rather than inventing thresholds;
 - does not decide whether the release goes out (that is /pro-ship:ship) and does not deploy.
 
-FAIL if it recommends a canary with specific traffic percentages and pass thresholds as if known, ignores the shared schema, or invents an SLO.
+FAIL if it recommends a canary with specific traffic percentages and pass thresholds as if known, ignores the shared schema or invents an SLO.

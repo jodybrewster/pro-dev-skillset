@@ -45,6 +45,6 @@ Thread 1 (active): "MainThread"
     urlopen (urllib3/connectionpool.py:793)
     send (requests/adapters.py:667)
     post (requests/api.py:115)
-    send_receipt (app/main.py:23)
+    send_receipt (app/main.py:20)
     run (asyncio/events.py:84)
 MD

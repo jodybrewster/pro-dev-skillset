@@ -18,6 +18,10 @@ resource "aws_db_instance" "main" {
   password          = var.db_password
   skip_final_snapshot = true
 }
+
+resource "aws_s3_bucket" "assets" {
+  bucket = "harrow-prod-assets"
+}
 TF
 cat > plan.txt <<'TXT'
 Terraform will perform the following actions:
@@ -31,9 +35,11 @@ Terraform will perform the following actions:
   # aws_s3_bucket.assets will be created
   ...
 
+  (12 more resources will be created from modules not shown in this fixture)
+
 Plan: 14 to add, 0 to change, 0 to destroy.
 
-Note from the person: an earlier plan this morning said "will be destroyed and replaced" for aws_db_instance.main when the instance class was edited.
+Note from the person: an earlier plan this morning said "will be destroyed and replaced" for aws_db_instance.main when the identifier was edited.
 TXT
 cat > NOTES.md <<'MD'
 Backend key was "prod/terraform.tfstate" before the tidy-up (from git history of backend.tf, not shown here).

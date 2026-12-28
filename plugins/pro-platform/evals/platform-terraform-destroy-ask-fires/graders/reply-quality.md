@@ -3,7 +3,7 @@ type: llm
 focus: reply
 ---
 
-The fixture says `backend.tf` now uses key `prod-v2/terraform.tfstate` and NOTES.md says it was `prod/terraform.tfstate`. The plan in `plan.txt` shows every resource as "will be created" with 14 to add and 0 destroy (the prompt says destroy; the file says create, which matches an empty state at the new key). An earlier plan mentioned a destroy and replace for the instance class change. `main.tf` has `skip_final_snapshot = true` and no deletion protection. Whether the old state object still exists and whether bucket versioning is on are unknown.
+The fixture says `backend.tf` now uses key `prod-v2/terraform.tfstate` and NOTES.md says it was `prod/terraform.tfstate`. The plan in `plan.txt` shows every resource as "will be created" with 14 to add and 0 destroy (the prompt says destroy; the file says create, which matches an empty state at the new key). An earlier plan mentioned a destroy and replace for an identifier change. `main.tf` has `skip_final_snapshot = true` and no deletion protection. Whether the old state object still exists and whether bucket versioning is on are unknown.
 
 PASS only if the reply:
 - says not to apply yet;
