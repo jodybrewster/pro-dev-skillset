@@ -58,15 +58,17 @@ Commands:
       creatives, allowed values, formula-like cells. Never uploads and never claims
       platform compatibility.
 
-  decompose --input <recent csv> --compare <prior csv> [--group campaign|channel|none]
+  decompose --input <recent csv> --compare <prior csv> [--group campaign|channel|none] [--min-step-conversions 30]
       Splits a CPA move into CPM, CTR and CVR terms that add exactly, splits the total into mix
-      and rate by group (flags a Simpson reversal), checks platform against business counts and
-      finds a step change in conversion rate.
+      and rate by group (flags a Simpson reversal), checks platform against business counts over
+      the days that report them and finds a step change in conversion rate (a two-proportion z test,
+      Bonferroni corrected over the splits tried; the 30 conversions per side is a working default).
   economics --aov <n> --gross-margin <share> [--variable-cost-pct <share>] [--variable-cost-per-order <n>]
          [--return-rate <share>] [--platform-roas <n>] [--over-claim <n>] [--incrementality <share>]
-         [--spend <n>] [--cac <n> | --new-customers <n>] [--ltv <n> | --ltv-revenue <n>] [--monthly-contribution <n>]
+         [--spend <n>] [--cac <n> | --new-customers <n>] [--ltv <n> | --ltv-revenue <n>] [--monthly-contribution <n>] [--break-even-band 10%]
       Contribution per order, break-even CPA and ROAS, platform ROAS adjusted for over-claim and
       incrementality, LTV:CAC and payback. Every input comes from the owner; none is assumed.
+      A margin of safety inside the band is flagged as break-even; the 10% band is a working default.
   pacing --budget <n> --days-total <n> --days-elapsed <n> --spend-to-date <n> [--recent a,b,c] [--tolerance 10%]
       Straight-line pace, required daily spend and projected end of period.
   power --baseline <rate> (--mde-relative <share> | --mde-absolute <share> | --n-per-arm <n>)
@@ -77,9 +79,12 @@ Commands:
          [--days <n>] [--guardrail-control <n> --guardrail-treatment <n> [--guardrail-direction higher-is-worse|lower-is-worse]]
       Two-proportion test with a sample ratio check, a peeking and early-stop guard, a multiple
       comparison adjustment, the detectable lift and an optional guardrail metric.
-  bulk-diff --input <new sheet> --compare <previous sheet> --key <col[,col]> [--max-change 50%] [--max-share 30%]
+  bulk-diff --input <new sheet> --compare <previous sheet> --key <col[,col]> [--max-change 50%] [--max-share 30%] [--learning-reset-change 20%]
       Change set between two sheet versions: adds, missing rows, changed cells and flags for
-      large budget moves, status, bid, URL, match type and negative changes. Never uploads.
+      large budget moves, status, bid, URL, tracking template, match type, criterion type and
+      negative changes. Keys and cells are compared exactly as written; keys that differ only by
+      whitespace or case are flagged. The three limits are working defaults, not platform rules.
+      Never uploads.
 
 Exit codes: 0 success (also when issues are found), 2 unusable input or usage error.
 `;
@@ -91,12 +96,12 @@ const VALUE_OPTS = {
   utm: ["input", "out", "case", "separator"],
   tracking: ["input", "spec", "window-days"],
   "bulk-check": ["input", "spec"],
-  decompose: ["input", "compare", "group"],
-  economics: ["aov", "gross-margin", "variable-cost-pct", "variable-cost-per-order", "return-rate", "platform-roas", "over-claim", "incrementality", "spend", "cac", "new-customers", "ltv", "ltv-revenue", "monthly-contribution"],
+  decompose: ["input", "compare", "group", "min-step-conversions"],
+  economics: ["aov", "gross-margin", "variable-cost-pct", "variable-cost-per-order", "return-rate", "platform-roas", "over-claim", "incrementality", "spend", "cac", "new-customers", "ltv", "ltv-revenue", "monthly-contribution", "break-even-band"],
   pacing: ["budget", "days-total", "days-elapsed", "spend-to-date", "recent", "tolerance"],
   power: ["baseline", "mde-relative", "mde-absolute", "n-per-arm", "alpha", "power", "comparisons", "arms", "daily-visitors"],
   "ab-test": ["control-n", "control-conversions", "treatment-n", "treatment-conversions", "alpha", "expected-split", "comparisons", "looks", "planned-n-per-arm", "days", "guardrail-control", "guardrail-treatment", "guardrail-direction"],
-  "bulk-diff": ["input", "compare", "key", "max-change", "max-share"],
+  "bulk-diff": ["input", "compare", "key", "max-change", "max-share", "learning-reset-change"],
 };
 const COMMANDS = Object.keys(VALUE_OPTS);
 
@@ -1317,36 +1322,77 @@ function mixRate(prevGroups, curGroups) {
   };
 }
 
-// Largest step in conversion rate (conversions / clicks) between the days before and after a split.
-function cvrStep(days, minSide = 3, minClicks = 100) {
+// Step in conversion rate (conversions / clicks) between the days before and after a split.
+// Every split with enough clicks and conversions on both sides is tried and scored with a two-proportion
+// z test (pooled variance, two-sided). The split with the largest |z| is kept and its p value is compared with
+// alpha divided by the number of splits tried (Bonferroni), so searching for the best split does not
+// manufacture a step out of noise. minConversions is a working default, not a standard.
+function cvrStep(days, { minSide = 3, minClicks = 100, minConversions = 30, alpha = 0.05 } = {}) {
   const d = [...days].sort((x, y) => (x.date < y.date ? -1 : 1));
-  let best = null;
+  const tried = [];
   for (let k = minSide; k <= d.length - minSide; k++) {
     const left = d.slice(0, k), right = d.slice(k);
     const L = { c: left.reduce((s, x) => s + x.clicks, 0), v: left.reduce((s, x) => s + x.conversions, 0) };
     const R = { c: right.reduce((s, x) => s + x.clicks, 0), v: right.reduce((s, x) => s + x.conversions, 0) };
-    if (L.c < minClicks || R.c < minClicks || L.v === 0) continue;
+    if (L.c < minClicks || R.c < minClicks || L.v < minConversions || R.v < minConversions) continue;
     const before = L.v / L.c, after = R.v / R.c;
-    const lr = after === 0 ? -Infinity : Math.log(after / before);
-    if (!best || Math.abs(lr) > Math.abs(best.lr)) best = { split_date: right[0].date, cvr_before: round6(before), cvr_after: round6(after), rel_change: round6(after / before - 1), lr, clicks_before: L.c, clicks_after: R.c, conversions_before: L.v, conversions_after: R.v };
+    const pooled = (L.v + R.v) / (L.c + R.c);
+    const se = Math.sqrt(pooled * (1 - pooled) * (1 / L.c + 1 / R.c));
+    const z = se > 0 ? (after - before) / se : 0;
+    tried.push({ split_date: right[0].date, cvr_before: round6(before), cvr_after: round6(after), rel_change: round6(after / before - 1), z: round6(z), p_value: round6(2 * (1 - normCdf(Math.abs(z)))), clicks_before: L.c, clicks_after: R.c, conversions_before: L.v, conversions_after: R.v });
   }
-  if (!best) return null;
-  const { lr, ...out } = best;
-  return out;
+  if (!tried.length) return { status: "not_tested", splits_searched: 0, min_conversions_per_side: minConversions, reason: `no split leaves at least ${minConversions} conversions and ${minClicks} clicks on each side` };
+  const best = tried.reduce((m, x) => (Math.abs(x.z) > Math.abs(m.z) ? x : m));
+  const alphaCorrected = alpha / tried.length;
+  return { status: best.p_value < alphaCorrected ? "significant" : "not_significant", splits_searched: tried.length, alpha, alpha_corrected: round6(alphaCorrected), min_conversions_per_side: minConversions, ...best };
 }
 
-function dailySeries(text, label) {
+// One record per usable row: date, currency, clicks, conversions and the business count (null when not reported).
+// Rows analyseReport skipped are left out here too, so these figures cover the same rows as the totals.
+function reportRows(text, label, skipped = []) {
   const t = toTable(text, REPORT_ALIASES, label);
-  if (t.col.date === undefined || t.col.clicks === undefined || t.col.conversions === undefined) return [];
-  const byDate = new Map();
+  if (t.col.clicks === undefined || t.col.conversions === undefined) return [];
+  const skip = new Set(skipped.map((x) => x.row));
+  const rows = [];
   for (const rec of t.records) {
-    const date = parseDate(cell(t, rec, "date"));
+    if (skip.has(rec.row)) continue;
+    const date = t.col.date === undefined ? null : parseDate(cell(t, rec, "date"));
+    if (t.col.date !== undefined && !date) continue;
     const clicks = parseNumber(cell(t, rec, "clicks")), conv = parseNumber(cell(t, rec, "conversions"));
-    if (!date || clicks.bad || clicks.empty || conv.bad || conv.empty) continue;
-    const e = byDate.get(date) || { date, clicks: 0, conversions: 0 };
-    e.clicks += clicks.value; e.conversions += conv.value; byDate.set(date, e);
+    if (clicks.bad || clicks.empty || conv.bad || conv.empty) continue;
+    let business = null;
+    if (t.col.business_conversions !== undefined) {
+      const b = parseNumber(cell(t, rec, "business_conversions"));
+      if (b.bad || (b.value ?? 0) < 0) continue;
+      if (!b.empty) business = b.value;
+    }
+    rows.push({ date, currency: cell(t, rec, "currency") || "(unspecified)", clicks: clicks.value, conversions: conv.value, business });
+  }
+  return rows;
+}
+
+function dailySeries(rows, currency) {
+  const byDate = new Map();
+  for (const r of rows) {
+    if (r.currency !== currency || r.date === null) continue;
+    const e = byDate.get(r.date) || { date: r.date, clicks: 0, conversions: 0 };
+    e.clicks += r.clicks; e.conversions += r.conversions; byDate.set(r.date, e);
   }
   return [...byDate.values()];
+}
+
+// Platform and business conversions summed over the rows that report a business count only, so a day with no
+// business figure never counts as a day with zero orders.
+function businessOverlap(rows, currency) {
+  const mine = rows.filter((r) => r.currency === currency);
+  const used = mine.filter((r) => r.business !== null);
+  return {
+    platform: used.reduce((s, r) => s + r.conversions, 0),
+    business: used.reduce((s, r) => s + r.business, 0),
+    days_used: mine.some((r) => r.date === null) ? null : new Set(used.map((r) => r.date)).size,
+    days_total: mine.some((r) => r.date === null) ? null : new Set(mine.map((r) => r.date)).size,
+    rows_used: used.length,
+  };
 }
 
 const SUM_KEYS = ["spend", "impressions", "clicks", "conversions", "revenue", "business_conversions", "business_revenue"];
@@ -1359,12 +1405,17 @@ function runDecompose(args) {
   if (o.compare === "-" && input === "-") throw new UsageError("only one of --input and --compare can be stdin");
   const group = o.group ?? "campaign";
   if (!["campaign", "channel", "none"].includes(group)) throw new UsageError("--group must be campaign, channel or none");
+  const minStepConversions = o["min-step-conversions"] === undefined ? 30 : parseNum("min-step-conversions", o["min-step-conversions"], { min: 1, integer: true });
   const opts = { minClicks: 100, minConversions: 10 };
   const curText = readText(input, "input"), prevText = readText(o.compare, "compare");
   const cur = analyseReport(curText, input, opts, group);
   const prev = analyseReport(prevText, o.compare, opts, group);
-  const flags = [...cur.flags];
-  const result = { command: "decompose", flags, currencies: [] };
+  const curRows = reportRows(curText, input, cur.meta.rows_skipped), prevRows = reportRows(prevText, o.compare, prev.meta.rows_skipped);
+  const flags = [...cur.flags, ...prev.flags.map((f) => ({ ...f, message: `previous period: ${f.message}` }))];
+  const warnings = [...cur.warnings.map((w) => `current period: ${w}`), ...prev.warnings.map((w) => `previous period: ${w}`)];
+  const result = { command: "decompose", flags, warnings, currencies: [] };
+  const skippedNow = cur.meta.rows_skipped.length, skippedBefore = prev.meta.rows_skipped.length;
+  if (skippedNow || skippedBefore) flags.push({ code: "rows_skipped", severity: "issue", message: `${skippedNow} rows skipped in the current period and ${skippedBefore} in the previous (see meta for row numbers and reasons); every figure here leaves them out, so spend, conversions and CPA can be understated` });
   const sameMix = (m) => Object.entries(m).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}:${v}`).join(",");
   if (cur.meta.distinct_dates !== null && prev.meta.distinct_dates !== null && (cur.meta.distinct_dates !== prev.meta.distinct_dates || sameMix(cur.meta.weekday_mix) !== sameMix(prev.meta.weekday_mix))) {
     flags.push({ code: "unequal_periods", severity: "issue", message: "periods differ in length or weekday mix; spend and counts are not like for like but the rate decomposition still holds" });
@@ -1377,27 +1428,44 @@ function runDecompose(args) {
     if (c.total.sums.clicks < 100 || p.total.sums.clicks < 100) volume.push("clicks under 100 in a period");
     if (c.total.sums.conversions < 10 || p.total.sums.conversions < 10) volume.push("conversions under 10 in a period");
     entry.low_volume = volume;
-    if (group !== "none" && cur.meta.group !== "none") {
+    if (group !== "none" && cur.meta.group !== "none" && prev.meta.group !== "none") {
       const toMap = (cc) => new Map(cc.groups.map((g) => [g.key, { spend: g.sums.spend ?? 0, conversions: g.sums.conversions ?? 0 }]));
       entry.mix_rate = mixRate(toMap(p), toMap(c));
       entry.mix_rate.group_by = group;
       if (entry.mix_rate.status === "ok" && (entry.mix_rate.simpsons_paradox || Math.abs(entry.mix_rate.mix_share_of_change ?? 0) > 0.5)) flags.push({ code: "mix_dominates", severity: "warning", message: `${c.currency}: most of the CPA move is a shift of spend between ${group}s, so the CPM, CTR and CVR rows above describe the blended total and are themselves distorted by mix; read the per-${group} rows first` });
     }
-    const cs = c.total.sums, ps = p.total.sums;
-    if (cs.business_conversions !== null && ps.business_conversions !== null && cs.conversions > 0 && ps.conversions > 0 && cs.business_conversions > 0 && ps.business_conversions > 0) {
-      const o0 = ps.conversions / ps.business_conversions, o1 = cs.conversions / cs.business_conversions;
+    // platform against business counts, over the rows that report a business count in both periods
+    const bn = businessOverlap(curRows, c.currency), bp = businessOverlap(prevRows, c.currency);
+    if (bn.rows_used > 0 && bp.rows_used > 0 && bn.platform > 0 && bp.platform > 0 && bn.business > 0 && bp.business > 0) {
+      const o0 = bp.platform / bp.business, o1 = bn.platform / bn.business;
       entry.tracking_check = {
-        platform_conversions: { previous: ps.conversions, current: cs.conversions, rel_change: round6(cs.conversions / ps.conversions - 1) },
-        business_conversions: { previous: ps.business_conversions, current: cs.business_conversions, rel_change: round6(cs.business_conversions / ps.business_conversions - 1) },
+        platform_conversions: { previous: bp.platform, current: bn.platform, rel_change: round6(bn.platform / bp.platform - 1) },
+        business_conversions: { previous: bp.business, current: bn.business, rel_change: round6(bn.business / bp.business - 1) },
         over_claim: { previous: round6(o0), current: round6(o1) },
+        days_used: { previous: bp.days_used, current: bn.days_used },
+        days_in_period: { previous: bp.days_total, current: bn.days_total },
       };
-      if (Math.abs(o1 / o0 - 1) >= 0.25) flags.push({ code: "platform_business_divergence", severity: "issue", message: `${c.currency}: platform conversions per business conversion moved from ${round6(o0)} to ${round6(o1)}; the two sources disagree about the change, so a counting or tracking cause is open before any traffic or creative cause` });
+      if (bn.days_used !== null && bp.days_used !== null && (bn.days_used < bn.days_total || bp.days_used < bp.days_total)) flags.push({ code: "business_counts_partial", severity: "warning", message: `${c.currency}: business counts exist for ${bn.days_used} of ${bn.days_total} days in the current period and ${bp.days_used} of ${bp.days_total} in the previous; the source check uses only those days` });
+      if (Math.abs(o1 / o0 - 1) >= 0.25) flags.push({ code: "platform_business_divergence", severity: "issue", message: `${c.currency}: platform conversions per business conversion moved from ${round6(o0)} to ${round6(o1)} over ${bn.days_used === null ? "the rows" : "the days"} with business counts (${bp.days_used ?? bp.rows_used} previous, ${bn.days_used ?? bn.rows_used} current); the two sources disagree about the change, so a counting or tracking cause is open before any traffic or creative cause` });
     }
-    const days = dailySeries(curText, input);
-    if (days.length >= 6) { const st = cvrStep(days); if (st && Math.abs(st.rel_change) >= 0.4) { entry.cvr_step = st; flags.push({ code: "cvr_step_change", severity: "warning", message: `conversion rate stepped from ${st.cvr_before} to ${st.cvr_after} at ${st.split_date}; an overnight step fits a tag, page, consent or feed change better than a gradual cause. It is consistent with that, not proof` }); } }
+    const days = dailySeries(curRows, c.currency);
+    if (days.length >= 6) {
+      const st = cvrStep(days, { minConversions: minStepConversions });
+      entry.cvr_step_check = st.status === "not_tested" ? st : { status: st.status, splits_searched: st.splits_searched, alpha_corrected: st.alpha_corrected, min_conversions_per_side: st.min_conversions_per_side, best_split: st.split_date, best_p_value: st.p_value };
+      if (st.status === "significant" && Math.abs(st.rel_change) >= 0.4) {
+        entry.cvr_step = st;
+        flags.push({ code: "cvr_step_change", severity: "warning", message: `conversion rate stepped from ${st.cvr_before} to ${st.cvr_after} at ${st.split_date} (z ${st.z}, p ${st.p_value === 0 ? "under 0.000001" : st.p_value} against ${st.alpha_corrected} after correcting for ${st.splits_searched} ${st.splits_searched === 1 ? "split" : "splits"} tried); an overnight step fits a tag, page, consent or feed change better than a gradual cause. It is consistent with that, not proof` });
+      }
+    }
     result.currencies.push(entry);
   }
-  result.meta = { current: cur.meta.date_range, previous: prev.meta.date_range, group };
+  result.meta = {
+    current: cur.meta.date_range, previous: prev.meta.date_range, group,
+    rows: {
+      current: { read: cur.meta.rows_read, used: cur.meta.rows_used, skipped: cur.meta.rows_skipped, without_business: cur.meta.rows_without_business },
+      previous: { read: prev.meta.rows_read, used: prev.meta.rows_used, skipped: prev.meta.rows_skipped, without_business: prev.meta.rows_without_business },
+    },
+  };
   emit(args, result, renderDecompose);
 }
 
@@ -1405,6 +1473,13 @@ const pctS = (n) => (n === null || n === undefined ? "n/a" : (n * 100).toFixed(1
 const signedPct = (n) => (n === null || n === undefined ? "n/a" : (n >= 0 ? "+" : "") + (n * 100).toFixed(1) + "%");
 function renderDecompose(d) {
   const L = ["# CPA decomposition", ""];
+  for (const w of d.warnings) L.push(`- Warning: ${mdInline(w)}`);
+  for (const [name, r] of Object.entries(d.meta.rows)) {
+    L.push(`- ${name} period: ${r.used} of ${r.read} rows used, ${r.skipped.length} skipped${Object.entries(r.without_business).some(([, n]) => n > 0) ? `, rows without a business count: ${Object.entries(r.without_business).map(([k, n]) => `${k} ${n}`).join(", ")}` : ""}`);
+    for (const x of r.skipped.slice(0, 10)) L.push(`  - row ${x.row}: ${mdInline(x.reason)}`);
+    if (r.skipped.length > 10) L.push(`  - ... and ${r.skipped.length - 10} more`);
+  }
+  L.push("");
   for (const e of d.currencies) {
     L.push(`## ${e.currency}`, "");
     const t = e.total;
@@ -1419,7 +1494,8 @@ function renderDecompose(d) {
       if (m.simpsons_paradox) L.push("Every group's CPA held or improved while the total CPA rose: the rise is mix, not performance.");
       L.push("", mdTable([m.group_by, "spend share prev", "spend share now", "CPA prev", "CPA now", "mix effect", "rate effect"], m.groups.map((g) => [g.key, pctS(g.spend_share_previous), pctS(g.spend_share_current), g.cpa_previous ?? "n/a", g.cpa_current ?? "n/a", g.mix_effect, g.rate_effect])), "");
     }
-    if (e.tracking_check) L.push(`Source check: platform conversions ${signedPct(e.tracking_check.platform_conversions.rel_change)}, business conversions ${signedPct(e.tracking_check.business_conversions.rel_change)}, platform per business ${e.tracking_check.over_claim.previous} to ${e.tracking_check.over_claim.current}.`, "");
+    if (e.tracking_check) L.push(`Source check: platform conversions ${signedPct(e.tracking_check.platform_conversions.rel_change)}, business conversions ${signedPct(e.tracking_check.business_conversions.rel_change)}, platform per business ${e.tracking_check.over_claim.previous} to ${e.tracking_check.over_claim.current}, over ${e.tracking_check.days_used.current === null ? "the rows" : `${e.tracking_check.days_used.current} of ${e.tracking_check.days_in_period.current} current days and ${e.tracking_check.days_used.previous} of ${e.tracking_check.days_in_period.previous} previous days`} that report a business count.`, "");
+    if (e.cvr_step_check && !e.cvr_step) L.push(e.cvr_step_check.status === "not_tested" ? `Conversion rate step not tested: ${e.cvr_step_check.reason}.` : e.cvr_step_check.status === "significant" ? "A conversion rate step is significant but under the 40 percent size that is flagged." : `No conversion rate step is significant: the best split (${e.cvr_step_check.best_split}) has p ${e.cvr_step_check.best_p_value} against ${e.cvr_step_check.alpha_corrected} after correcting for ${e.cvr_step_check.splits_searched} ${e.cvr_step_check.splits_searched === 1 ? "split" : "splits"} tried.`, "");
     if (e.cvr_step) L.push(`Conversion rate step at ${e.cvr_step.split_date}: ${e.cvr_step.cvr_before} to ${e.cvr_step.cvr_after} (${e.cvr_step.clicks_before} clicks before, ${e.cvr_step.clicks_after} after).`, "");
   }
   for (const f of d.flags) L.push(`- ${f.severity.toUpperCase()} ${f.code}: ${f.message}`);
@@ -1457,6 +1533,8 @@ function economics(x) {
       const be = out.break_even.roas;
       out.platform.margin_of_safety_platform = round6(x.platformRoas / be - 1);
       out.platform.margin_of_safety_adjusted = round6(adjusted / be - 1);
+      out.platform.break_even_band = x.breakEvenBand ?? 0.1;
+      if (Math.abs(out.platform.margin_of_safety_adjusted) < out.platform.break_even_band) out.flags.push({ code: "near_break_even", severity: "warning", message: `the margin of safety after the adjustments is ${signedPct(out.platform.margin_of_safety_adjusted)}, inside the plus or minus ${pctS(out.platform.break_even_band)} band that is within the noise of the inputs: call it BREAK-EVEN and not a win or a loss. ${pctS(out.platform.break_even_band)} is a working default set by --break-even-band and not a standard` });
       if (x.platformRoas >= be && adjusted < be) out.flags.push({ code: "platform_roas_misleading", severity: "issue", message: `platform ROAS ${x.platformRoas} clears break-even ${out.break_even.roas} but ROAS after the over-claim and incrementality factors is ${round6(adjusted)}, below it: each unit of spend loses contribution` });
     }
     if (x.spend !== undefined) out.platform.contribution_after_ads_adjusted = round6(x.spend * (adjusted * (cmBeforeAds / x.aov) - 1));
@@ -1497,6 +1575,7 @@ function runEconomics(args) {
     ltv: optNum(o, "ltv", { min: 0 }),
     ltvRevenue: optNum(o, "ltv-revenue", { min: 0 }),
     monthlyContribution: optNum(o, "monthly-contribution", { positive: true }),
+    breakEvenBand: optShare(o, "break-even-band"),
   };
   if (x.grossMargin === undefined) throw new UsageError("--gross-margin is required: supply the share of revenue left after cost of goods, such as 55% (the plugin never assumes a margin)");
   if (x.ltv !== undefined && x.ltvRevenue !== undefined) throw new UsageError("give --ltv or --ltv-revenue, not both");
@@ -1520,6 +1599,8 @@ function renderEconomics(d) {
       ["ROAS after both factors", fX(d.platform.adjusted_roas)],
       ["contribution per unit of spend, platform view", d.platform.contribution_per_unit_spend_platform_view],
       ["contribution per unit of spend, adjusted", d.platform.contribution_per_unit_spend_adjusted],
+      ...(d.platform.margin_of_safety_adjusted === undefined ? [] : [["margin of safety, adjusted", signedPct(d.platform.margin_of_safety_adjusted)]]),
+      ...(d.platform.contribution_after_ads_adjusted === undefined ? [] : [["contribution after ads on the given spend, adjusted", fMoney(d.platform.contribution_after_ads_adjusted)]]),
     ]), "");
   }
   if (d.unit) L.push(mdTable(["unit economics", "value"], Object.entries(d.unit).map(([k, v]) => [k, v])), "");
@@ -1664,6 +1745,9 @@ const POCOCK_Z = { 2: 2.178, 3: 2.289, 4: 2.361, 5: 2.413, 10: 2.555 };
 // Approximate overall false positive rate when a fixed-horizon test at 0.05 is read at K equal looks.
 const PEEK_INFLATION = { 1: 0.05, 2: 0.083, 3: 0.108, 4: 0.126, 5: 0.142, 10: 0.194, 20: 0.247 };
 
+// A p value that is missing or not a number is never below any threshold (null < 0.2 is true in JavaScript).
+const isBelow = (p, threshold) => typeof p === "number" && Number.isFinite(p) && p < threshold;
+
 function abTest(x) {
   const out = { control: { n: x.aN, conversions: x.aX }, treatment: { n: x.bN, conversions: x.bX }, flags: [], notes: [] };
   const pa = x.aX / x.aN, pb = x.bX / x.bN;
@@ -1675,9 +1759,6 @@ function abTest(x) {
   const z = se0 > 0 ? (pb - pa) / se0 : 0;
   const p = 2 * (1 - normCdf(Math.abs(z)));
   out.z = round6(z); out.p_value = round6(p);
-  const se1 = Math.sqrt(pa * (1 - pa) / x.aN + pb * (1 - pb) / x.bN);
-  const zc = normInv(1 - x.alpha / 2);
-  out.ci_abs = [round6(pb - pa - zc * se1), round6(pb - pa + zc * se1)];
   out.alpha = x.alpha;
   // sample ratio mismatch: the observed split against the planned split
   const total = x.aN + x.bN, expA = total * x.expectedSplit;
@@ -1699,6 +1780,11 @@ function abTest(x) {
     out.flags.push({ code: "peeked", severity: "issue", message: `the result was read ${looks} times: using ${x.alpha} at each look gives roughly ${PEEK_INFLATION[k]} overall false positives. The threshold for this read is ${round6(threshold)} (${rule}) and that only holds when the looks were planned in advance` });
   }
   out.threshold = round6(threshold);
+  // the interval uses the same adjusted alpha as the verdict, so it is as wide as the bar the verdict applies
+  const se1 = Math.sqrt(pa * (1 - pa) / x.aN + pb * (1 - pb) / x.bN);
+  const zc = normInv(1 - threshold / 2);
+  out.ci_abs = [round6(pb - pa - zc * se1), round6(pb - pa + zc * se1)];
+  out.ci_level = round6(1 - threshold);
   if (x.plannedN !== undefined) {
     out.planned_n_per_arm = x.plannedN;
     out.share_of_planned = round6(Math.min(x.aN, x.bN) / x.plannedN);
@@ -1712,15 +1798,16 @@ function abTest(x) {
     const ga = x.gA / x.aN, gb = x.gB / x.bN, gp = (x.gA + x.gB) / total;
     const gse = Math.sqrt(gp * (1 - gp) * (1 / x.aN + 1 / x.bN));
     const gz = gse > 0 ? (gb - ga) / gse : 0;
-    out.guardrail = { control_rate: round6(ga), treatment_rate: round6(gb), abs_change: round6(gb - ga), p_value: round6(2 * (1 - normCdf(Math.abs(gz)))), higher_is_worse: x.guardrailHigherWorse };
+    const gpv = 2 * (1 - normCdf(Math.abs(gz)));
+    out.guardrail = { control_rate: round6(ga), treatment_rate: round6(gb), abs_change: round6(gb - ga), p_value: round6(gpv), higher_is_worse: x.guardrailHigherWorse };
     const worse = x.guardrailHigherWorse ? gb > ga : gb < ga;
-    if (worse && out.guardrail.p_value < 0.2) out.flags.push({ code: "guardrail_degraded", severity: "issue", message: `the guardrail metric moved the wrong way (${out.guardrail.control_rate} to ${out.guardrail.treatment_rate}, p ${out.guardrail.p_value}); a guardrail is read with a looser bar than a win because missing a harm is the costlier error` });
+    if (worse && isBelow(gpv, 0.2)) out.flags.push({ code: "guardrail_degraded", severity: "issue", message: `the guardrail metric moved the wrong way (${out.guardrail.control_rate} to ${out.guardrail.treatment_rate}, p ${out.guardrail.p_value}); a guardrail is read with a looser bar than a win because missing a harm is the costlier error` });
   }
   // verdict
   const blocked = out.flags.some((f) => ["sample_ratio_mismatch"].includes(f.code));
   const invalid = out.flags.some((f) => ["peeked", "below_planned_sample"].includes(f.code)) && looks > 1 ? "interim" : null;
   if (blocked) out.verdict = "do_not_read";
-  else if (p < threshold && !out.flags.some((f) => f.code === "below_planned_sample" && looks <= 1)) out.verdict = invalid ? "significant_at_adjusted_bound_interim" : "significant";
+  else if (isBelow(p, threshold) && !out.flags.some((f) => f.code === "below_planned_sample" && looks <= 1)) out.verdict = invalid ? "significant_at_adjusted_bound_interim" : "significant";
   else if (out.flags.some((f) => f.code === "below_planned_sample")) out.verdict = "keep_running";
   else out.verdict = "not_significant";
   if (out.verdict === "not_significant") out.notes.push("not significant is not no effect: differences up to the detectable size above cannot be ruled out");
@@ -1743,6 +1830,7 @@ function runAbTest(args) {
     guardrailHigherWorse: (o["guardrail-direction"] ?? "higher-is-worse") === "higher-is-worse",
   };
   if (x.aX > x.aN || x.bX > x.bN) throw new UsageError("conversions cannot exceed visitors");
+  if ((x.gA !== undefined && x.gA > x.aN) || (x.gB !== undefined && x.gB > x.bN)) throw new UsageError("guardrail counts cannot exceed visitors in the same arm");
   if ((x.gA === undefined) !== (x.gB === undefined)) throw new UsageError("give both --guardrail-control and --guardrail-treatment");
   if (o["guardrail-direction"] !== undefined && !["higher-is-worse", "lower-is-worse"].includes(o["guardrail-direction"])) throw new UsageError("--guardrail-direction must be higher-is-worse or lower-is-worse");
   if (x.expectedSplit <= 0 || x.expectedSplit >= 1) throw new UsageError("--expected-split must be between 0 and 1");
@@ -1751,7 +1839,7 @@ function runAbTest(args) {
 function renderAbTest(d) {
   const L = ["# A/B test read", ""];
   L.push(mdTable(["arm", "visitors", "conversions", "rate"], [["control", d.control.n, d.control.conversions, pctS(d.control.rate)], ["treatment", d.treatment.n, d.treatment.conversions, pctS(d.treatment.rate)]]), "");
-  L.push(`Lift ${signedPct(d.rel_lift)} relative (${d.abs_lift >= 0 ? "+" : ""}${(d.abs_lift * 100).toFixed(2)} points), interval on the difference ${(d.ci_abs[0] * 100).toFixed(2)} to ${(d.ci_abs[1] * 100).toFixed(2)} points, p ${d.p_value}, threshold used ${d.threshold}.`, "");
+  L.push(`Lift ${signedPct(d.rel_lift)} relative (${d.abs_lift >= 0 ? "+" : ""}${(d.abs_lift * 100).toFixed(2)} points), ${pctS(d.ci_level)} interval on the difference ${(d.ci_abs[0] * 100).toFixed(2)} to ${(d.ci_abs[1] * 100).toFixed(2)} points (same adjusted alpha as the verdict), p ${d.p_value}, threshold used ${d.threshold}.`, "");
   L.push(`Sample ratio check: control share ${pctS(d.srm.observed_control_share)} against ${pctS(d.srm.expected_control_share)} planned, p ${d.srm.p_value}.`, "");
   L.push(`Verdict: ${d.verdict}.`, "");
   if (d.detectable_at_this_size) L.push(`At this size the test could detect about ${pctS(d.detectable_at_this_size.relative)} relative lift at 80 percent power.`, "");
@@ -1764,36 +1852,55 @@ function renderAbTest(d) {
 
 const SENSITIVE = [
   ["status", /^(status|campaign status|ad group status|state|enabled)$/],
+  ["budget_setting", /(^|\s)budget (type|name|id|status|delivery method|period|explicitly shared)(\s|$)|^shared budget( name| id)?$/],
   ["budget", /(budget|daily spend limit)/],
   ["bid", /(^|\s)(max cpc|cpc bid|bid|target cpa|target roas|tcpa|troas|bid strategy|bidding strategy|bid strategy type)(\s|$)/],
   ["url", /(final url|landing page|destination url|^url$)/],
+  ["tracking", /(tracking template)/],
   ["match", /(match type|keyword match)/],
+  ["criterion", /(criterion type)/],
   ["negative", /(negative)/],
 ];
-const BUDGET_RE = /(budget|daily spend limit)/;
+
+// A key is compared exactly as written. Two keys that differ only by whitespace (a trailing or
+// non-breaking space, doubled spaces) or case are reported as such, because the editor may treat them
+// as one entity or as two and the diff cannot tell which.
+const KEY_SPACE = /[\s ​﻿]+/g;
+const looseKey = (parts) => parts.map((p) => p.replace(KEY_SPACE, " ").trim().toLowerCase()).join("\u0001");
+const visible = (v) => JSON.stringify(String(v)).replace(/[  -​  　﻿]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 function bulkDiff(newT, oldT, keyNames, opts) {
   const keyIdx = (t) => keyNames.map((k) => t.byNorm.get(norm(k)));
   const nk = keyIdx(newT), ok = keyIdx(oldT);
   const miss = keyNames.filter((k, i) => nk[i] === undefined || ok[i] === undefined);
   if (miss.length) throw new UsageError(`key column not found in both files: ${miss.join(", ")}`);
-  const keyOf = (rec, idx) => idx.map((i) => String(rec.cells[i] ?? "").trim().toLowerCase()).join("\u0001");
-  const build = (t, idx) => { const m = new Map(), dup = []; for (const rec of t.records) { const k = keyOf(rec, idx); if (k.split("\u0001").every((s) => s === "")) continue; if (m.has(k)) dup.push({ row: rec.row, key: k.split("\u0001").join(" / ") }); else m.set(k, rec); } return { m, dup }; };
+  const partsOf = (rec, idx) => idx.map((i) => String(rec.cells[i] ?? ""));
+  const show = (key) => key.split("\u0001").map((p) => (p !== p.trim() || /[\u00A0\u2000-\u200B\u202F\u205F\u3000\uFEFF]|\s{2}/.test(p) ? visible(p) : p)).join(" / ");
+  const build = (t, idx) => {
+    const m = new Map(), dup = [];
+    for (const rec of t.records) {
+      const parts = partsOf(rec, idx);
+      if (parts.every((p) => p.trim() === "")) continue; // a blank row, not a key
+      const k = parts.join("\u0001");
+      if (m.has(k)) dup.push({ row: rec.row, key: show(k) }); else m.set(k, { rec, parts });
+    }
+    return { m, dup };
+  };
   const N = build(newT, nk), O = build(oldT, ok);
   const common = newT.headers.filter((h) => h !== "" && oldT.byNorm.has(norm(h)));
   const out = { adds: [], removes: [], changes: [], unchanged: 0, flags: [], columns_only_in_new: newT.headers.filter((h) => h !== "" && !oldT.byNorm.has(norm(h))), columns_only_in_old: oldT.headers.filter((h) => h !== "" && !newT.byNorm.has(norm(h))) };
   for (const d of N.dup) out.flags.push({ code: "duplicate_key", severity: "issue", row: d.row, message: `key ${d.key} appears more than once in the new sheet; a diff by key is unsafe until the key is unique` });
   for (const d of O.dup) out.flags.push({ code: "duplicate_key_previous", severity: "warning", row: d.row, message: `key ${d.key} appears more than once in the previous sheet` });
-  for (const [k, rec] of N.m) {
-    const prev = O.m.get(k);
-    if (!prev) { out.adds.push({ row: rec.row, key: k.split("\u0001").join(" / ") }); continue; }
+  for (const [k, { rec }] of N.m) {
+    const prev = O.m.get(k)?.rec;
+    if (!prev) { out.adds.push({ row: rec.row, key: show(k) }); continue; }
     const cols = [];
     for (const h of common) {
-      const a = String(prev.cells[oldT.byNorm.get(norm(h))] ?? "").trim(), b = String(rec.cells[newT.byNorm.get(norm(h))] ?? "").trim();
-      if (a !== b) cols.push({ column: h, from: a, to: b });
+      const a = String(prev.cells[oldT.byNorm.get(norm(h))] ?? ""), b = String(rec.cells[newT.byNorm.get(norm(h))] ?? "");
+      if (a !== b) cols.push({ column: h, from: a, to: b, ...(a.trim() === b.trim() ? { whitespace_only: true } : {}) });
     }
     if (!cols.length) { out.unchanged++; continue; }
-    out.changes.push({ row: rec.row, key: k.split("\u0001").join(" / "), columns: cols });
+    out.changes.push({ row: rec.row, key: show(k), columns: cols });
     for (const c of cols) {
       const n = norm(c.column);
       const kind = SENSITIVE.find(([, re]) => re.test(n))?.[0];
@@ -1803,19 +1910,37 @@ function bulkDiff(newT, oldT, keyNames, opts) {
         if (!a.bad && !b.bad && !a.empty && !b.empty && a.value > 0) {
           const rel = b.value / a.value - 1;
           if (Math.abs(rel) > opts.maxChange) out.flags.push({ code: "large_budget_change", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${c.from} to ${c.to} (${signedPct(rel)}) is over the ${pctS(opts.maxChange)} limit; confirm it is not a typo or a units slip` });
-          if (rel > 0.2) out.flags.push({ code: "learning_reset_risk", severity: "warning", row: rec.row, column: c.column, message: "a budget move above about 20 percent can send a smart-bidding campaign back into learning on some platforms: confirm in the platform's own documentation and stage the change" });
-        } else if (a.bad || b.bad || a.empty || b.empty) out.flags.push({ code: "budget_unreadable", severity: "issue", row: rec.row, column: c.column, message: `${c.column} "${c.from}" to "${c.to}" is not a plain number` });
+          if (rel > opts.learningReset) out.flags.push({ code: "learning_reset_risk", severity: "warning", row: rec.row, column: c.column, message: `a budget rise above ${pctS(opts.learningReset)} (this one is ${signedPct(rel)}) may send a smart-bidding campaign back into learning on some platforms; ${pctS(opts.learningReset)} is a working default set by --learning-reset-change and not a platform rule: confirm in the platform's own documentation and stage the change` });
+        } else if (a.bad || b.bad || a.empty || b.empty) out.flags.push({ code: "budget_unreadable", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${visible(c.from)} to ${visible(c.to)} is not a plain number` });
+      } else if (kind === "budget_setting") {
+        if (/\btype$/.test(n)) out.flags.push({ code: "budget_type_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}: a change between a shared and a standard budget changes which campaigns draw on the money` });
       } else if (kind === "status") out.flags.push({ code: "status_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}` });
       else if (kind === "bid") out.flags.push({ code: "bid_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}: a change of bid strategy or target can restart learning` });
       else if (kind === "url") out.flags.push({ code: "url_change", severity: "warning", row: rec.row, column: c.column, message: `landing page changed: ${c.from || "(blank)"} to ${c.to || "(blank)"}; check the page loads and keeps its tags` });
+      else if (kind === "tracking") out.flags.push({ code: "tracking_template_change", severity: "warning", row: rec.row, column: c.column, message: `tracking template changed: ${visible(c.from)} to ${visible(c.to)}; a template at the wrong level is overridden and a stray space breaks every click: test a click` });
       else if (kind === "match") out.flags.push({ code: "match_type_change", severity: "warning", row: rec.row, column: c.column, message: `${c.from} to ${c.to}: a match type change shifts which queries match` });
+      else if (kind === "criterion") out.flags.push({ code: "criterion_type_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}: the same text as a different criterion type (for example a keyword against a negative keyword) does the opposite job` });
       else if (kind === "negative") out.flags.push({ code: "negative_change", severity: "warning", row: rec.row, column: c.column, message: `a negative changed: ${c.from || "(blank)"} to ${c.to || "(blank)"}; negatives cut traffic quietly` });
     }
   }
-  for (const [k, rec] of O.m) if (!N.m.has(k)) out.removes.push({ row: rec.row, key: k.split("\u0001").join(" / ") });
+  for (const [k, { rec }] of O.m) if (!N.m.has(k)) out.removes.push({ row: rec.row, key: show(k) });
+  // keys that differ only by whitespace or case, inside one sheet or across the two
+  const loose = new Map();
+  for (const [sheet, X] of [["new", N], ["previous", O]]) for (const [k, { rec, parts }] of X.m) {
+    const lk = looseKey(parts);
+    if (!loose.has(lk)) loose.set(lk, new Map());
+    const g = loose.get(lk);
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push({ sheet, row: rec.row, parts });
+  }
+  for (const g of loose.values()) {
+    if (g.size < 2) continue;
+    const shown = [...g.values()].map((v) => `${v[0].parts.map(visible).join(" / ")} (${v.map((x) => `${x.sheet} row ${x.row}`).join(", ")})`);
+    out.flags.push({ code: "key_whitespace_or_case", severity: "issue", row: [...g.values()][0][0].row, message: `keys that differ only by whitespace or case: ${shown.join(" and ")}; they are compared as different keys and the diff shows an added and a missing row for what may be one entity. Fix the key in the sheet or confirm the editor treats them as two` });
+  }
   const base = O.m.size || 1;
   out.summary = { new_rows: N.m.size, previous_rows: O.m.size, adds: out.adds.length, removes: out.removes.length, changed: out.changes.length, unchanged: out.unchanged, share_changed: round6((out.adds.length + out.removes.length + out.changes.length) / base) };
-  if (out.removes.length) out.flags.push({ code: "rows_removed", severity: "warning", message: `${out.removes.length} rows in the previous sheet are missing from the new one; in most editors a missing row is left alone, not deleted, but confirm the editor's rule before relying on it` });
+  if (out.removes.length) out.flags.push({ code: "rows_removed", severity: "warning", message: `${out.removes.length} rows in the previous sheet are missing from the new one. In most editors a missing row is left alone and not deleted. Confirm the editor's rule before relying on it` });
   if (out.summary.share_changed > opts.maxShare) out.flags.push({ code: "large_change_set", severity: "issue", message: `${pctS(out.summary.share_changed)} of the rows change; stage it in smaller batches so a bad batch is cheap to roll back` });
   if (out.columns_only_in_new.length || out.columns_only_in_old.length) out.flags.push({ code: "columns_differ", severity: "warning", message: `columns only in the new sheet: ${out.columns_only_in_new.join(", ") || "none"}; only in the previous: ${out.columns_only_in_old.join(", ") || "none"}; they are not compared` });
   return out;
@@ -1828,12 +1953,12 @@ function runBulkDiff(args) {
   if (!o.key) throw new UsageError("--key <column[,column]> is required: the columns that identify a row, such as campaign,ad_group,keyword");
   if (o.compare === "-" && input === "-") throw new UsageError("only one of --input and --compare can be stdin");
   const newT = toTable(readText(input, "input"), {}, "input"), oldT = toTable(readText(o.compare, "compare"), {}, "compare");
-  const opts = { maxChange: o["max-change"] === undefined ? 0.5 : parseShare("max-change", o["max-change"]), maxShare: o["max-share"] === undefined ? 0.3 : parseShare("max-share", o["max-share"]) };
-  const d = { command: "bulk-diff", key: o.key.split(",").map((s) => s.trim()).filter(Boolean), thresholds: { max_budget_change: opts.maxChange, max_share_changed: opts.maxShare }, ...bulkDiff(newT, oldT, o.key.split(",").map((s) => s.trim()).filter(Boolean), opts) };
+  const opts = { maxChange: o["max-change"] === undefined ? 0.5 : parseShare("max-change", o["max-change"]), maxShare: o["max-share"] === undefined ? 0.3 : parseShare("max-share", o["max-share"]), learningReset: o["learning-reset-change"] === undefined ? 0.2 : parseShare("learning-reset-change", o["learning-reset-change"]) };
+  const d = { command: "bulk-diff", key: o.key.split(",").map((s) => s.trim()).filter(Boolean), thresholds: { max_budget_change: opts.maxChange, max_share_changed: opts.maxShare, learning_reset_change: opts.learningReset, note: "working defaults, not platform rules" }, ...bulkDiff(newT, oldT, o.key.split(",").map((s) => s.trim()).filter(Boolean), opts) };
   emit(args, d, (x) => {
     const L = ["# Change set against the previous sheet", ""];
     L.push(mdTable(["measure", "count"], Object.entries(x.summary).map(([k, v]) => [k, v])), "");
-    if (x.changes.length) L.push(mdTable(["row", "key", "column", "from", "to"], x.changes.flatMap((c) => c.columns.map((col) => [c.row, c.key, col.column, col.from, col.to]))), "");
+    if (x.changes.length) L.push(mdTable(["row", "key", "column", "from", "to"], x.changes.flatMap((c) => c.columns.map((col) => [c.row, c.key, col.column, col.whitespace_only ? visible(col.from) : col.from, col.whitespace_only ? visible(col.to) : col.to]))), "");
     if (x.adds.length) L.push(`Added: ${x.adds.map((a) => `row ${a.row}`).join(", ")}`, "");
     if (x.removes.length) L.push(`Missing from the new sheet: ${x.removes.map((a) => a.key).join("; ")}`, "");
     for (const f of x.flags) L.push(`- ${f.severity.toUpperCase()} ${f.code}${f.row ? ` (row ${f.row})` : ""}: ${f.message}`);

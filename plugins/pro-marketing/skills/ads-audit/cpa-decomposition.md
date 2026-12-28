@@ -43,9 +43,11 @@ Run the split on more than one grouping: a mix effect hidden in one grouping oft
 Order of suspicion when CVR fell and clicks did not:
 
 1. Is the platform count alone moving? Compare to the business count (orders, qualified leads).
-   Platform conversions down 29 percent with business conversions up 3 percent is a counting problem, not a performance problem.
-2. Is the drop a step or a slope? A step on one date (the script reports `cvr_step_change`) fits a tag, page, form, consent banner, feed or checkout change.
+   Platform conversions down 15 percent with business conversions flat is a counting problem, not a performance problem.
+2. Is the drop a step or a slope? A step on one date fits a tag, page, form, consent banner, feed or checkout change.
    A slope fits fatigue, saturation, seasonality or lead quality drift.
+   The script reports `cvr_step_change` only when a two-proportion test over every split tried is significant at a Bonferroni-corrected level and each side has at least 30 conversions.
+   The 30 is a working default and `--min-step-conversions` changes it.
 3. Does the step line up with a deploy, a consent or CMP change, a tag manager publish, a domain or redirect change, a checkout provider change?
    Ask for the change log and the tag manager version history.
 4. Did the conversion action change (a primary action swapped, a secondary action promoted, a counting rule changed, an import job failed)?
@@ -66,16 +68,23 @@ Missing: inputs that would change the call, named and never estimated.
 Then pick one test or one verification, not a list.
 When the cause is a probable tracking break, the one action is a verification (fire a test conversion and compare, check the tag version history), not a performance change.
 
-## Worked example: CPA up 46 percent, traffic flat
+## Worked example: CPA up 33 percent on a price of reach
 
-Fictional account, USD, two 14-day periods.
-CPA went from 12.50 to 18.25.
-Spend rose 4 percent, clicks rose 2.5 percent, impressions were flat.
-The decomposition shows the CVR part carries 96 percent of the move, CPM 10 percent and CTR minus 6 percent.
-The business count of orders rose 2.6 percent while platform conversions fell 29 percent.
-The daily series shows conversion rate stepping from 5.0 percent to 2.0 percent on one date, with a new creative launched the same week and a budget increase two days before.
+Fictional social account, EUR, two 14-day periods.
+CPA went from 41.67 to 55.61.
+Spend rose 27 percent while impressions fell 5 percent.
+Clicks fell 5 percent and conversions fell 5 percent.
+The decomposition gives CPM from 15.00 to 20.00, which carries 99.7 percent of the CPA move.
+CTR held at 1.2 percent and CVR held near 3.0 percent.
+Platform conversions per business order sat at 1.09 in both periods.
 
-The creative and the budget are red herrings: CTR did not fall and CPM moved 4 percent.
-The step in platform-only conversions with a steady business count points to measurement.
-Call: INVESTIGATE, confidence medium, one action: check the tag manager publish history and the consent banner release for the step date and fire a test conversion.
-Do not recommend pausing the creative or reversing the budget.
+The daily series shows CPM climbing across the last ten days of the second period with no single day that jumps.
+The conversion rate has no step and the business count fell with the platform count.
+That pattern points to the auction or the audience and away from tracking.
+It fits a seasonal bidding peak or a new competitor.
+Both are hypotheses until the evidence arrives.
+
+Call: INVESTIGATE, confidence medium, one action: pull CPM by placement and audience for both periods and the same weeks last year.
+The check that would kill the auction story is CPM rising in only one placement or one audience, which would make it a mix or a targeting change.
+Do not recommend a creative change: CTR and CVR did not move.
+Do not cut budget on this evidence: the loss is in the price of reach and not in post-click quality.

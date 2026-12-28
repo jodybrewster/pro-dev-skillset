@@ -1,7 +1,7 @@
 set -e
 cat > economics.md <<'DATA'
 # Owner economics (paid social, last 28 days)
-Average order value (excluding tax): 120.00
+Average order value (excluding tax): 100.00
 Gross margin after cost of goods: 60 percent
 Payment fees: 3 percent of revenue
 Shipping paid by us: 7.00 per order

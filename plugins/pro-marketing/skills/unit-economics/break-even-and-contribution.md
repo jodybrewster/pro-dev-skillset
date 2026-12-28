@@ -43,6 +43,7 @@ If a correction is missing, say the figure is the optimistic case.
 Margin of safety is ROAS divided by break-even ROAS minus 1.
 A margin of safety under about 10 percent is within the noise of every input: call it break-even.
 That cut-off is a judgement to state, not a standard.
+The script flags `near_break_even` inside plus or minus 10 percent and `--break-even-band` changes the band.
 A target ROAS set at break-even leaves no room for overhead: ask the owner whether fixed costs and a profit target are to be covered and what contribution after ads they want.
 
 ## Lead and sales-led businesses

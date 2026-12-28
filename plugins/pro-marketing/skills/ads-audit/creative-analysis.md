@@ -12,7 +12,8 @@ A naming convention that encodes these makes the read possible: if names are fre
 ## Fair comparison
 
 Ads in the same ad set share an audience and budget, but the platform does not split spend evenly.
-The system funnels spend to the ad it predicts will win early, so spend share is an outcome and not an equal trial.
+The system funnels spend to the ad it predicts will win early.
+Spend share is therefore an outcome and not an equal trial.
 Consequences:
 
 - A creative with 50 clicks and a high conversion rate against one with 5,000 clicks is not a win: the small sample is noisy.

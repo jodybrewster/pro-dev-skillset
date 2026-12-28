@@ -175,4 +175,5 @@ Eval evidence exists for 20 rows and does not exist for the rest.
   Meta Business Help pages returned no readable title and are unverified.
 - Platform-specific thresholds (learning counts, windows, budget overspend rules) are stated as "read the current text" and not as numbers.
 - No live eval run exists.
-- The cadence and thresholds in the reference files (a margin of safety under 10 percent called break-even, a 30 percent change set limit, a 50 percent budget move limit) are working defaults the owner can change with flags.
+- The cadence and thresholds in the reference files are working defaults and not standards.
+  Each has a flag: a margin of safety inside 10 percent is called break-even (`economics --break-even-band`), a change set over 30 percent of rows is staged (`bulk-diff --max-share`), a budget move over 50 percent is flagged (`bulk-diff --max-change`), a budget rise over 20 percent may restart learning (`bulk-diff --learning-reset-change`) and a conversion rate step needs 30 conversions on each side (`decompose --min-step-conversions`).

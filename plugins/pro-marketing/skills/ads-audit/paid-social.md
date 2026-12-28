@@ -43,7 +43,8 @@ Do not output a fatigue score.
 
 - Overlap: two ad sets targeting overlapping audiences compete in the same auction and raise each other's CPM.
 - Size: a small audience (common on LinkedIn) saturates in days: reach plateaus and frequency climbs fast.
-- Broad targeting with strong creative and clean conversion signals often beats narrow interest stacks on the auto-optimising platforms, but this is a test to run and not a rule to assert.
+- Broad targeting with strong creative and clean conversion signals often beats narrow interest stacks on the auto-optimising platforms.
+  Treat that as a test to run and not a rule to assert.
 - Prospecting and retargeting need separate reads: blended ROAS flatters prospecting when retargeting is harvesting demand that was already there.
 - Exclusions: purchasers and recent leads in prospecting ad sets, or else prospecting spend buys existing customers.
 
@@ -52,7 +53,7 @@ Do not output a fatigue score.
 Advantage+ shopping and sales campaigns and Advantage+ audience hand targeting and placement to the system.
 The reporting trade-off: fewer levers and less breakdown visibility, so an existing-customer share is not visible unless the account reports it.
 Ask for the new-customer share the platform reports and treat it as a platform claim.
-Attribution windows differ by column (click and view combinations): a view-through share above a third of reported conversions makes the result sensitive to the window and the real effect uncertain.
+Attribution windows differ by column (click and view combinations): a large view-through share makes the result sensitive to the window and the real effect uncertain (as a rough heuristic and not a platform rule, treat a share above a third as large).
 Breakdown effect: a segment with higher average CPA in a breakdown report may be absorbing the marginal budget at low marginal cost.
 Do not recommend removing a placement or an age group from a breakdown average alone: frame it as a test.
 

@@ -35,7 +35,8 @@ Work from the format documentation the person pastes and write a spec from it wi
 
 The script covers duplicates, required fields, lengths, URLs, budget conflicts inside a group, creative references, allowed values and formula-like cells.
 It does not know an editor's row types or notation: express what you can in the spec and list the rest as not checked.
-Hidden whitespace and the trailing-space key problem show up in `bulk-diff` as an added row and a missing row for what is really one entity.
+`bulk-diff` compares keys and cells exactly as written.
+A key that differs only by whitespace (a trailing or non-breaking space) or case shows up as an added row and a missing row for what may be one entity and the script adds a `key_whitespace_or_case` issue that shows both keys with the hidden characters spelled out.
 
 ## Hand-off
 

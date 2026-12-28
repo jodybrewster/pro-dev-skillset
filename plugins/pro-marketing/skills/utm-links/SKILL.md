@@ -69,16 +69,17 @@ Minimise sensitive output: never echo an email address or a name found in a para
 
 ## Normal example
 
-Input row: url `https://shop.example.test/spring?ref=partner-a#reviews`, source `Newsletter`, medium `email`, campaign `Spring Sale`.
-Output URL: `https://shop.example.test/spring?ref=partner-a&utm_source=newsletter&utm_medium=email&utm_campaign=spring-sale#reviews`.
+Input row: url `https://store.example.test/guides/trail-shoes?ref=reviewer-7#sizing`, source `Partner Digest`, medium `Email`, campaign `Autumn Launch`.
+Output URL: `https://store.example.test/guides/trail-shoes?ref=reviewer-7&utm_source=partner-digest&utm_medium=email&utm_campaign=autumn-launch#sizing`.
 
 ## Difficult case
 
-A 300-row sheet mixes `utm_medium` values `paid_social`, `Paid-Social` and `paidsocial`, two rows carry an email address in `utm_content` and one URL already holds `utm_source=old-list`.
-The batch normalises the three mediums to `paid-social`.
-It stops the two personal-data rows and asks for replacements such as the placement name.
-It replaces `old-list` and names the row in `overwrote_existing`.
-If the team's analytics already holds `paid_social` as a reporting row, say that switching splits history and recommend changing at a clean break such as the first of a month, never inside a running campaign.
+A 120-row sheet mixes `utm_medium` values `cpc`, `CPC` and `paid search`.
+The batch lower-cases `CPC` to `cpc` and turns `paid search` into `paid-search`.
+It then asks which of the two the team reports on, because case and spacing are mechanical and merging two names is the owner's decision.
+One row carries an email address in `utm_campaign`: the batch stops that row and asks for a replacement such as the campaign name.
+One URL already holds `utm_campaign=legacy-2024`: the batch replaces it and names the row in `overwrote_existing`.
+If the team's analytics already holds `paid_search` as a reporting row, say that switching splits history and recommend changing at a clean break such as the first of a month, never inside a running campaign.
 
 ## Failure modes
 

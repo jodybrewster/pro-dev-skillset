@@ -1,13 +1,12 @@
 # Sources for measurement-strategy
 
 On 2026-12-28 each URL below was requested once: it returned a page with the title shown by the vendor and the page text was not read for thresholds.
-Meta Business Help pages and the Microsoft help root returned a page with no readable title, so treat those as unverified.
 Check any threshold or default against the current page before quoting it.
 
 - Google Analytics Help, attribution models and the data-driven model: https://support.google.com/analytics/answer/10596866
 - Google Analytics Help, why Google Ads and Analytics conversion numbers differ: search the Analytics Help centre for the article on comparing Google Ads and Analytics conversions (the article number was not confirmed).
-- Google Ads Help, conversion modelling and consent mode: https://developers.google.com/tag-platform/security/guides/consent (Tag Platform consent mode guide).
-- Meta Business Help Centre, attribution settings and the conversion lift tool: https://www.facebook.com/business/help
+- Google Tag Platform, consent mode: https://developers.google.com/tag-platform/security/guides/consent (checked 2026-12-28; conversion modelling is not covered on this page, unverified).
+- Meta Business Help Centre, attribution settings and the conversion lift tool: https://www.facebook.com/business/help (unverified: link not found 2026-12-28)
 - Google, Meridian marketing mix model documentation: https://developers.google.com/meridian
 - Meta, Robyn marketing mix model: https://facebookexperimental.github.io/Robyn/
 - PyMC Labs, PyMC-Marketing: https://www.pymc-marketing.io/

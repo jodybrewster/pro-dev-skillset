@@ -16,8 +16,8 @@ Add one more for exports: a duplicated event, such as a browser tag and a server
 
 ## Reading the gap
 
-- Roughly 10 to 30 percent between an ad platform and analytics is common.
-- Investigate above about 40 percent, a flipped direction, a sudden shift or a zero.
+- Heuristic, not a standard: a gap of roughly 10 to 30 percent between an ad platform and analytics is often explained by window, model and consent differences.
+- Heuristic, not a standard: investigate above about 40 percent and always for a flipped direction, a sudden shift or a zero.
 - Never state a magnitude for ad blockers, consent loss or browser limits without a source the person supplies.
   Those figures date fast.
 

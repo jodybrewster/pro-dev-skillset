@@ -1,7 +1,6 @@
 # Sources for tracking-audit
 
 On 2026-12-28 each URL below was requested once: it returned a page with the title shown by the vendor and the page text was not read for thresholds.
-Meta Business Help pages and the Microsoft help root returned a page with no readable title, so treat those as unverified.
 Check any threshold or default against the current page before quoting it.
 
 - Google Tag Platform, consent mode overview: https://developers.google.com/tag-platform/security/guides/consent
