@@ -52,7 +52,7 @@ Attaching to a production process needs permission and a plan; ask first.
 
 - Structured logs: one JSON object per line with level, time, message, request or task id and a few fields.
   `structlog` or the standard `logging` with a JSON formatter both work.
-- Log with parameters, not pre-built strings: `log.info("charge", order_id=oid)`.
+- Log with parameters, not pre-built strings: `log.info("charge", order_id=oid)` with structlog, or `log.info("charge", extra={"order_id": oid})` with the standard `logging` module.
 - Never log secrets, tokens, card data or whole payloads.
 - Bind a correlation id at the edge (middleware or task start) so every line carries it.
 - `logging.exception` inside `except` keeps the traceback; do not swallow it.

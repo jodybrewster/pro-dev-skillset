@@ -66,7 +66,7 @@ Use the `/pro-core:pro-dev` command (in pro-core):
 
 - `/pro-core:pro-dev check` - report which install names are present and where.
 - `/pro-core:pro-dev install` - install them.
-- `/pro-core:pro-dev update` - re-run the install. Updates move the pinned commit only when pro-python does, so a new upstream revision is reviewed first.
+- `/pro-core:pro-dev update` - re-run the install. The pinned commit lives in pro-core's engine registry, so it moves only in a reviewed pro-core release and a new upstream revision is read first.
 
 ---
 

@@ -45,8 +45,16 @@ Many slow `def` handlers can exhaust it, so measure rather than assume.
 Produce the table from code.
 
 ```python
+def dep_names(dependant):
+    # Walk nested dependencies; instances such as HTTPBearer() have no __name__.
+    out = []
+    for d in dependant.dependencies:
+        out.append(getattr(d.call, "__name__", type(d.call).__name__))
+        out.extend(dep_names(d))
+    return out
+
 for r in app.routes:
-    deps = [d.call.__name__ for d in getattr(r, "dependant", None).dependencies] if hasattr(r, "dependant") else []
+    deps = dep_names(r.dependant) if hasattr(r, "dependant") else []
     print(r.path, sorted(getattr(r, "methods", [])), deps)
 ```
 
