@@ -1,0 +1,10 @@
+event_name,timestamp,event_id,transaction_id,source,value,currency,attribution_window
+purchase,2025-03-03T10:00:00Z,e1,T100,ga4,50,USD,7d
+purchase,2025-03-03T10:00:05Z,e2,T100,meta,50,USD,28d
+Purchase,2025-03-03T11:00:00Z,e3,T101,ga4,30,USD,7d
+purchase_complete,2025-03-03T12:00:00Z,e4,T102,google_ads,20,USD,7d
+purchase,2025-03-03T12:30:00Z,e1,T103,ga4,10,,7d
+purchase,2025-03-04T09:00:00Z,e6,,ga4,40,USD,7d
+add_to_cart,2025-03-04T09:05:00Z,e7,,ga4,,,7d
+purchase,2025-03-04T10:00:00Z,e8,T104,ga4,,USD,7d
+page_view,2025-03-04T09:10:00Z,e9,,ga4,,,7d

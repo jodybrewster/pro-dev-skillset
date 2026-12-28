@@ -1,0 +1,289 @@
+# Marketing plugin guide
+
+`pro-marketing` is an opt-in plugin for people who work with exported marketing data.
+It reads files you give it and writes new files.
+It never connects to an ad or analytics account.
+
+## Install
+
+```bash
+claude plugin install pro-marketing@pro-dev-skillset
+codex plugin add pro-marketing@pro-dev-skillset
+```
+
+Restart the session after installing.
+The commands need Node 20 or later because the checks run as a small script on your machine.
+
+## The five commands
+
+Every example below is fictional.
+The output excerpts are trimmed from real runs of `plugins/pro-marketing/scripts/marketing.mjs` on the fixtures in `tests/fixtures/marketing/`.
+Each command shows its input file and the script lines that matter.
+The reply you get from Claude is written around those lines.
+
+### /pro-marketing:report
+
+Turns a campaign export into a weekly report.
+Rates come from summed counts, never from an average of campaign rates.
+Every report opens with a disclosure block: currency, time zone, source, attribution window, freshness and missing inputs.
+It describes what happened and never claims why.
+The script takes an optional `--as-of YYYY-MM-DD` date that the freshness check measures against.
+Without it the date is today in UTC, so pass it when you want the same answer twice.
+With `--compare` it sets a second file against the first and flags periods that are not like for like: a different number of distinct dates or a different count of each weekday.
+Two seven-day weeks that start on different weekdays are like for like.
+When the file holds more than one currency it reports each currency apart and never sums them.
+When the file has `business_conversions` and `business_revenue` columns it shows the over-claim ratio.
+
+Input snippet (`weekly-current.csv`):
+
+```
+date,campaign,channel,spend,impressions,clicks,conversions,revenue,currency
+2025-03-03,Alpha Search,google,100.00,1000,100,10,400.00,USD
+2025-03-04,Alpha Search,google,300.00,9000,200,40,1500.00,USD
+2025-03-03,Beta Social,meta,50.00,5000,50,0,0.00,USD
+2025-03-05,Beta Social,meta,150.00,15000,250,0,0.00,USD
+2025-03-05,Gamma Display,google,20.00,4000,40,2,60.00,USD
+```
+
+Run: `report --input weekly-current.csv --compare weekly-previous.csv --as-of 2025-03-07`.
+
+Output excerpt:
+
+```
+## Flags
+
+- partial_period (warning): the latest date in the input (2025-03-05) is within 3 days of 2025-03-07; conversions are often still arriving for recent days (conversion lag), so recent figures may rise
+
+## Currency: USD
+
+| campaign | spend | impressions | clicks | conversions | revenue | CTR | CPC | CPA | ROAS | CVR | Flags |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| (total) | 620.00 | 34,000 | 640 | 52 | 1,960.00 | 1.88% | 0.97 | 11.92 | 3.16x | 8.13% |  |
+| Alpha Search | 400.00 | 10,000 | 300 | 50 | 1,900.00 | 3.00% | 1.33 | 8.00 | 4.75x | 16.67% |  |
+| Beta Social | 200.00 | 20,000 | 300 | 0 | 0.00 | 1.50% | 0.67 | n/a | 0.00x | 0.00% | low_volume |
+
+- Beta Social: CPA n/a (zero conversions)
+- Beta Social: low_volume (conversions 0 < 10); thresholds are min clicks 100, min conversions 10
+```
+
+The comparison table gives each group a change such as `400.00 -> 400.00 (+0.00, +0.0%)`.
+A group missing from the earlier file, here Gamma Display, shows `n/a (no previous)`.
+
+A file with mixed currencies (`mixed-currency.csv`, headers `Day,Campaign Name,Cost,Impr,Clicks,Conv,Conversion Value,Currency,Notes`) maps the common export headers and prints:
+
+```
+- mixed_currency: more than one currency (EUR, USD); figures are reported per currency and never summed across them
+```
+
+A file with `business_conversions` and `business_revenue` columns (`business.csv`) adds the platform against business table.
+The store figure covers a scope, so enter it once on one row and leave the cell empty on the other rows.
+An empty business cell means not reported and never zero.
+The row keeps its spend, clicks and platform figures and the output counts the rows with no business figure:
+
+```
+Rows with no business figure (an empty cell is "not reported", not zero; the row still counts for spend, clicks and platform figures): business_conversions 0 of 2, business_revenue 0 of 2.
+```
+
+Two platform rows that claim 90 purchases each against one store figure of 71 look like this (`--group none` or `--group campaign`; grouping by channel would set the 71 against one platform alone):
+
+```
+Rows with no business figure (an empty cell is "not reported", not zero; the row still counts for spend, clicks and platform figures): business_conversions 1 of 2, business_revenue 1 of 2.
+
+| Scope | platform conv | business conv | platform rev | business rev | over_claim_conversions | over_claim_revenue |
+| --- | --- | --- | --- | --- | --- | --- |
+| (total) | 180 | 71 | 9,000.00 | 3,550.00 | 2.54x | 2.54x |
+```
+
+The business table for `business.csv`:
+
+```
+| campaign | platform conv | business conv | platform rev | business rev | over_claim_conversions | over_claim_revenue |
+| --- | --- | --- | --- | --- | --- | --- |
+| (total) | 50 | 28 | 5,000.00 | 2,800.00 | 1.79x | 1.79x |
+```
+
+### /pro-marketing:ads-audit
+
+Audits an ad performance export.
+Each finding carries its evidence, a confidence level and the confounders to rule out.
+Each signal ends in one call: HOLD, FIX, TEST or INVESTIGATE.
+It proposes at most one prioritised test and changes nothing in any account.
+The evidence comes from the same `report` script run on the recent period with the prior period as `--compare`.
+Pass `--as-of YYYY-MM-DD` for a repeatable freshness check.
+
+Input snippet (`weekly-previous-short.csv` as the prior period, `weekly-current.csv` as the recent one):
+
+```
+date,campaign,channel,spend,impressions,clicks,conversions,revenue,currency
+2025-02-24,Alpha Search,google,200.00,8000,200,20,700.00,USD
+2025-02-25,Alpha Search,google,200.00,8000,200,20,700.00,USD
+```
+
+Run: `report --input weekly-current.csv --compare weekly-previous-short.csv --as-of 2025-03-07`.
+
+Output excerpt:
+
+```
+- partial_period (warning): the latest date in the input (2025-03-05) is within 3 days of 2025-03-07; conversions are often still arriving for recent days (conversion lag), so recent figures may rise
+- unequal_periods: periods differ: current has 3 distinct dates (Mon:1 Tue:1 Wed:1), previous has 2 (Mon:1 Tue:1); changes in raw counts and spend are not like for like
+```
+
+Those two flags decide the call: with periods that are not like for like and recent days still maturing, the answer is HOLD or INVESTIGATE and the confidence is low.
+
+### /pro-marketing:tracking
+
+Checks an exported events file for naming variants, repeated event ids, several sources claiming one order, missing ids, values or currency and mismatches with a tracking spec.
+It explains why platform totals can exceed backend orders.
+It does not read live tags.
+`--window-days` sets the expected attribution window and defaults to 7.
+
+Input snippet (`events.csv`, first rows):
+
+```
+event_name,timestamp,event_id,transaction_id,source,value,currency,attribution_window
+purchase,2025-03-03T10:00:00Z,e1,T100,ga4,50,USD,7d
+purchase,2025-03-03T10:00:05Z,e2,T100,meta,50,USD,28d
+Purchase,2025-03-03T11:00:00Z,e3,T101,ga4,30,USD,7d
+purchase_complete,2025-03-03T12:00:00Z,e4,T102,google_ads,20,USD,7d
+```
+
+Run: `tracking --input events.csv --spec events-spec.json`.
+
+Output excerpt:
+
+```
+- naming_convention: event names that are not snake_case: "Purchase" [rows 4]
+- duplicate_event_id: 1 ids repeat within one source: ga4 event_id e1 (rows 2, 6) [rows 2, 6]
+- overlapping_attribution: 1 orders are claimed as a conversion by more than one source: T100 (ga4, meta) [rows 2, 3]
+- missing_id: 1 conversion events have no transaction_id or order_id [rows 7]
+- window_mismatch: attribution windows differ across sources (ga4: 7d; meta: 28d; google_ads: 7d); expected 7d. Counts from different windows are not comparable [rows 3]
+- not_in_spec: events not in the spec: "Purchase" (1), "purchase_complete" (1), "page_view" (1) [rows 4, 5, 10]
+- spec_event_unseen: spec events never seen: "checkout_started"
+```
+
+### /pro-marketing:utm
+
+Tags a batch of campaign URLs from a CSV.
+Existing query strings and fragments are kept.
+One convention applies: lowercase with hyphens.
+`--case` takes `lower`, `upper` or `keep` and `--separator` takes `-`, `_` or `.`.
+`--out` writes a new CSV with the input columns plus `tagged_url` and `issues`.
+A row with personal data in the URL or in a parameter is blocked: no link is built and no message, JSON field or `--out` cell repeats the URL or the value.
+The messages say "value withheld (personal data)" in its place, also for a URL that fails to parse and for case variants of an email in `utm_content`.
+A number counts as a phone number only in context: a parameter named like a phone (phone, tel, mobile, msisdn, whatsapp, sms) or a value with phone formatting, such as a leading `+` or separators between digit groups, 10 to 15 digits in all.
+Product IDs such as `?variant=39812345678901`, path segments and the value of `utm_id` are never read as phone numbers.
+A column named `id` is not `utm_id`; only `utm_id` or `utm id` maps.
+The output lists which input column became which utm key.
+The script does not predict channels.
+
+Input snippet (`utm-batch.csv`, first rows):
+
+```
+url,utm_source,utm_medium,utm_campaign,utm_content,utm_term
+https://shop.example.com/sale?ref=abc&color=red#reviews,Newsletter,Email,Spring Sale,,
+https://shop.example.com/old?utm_source=legacy&x=1,facebook,paid social,spring sale,,
+https://shop.example.com/signup?email=jane@example.com,google,cpc,brand,,
+```
+
+Output excerpt:
+
+```
+- Mapped columns: url <- url, utm_source <- utm_source, utm_medium <- utm_medium, utm_campaign <- utm_campaign, utm_content <- utm_content, utm_term <- utm_term
+
+| 2 | https://shop.example.com/sale?ref=abc&color=red&utm_source=newsletter&utm_medium=email&utm_campaign=spring-sale#reviews | inconsistent_case, inconsistent_case, inconsistent_case |
+| 3 | https://shop.example.com/old?utm_source=facebook&x=1&utm_medium=paid-social&utm_campaign=spring-sale | inconsistent_case, overwrote_existing |
+| 7 | (not built) | personal_data |
+
+- row 3: overwrote_existing - replaced existing utm_source in the destination URL
+- row 7: personal_data - email address in destination URL; parameter name "email" in destination URL
+```
+
+### /pro-marketing:bulk-check
+
+Preflights a bulk ad sheet against a spec you supply, before your team uploads it with its own tool.
+Without a spec it runs generic checks and says `platform compatibility: unverified (no spec supplied)`.
+If you paste the uploader's documentation it can help you write the spec.
+You review the spec before use.
+
+Input snippet (`ad-sheet.csv`, first rows, with `ad-spec.json` limiting `headline` to 30 characters):
+
+```
+campaign,ad_group,headline,description,final_url,daily_budget,image_ref,status
+Brand,Core,Buy Shoes Today,Great shoes,https://shop.example.com/shoes,20,shoes.png,enabled
+Brand,Core,Buy Shoes Today,Great shoes,https://shop.example.com/shoes,20,shoes.png,enabled
+Brand,Core,A headline that is far too long for thirty chars,Short,https://shop.example.com/shoes,25,shoes.png,paused
+Brand,Boots,Boots Sale,,not a url,20,boots.png,enabled
+```
+
+Run: `bulk-check --input ad-sheet.csv --spec ad-spec.json`.
+
+Output excerpt:
+
+```
+platform compatibility: unverified (checked against the supplied spec only)
+
+## conflicting_budget (5)
+
+- row 2, daily_budget: campaign "Brand" has different budgets on different rows: 20, 25
+
+## duplicate_key (1)
+
+- row 3, campaign+ad_group+headline: same campaign + ad_group + headline as row 2
+
+## too_long (1)
+
+- row 4, headline: headline is 48 characters, the limit is 30
+
+## malformed_url (1)
+
+- row 5, final_url: not a valid http(s) URL: "not a url"
+```
+
+A spec that is not the right shape, for example `"unique": "campaign"` or an `allowed_values` entry that is not an array, stops the run with exit code 2 and a message such as `spec: "unique" must be an array of column-name arrays, for example [["campaign", "headline"]]`.
+
+The same sheet run without `--spec` prints `platform compatibility: unverified (no spec supplied)` and only the generic findings: `conflicting_budget`, `duplicate_row`, `malformed_url`, `missing_field` and `formula_like_cell`.
+The headline length, the duplicate key, the creative list and the allowed values need the spec.
+
+## Minimum inputs
+
+| Command | Minimum |
+|---|---|
+| `/pro-marketing:report` | A CSV with campaign, impressions, clicks, spend and a conversion count. Add revenue for ROAS. A `date` column lets the freshness and comparison checks run. |
+| `/pro-marketing:ads-audit` | Two CSVs (recent and prior period) with date, campaign, channel, spend, impressions, clicks and conversions. Put the ad name in the `campaign` column for creative checks. |
+| `/pro-marketing:tracking` | A CSV with `event_name`, `timestamp` and one of `event_id`, `transaction_id` or `order_id`. Add `source`, `value`, `currency` and `attribution_window` for more checks. |
+| `/pro-marketing:utm` | A CSV with `url`, `utm_source`, `utm_medium` and `utm_campaign`. |
+| `/pro-marketing:bulk-check` | The sheet as CSV. A spec in JSON for platform-specific rules. |
+
+## Anonymise an export before use
+
+1. Delete columns you do not need, especially names, emails, phone numbers and customer ids.
+2. Replace account names and order ids with short labels such as `acct-1` and `T-1001` if the real ones are sensitive.
+3. Keep the dates, counts and the columns the checks use.
+4. Check that no cell starts with `=`, `+`, `-` or `@` unless it is a real number.
+5. Save the copy under a new name and keep the original untouched.
+
+The checks refuse to overwrite their input and treat every cell as data.
+
+## What it does not do
+
+- No live account access.
+  It never logs in to an ad or analytics platform and never asks for credentials.
+- No uploads.
+  It does not upload ads, publish sheets or call a platform API.
+- No spend changes.
+  It does not pause, rename, rebudget or edit anything.
+- No platform compatibility claim without a spec.
+  Without your spec, compatibility is unverified.
+  The plugin never guesses which uploader you use.
+- No causal attribution.
+  A report can say two things moved together.
+  It cannot say one caused the other.
+
+## Upstream material adapted
+
+- Insightful-Pipe/marketing-skills at efba88bf161b501e20b8f900de0f0764291604d7: `skills/bulk-utm-links`, `skills/blended-roas-report`, `skills/ad-creative-fatigue-detector`.
+  MIT, Copyright (c) 2026 InsightfulPipe.
+- coreyhaines31/marketingskills at 52e78c716af775e50b80f72025413872aa0b09b5: `skills/analytics`, `skills/conversion-tracking` (with `references/discrepancies.md`), `skills/attribution` and `skills/ads` audit references.
+  MIT, Copyright (c) 2025 Corey Haines.
+
+The scripts, the disclosure block, the sheet preflight and the eval cases are original to this repo.

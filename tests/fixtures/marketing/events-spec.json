@@ -1,0 +1,5 @@
+{"events":[
+  {"name":"purchase","required":["transaction_id","value","currency"]},
+  {"name":"add_to_cart","required":[]},
+  {"name":"checkout_started","required":[]}
+]}

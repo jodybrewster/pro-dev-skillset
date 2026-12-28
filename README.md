@@ -209,6 +209,7 @@ codex plugin add pro-nextjs@pro-dev-skillset
 codex plugin add pro-astro@pro-dev-skillset
 codex plugin add pro-electron@pro-dev-skillset   # optional: Electron apps
 codex plugin add pro-architecture@pro-dev-skillset   # optional: architecture expertise
+codex plugin add pro-marketing@pro-dev-skillset   # optional: campaign reporting and ad data checks
 codex plugin add pro-design@pro-dev-skillset
 codex plugin add pro-testing@pro-dev-skillset
 codex plugin add pro-data@pro-dev-skillset
@@ -341,6 +342,7 @@ The same skills, grouped by how they're packaged, installed, and attributed.
 **Specialist plugins (opt-in, installed per project, never part of `pro-dev-starter`):**
 
 - **`pro-architecture`** - four entry points: `/pro-architecture:enterprise` (capability maps, portfolio duplication and risk, current, target and transition states across named repositories), `/pro-architecture:solution` (compared options including keeping the existing system, boundaries, contracts, data ownership, quality and recovery targets), `/pro-architecture:technical` (modules, API compatibility, concurrency, failure handling, consistency and idempotency) and `/pro-architecture:review` (a read-only `architecture-reviewer` agent that challenges a proposal, repository or diff and never approves). Works on its own; records decisions with `/pro-ai-sdlc:adr` and feeds `/pro-ai-sdlc-egm:design` when those are installed.
+- **`pro-marketing`** - campaign reporting and ad data checks on exported or pasted data, with no connector or account: `/pro-marketing:report` (weekly report from summed raw counts with a disclosure block), `/pro-marketing:ads-audit` (why a metric moved, with confounders and one prioritised test, read-only), `/pro-marketing:tracking` (event naming, duplicate ids, overlapping attribution), `/pro-marketing:utm` (tagged link batches that keep query strings and fragments) and `/pro-marketing:bulk-check` (ad sheet preflight against a supplied spec, never uploads). A local zero-dependency script does the arithmetic. See [docs/marketing.md](./docs/marketing.md).
 
 **Meta:**
 
@@ -362,6 +364,7 @@ plugins/
   pro-astro/                         # Astro skills (core, upgrade, Cloudflare, Vercel)
   pro-electron/                      # Electron skills (bridge, upgrade, security audit)
   pro-architecture/                  # enterprise, solution, technical architecture and review
+  pro-marketing/                     # campaign reports, ads audit, tracking, UTM and ad sheet checks
   pro-design/                        # design skills
   pro-testing/                       # testing skills
   pro-data/                          # data/auth skills + schema formatting hook
