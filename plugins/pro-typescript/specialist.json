@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "domain": "typescript",
+  "label": "TypeScript and Node.js",
+  "covers": "TypeScript modelling and strict compiler settings, runtime validation at trust boundaries, Node.js service behaviour and ESM packaging and package boundaries in TypeScript monorepos.",
+  "triggers": {
+    "paths": [
+      "**/tsconfig*.json",
+      "**/pnpm-workspace.yaml",
+      "**/turbo.json",
+      "**/nx.json"
+    ],
+    "keywords": [
+      "discriminated union",
+      "type assertion",
+      "branded type",
+      "noUncheckedIndexedAccess",
+      "Zod",
+      "Valibot",
+      "ESM",
+      "CommonJS",
+      "tsconfig",
+      "project references",
+      "floating promise",
+      "AbortController",
+      "graceful shutdown",
+      "moduleResolution",
+      "workspace package",
+      "Turborepo"
+    ]
+  },
+  "design": {
+    "agent": "typescript-reviewer"
+  },
+  "review": {
+    "agent": "typescript-reviewer"
+  }
+}

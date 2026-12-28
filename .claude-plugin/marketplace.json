@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.121.0"
+    "version": "1.122.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -120,6 +120,14 @@
       "name": "pro-platform",
       "source": "./plugins/pro-platform",
       "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
+      "version": "0.1.0",
+      "category": "development",
+      "strict": true
+    },
+    {
+      "name": "pro-typescript",
+      "source": "./plugins/pro-typescript",
+      "description": "Opt-in TypeScript and Node.js expertise. /pro-typescript:model sets strict compiler options and models data so the compiler catches mistakes: discriminated unions, branded types, exhaustiveness, unknown at boundaries, satisfies, no unchecked assertions, and runtime validation with Zod or Valibot at every trust boundary with types inferred from the schema. /pro-typescript:node covers Node.js service behaviour: floating promises and unhandled rejections, AbortController and timeouts, event loop blocking, streams and backpressure, ESM versus CommonJS and exports maps, graceful shutdown, configuration, logging and OpenTelemetry. /pro-typescript:monorepo designs package boundaries in pnpm, npm, Turborepo or Nx workspaces with project references and dependency direction. The read-only typescript-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Framework guidance stays in pro-nextjs and pro-astro.",
       "version": "0.1.0",
       "category": "development",
       "strict": true
