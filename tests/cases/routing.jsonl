@@ -150,3 +150,10 @@
 {"prompt": "Our EF Core orders endpoint runs hundreds of SQL statements per request; use the official dotnet skills to review the queries.", "expect": "dotnet-skills-bridge"}
 {"prompt": "Have a fresh-context reviewer check this C# diff for DI lifetime, disposal and missing CancellationToken bugs.", "expect": ["dotnet-reviewer", "dotnet-async-and-hosting"]}
 {"prompt": "Spring Boot @Transactional does not apply to a private helper method in my Java service; why?", "notOneOf": ["dotnet-async-and-hosting", "dotnet-web-and-data", "dotnet-modernisation", "dotnet-skills-bridge"]}
+{"prompt": "Move our Python repo from requirements.txt to uv with a lock file and turn on mypy strict for the api package.", "expect": "python-typing-and-packaging"}
+{"prompt": "Should this Python type be a Protocol, a TypedDict, a dataclass or a Pydantic model?", "expect": "python-typing-and-packaging"}
+{"prompt": "Review my FastAPI route: it calls requests.get inside async def and builds SQL with an f-string.", "expect": "python-web-services"}
+{"prompt": "Our Django list endpoint runs 200 queries; fix it with select_related or prefetch_related.", "expect": "python-web-services"}
+{"prompt": "Our Celery task retries a card charge with acks_late; is that safe and how do we make it idempotent?", "expect": "python-workers-and-operations"}
+{"prompt": "Install the community uv and pytest skills for Python from the pinned upstream.", "expect": "python-skills-bridge"}
+{"prompt": "Have a fresh-context reviewer check this Python diff for blocking IO in async code, mutable default arguments and broad except clauses.", "expect": ["python-reviewer", "python-web-services"]}

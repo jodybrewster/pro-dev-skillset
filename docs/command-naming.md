@@ -20,7 +20,7 @@ Ten command names in this marketplace are owned by more than one plugin:
 - `design`: `pro-ai-sdlc-egm`, `pro-azure`, `pro-database`
 - `execute`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `incident`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-ship`, `pro-speckit`, `pro-testing`
+- `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-nextjs`, `pro-pdd`, `pro-python`, `pro-ship`, `pro-speckit`, `pro-testing`
 - `intent`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `plan`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `pr-babysit`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
@@ -97,6 +97,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-electron:install` | `pro-electron` |
 | `/pro-nextjs:install` | `pro-nextjs` |
 | `/pro-pdd:install` | `pro-pdd` |
+| `/pro-python:install` | `pro-python` |
 | `/pro-ship:install` | `pro-ship` |
 | `/pro-speckit:install` | `pro-speckit` |
 | `/pro-testing:install` | `pro-testing` |
@@ -138,6 +139,9 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:spec` | `pro-ai-sdlc` |
 | `/pro-architecture:technical` | `pro-architecture` |
 | `/pro-security:threat-model` | `pro-security` |
+| `/pro-python:typing` | `pro-python` |
 | `/pro-quality:validate` | `pro-quality` |
 | `/pro-quality:verify` | `pro-quality` |
 | `/pro-dotnet:web` | `pro-dotnet` |
+| `/pro-python:web` | `pro-python` |
+| `/pro-python:workers` | `pro-python` |
