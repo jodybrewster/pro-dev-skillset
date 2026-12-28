@@ -2177,7 +2177,7 @@
         "mobile-skills-bridge"
       ],
       "kind": "skills-cli",
-      "default": true,
+      "default": false,
       "detect": {
         "all": [
           {
@@ -2320,7 +2320,7 @@
         "mobile-skills-bridge"
       ],
       "kind": "skills-cli",
-      "default": true,
+      "default": false,
       "detect": {
         "all": [
           {
@@ -2412,7 +2412,7 @@
       ],
       "why": "Official Expo and EAS skills from expo/skills that mobile-skills-bridge routes to.",
       "upstream": [
-        "gh api 'repos/expo/skills/git/trees/759923e0f388dbdab41d014a47fbf87a74bf6621?recursive=1' --jq '.tree[] | select(.path | startswith(\\\"plugins/expo/skills/\\\")) | .path' | grep 'SKILL.md$'"
+        "gh api 'repos/expo/skills/git/trees/759923e0f388dbdab41d014a47fbf87a74bf6621?recursive=1' --jq '.tree[] | select(.path | startswith(\"plugins/expo/skills/\")) | .path' | grep 'SKILL.md$'"
       ],
       "note": "Pinned to commit 759923e (MIT, Copyright 650 Industries, Inc.). The URL names the plugins/expo subpath, where the 23 skills live; `skills@1.9.0 add <url> --list` finds them there. Some EAS skills use paid EAS services and say so; the bridge asks before any build or submit step. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
     }
