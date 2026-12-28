@@ -74,6 +74,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-egm:brainstorm` | `pro-egm` |
 | `/pro-quality:constraints` | `pro-quality` |
 | `/pro-design:critique-screen` | `pro-design` |
+| `/pro-platform:delivery` | `pro-platform` |
 | `/pro-ai-sdlc-egm:design` | `pro-ai-sdlc-egm` |
 | `/pro-azure:design` | `pro-azure` |
 | `/pro-database:design` | `pro-database` |
@@ -85,6 +86,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-architecture:enterprise` | `pro-architecture` |
 | `/pro-ai-sdlc:execute` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:execute` | `pro-ai-sdlc-egm` |
+| `/pro-platform:finops` | `pro-platform` |
 | `/pro-core:gh` | `pro-core` |
 | `/pro-egm:goldfish` | `pro-egm` |
 | `/pro-azure:identity` | `pro-azure` |
@@ -116,6 +118,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-ai-sdlc:pr-babysit` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:pr-babysit` | `pro-ai-sdlc-egm` |
 | `/pro-core:pro-dev` | `pro-core` |
+| `/pro-platform:reliability` | `pro-platform` |
 | `/pro-speckit:remove` | `pro-speckit` |
 | `/pro-research:research` | `pro-research` |
 | `/pro-egm:resolve` | `pro-egm` |
