@@ -11,7 +11,7 @@ Facts are from the HTTP resilience and `IHttpClientFactory` pages in [sources.md
 - The typed client is transient.
   Do not capture it in a singleton; inject the factory or register the consumer with a matching lifetime.
 - Secrets for downstream calls come from configuration, never from literals at the call site.
-  The fixture passes a key string at `PaymentService.cs:26`.
+  A string literal such as `"sk_live_..."` in the request code is the fault.
 
 ## The standard resilience handler
 
@@ -58,10 +58,17 @@ builder.Services.AddHttpClient<IPaymentProvider, PaymentProviderClient>(c =>
     .AddStandardResilienceHandler(o =>
     {
         // the capture call carries an idempotency key, so a repeat is safe
+        o.Retry.MaxRetryAttempts = 2;                      // 3 attempts in all
+        o.Retry.Delay = TimeSpan.FromSeconds(1);           // exponential: about 1 s then 2 s
         o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
-        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(20);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
     });
 ```
+
+The arithmetic against the nesting rule: 3 attempts at 5 s is 15 s and the two delays add about 3 s plus jitter, so about 18 s.
+A 30 s total leaves headroom and the third attempt gets its turn.
+A 20 s total with the handler's default retry count and backoff can cut the last attempt short.
+The values above are set explicitly because defaults change between package versions; check current documentation for the defaults before relying on any of them.
 
 If the provider takes no key, add `o.Retry.DisableForUnsafeHttpMethods()` instead.
 

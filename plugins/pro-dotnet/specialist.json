@@ -4,7 +4,7 @@
   "label": ".NET",
   "covers": "C# and .NET: ASP.NET Core, EF Core and Dapper, async and hosted services, resilience, .NET Framework modernisation.",
   "triggers": {
-    "paths": ["**/*.cs", "**/*.csproj", "**/*.sln", "**/Directory.Build.props", "**/Directory.Packages.props"],
+    "paths": ["**/*.csproj", "**/*.sln", "**/Directory.Build.props", "**/Directory.Packages.props"],
     "keywords": ["ASP.NET Core", "EF Core", "Entity Framework", "Dapper", "CancellationToken", "BackgroundService", "IHostedService", "HttpClientFactory", "Polly", ".NET Framework", "NuGet", "MSBuild"]
   },
   "design": { "agent": "dotnet-reviewer" },

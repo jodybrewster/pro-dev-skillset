@@ -54,9 +54,9 @@ API versioning and errors:
 
 ## Example: PaymentService double charge
 
-`tests/fixtures/order-service/src/OrderApi/PaymentService.cs:22` loops three times around `ChargeAsync`.
-Line 30 catches a timeout and tries again.
-The 5 second token cancels the wait, the provider may have captured the charge.
+Fictional retailer Larkspur Supply has a `PaymentService` that loops three times around `ChargeAsync`.
+The loop catches a timeout and tries again.
+The 5 second token cancels the wait but the provider may have captured the charge.
 The retry captures it again.
 
 Fix:

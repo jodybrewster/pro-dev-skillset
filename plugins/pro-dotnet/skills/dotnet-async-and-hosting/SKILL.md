@@ -48,8 +48,8 @@ Ask at most four questions, such as: is the broker redelivery count configured, 
 
 ## Example: fixing OrderEventsConsumer
 
-The fixture `tests/fixtures/order-service/src/OrderApi/OrderEventsConsumer.cs` is a PeekLock consumer.
-Line 30 creates a shipment and marks the order shipped with no check, so a redelivered `OrderPaid` ships twice.
+Fictional retailer Larkspur Supply has `OrderEventsConsumer`, a PeekLock Service Bus consumer.
+Its message handler creates a shipment and marks the order shipped with no check, so a redelivered `OrderPaid` ships twice.
 It also builds the processor in a constructor, logs errors with `Console.Error`, never stops the processor and reuses the injected singleton repositories for every message.
 
 The fix, in order:

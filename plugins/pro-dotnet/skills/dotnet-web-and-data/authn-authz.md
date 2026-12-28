@@ -47,7 +47,7 @@ A token with neither must not reach the code.
   It must be tested because `IgnoreQueryFilters` bypasses it.
   With Dapper every statement carries the tenant predicate as a parameter.
 - Keys that include a tenant: cache keys, file paths, queue message properties and log scopes.
-  The fixture's `tenantCache.ts:18` shows a cache keyed by product only; the same fault in C# is a `MemoryCache` key with no tenant.
+  A typical fault is a `MemoryCache` key built from the product id alone, so two tenants share an entry.
 - Cross-tenant admin features get their own policy and an audit log entry.
 - Tests create two tenants and try every read and write across the boundary.
 

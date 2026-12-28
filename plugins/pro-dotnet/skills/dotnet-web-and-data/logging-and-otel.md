@@ -65,7 +65,7 @@ Keep the connection string in configuration or an environment variable.
 
 ## Faults to look for
 
-- Console writes (`Console.Error.WriteLine`) in place of the logger, as in `OrderEventsConsumer.cs:25` of the fixture.
+- Console writes (`Console.Error.WriteLine`) in place of the logger.
 - `catch (Exception ex) { _logger.LogError(ex.Message); throw; }`, which logs twice and loses the stack.
 - Logging inside a tight loop at `Information`.
 - A health endpoint that logs every probe.

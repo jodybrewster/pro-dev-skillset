@@ -8,6 +8,8 @@ Check current documentation before quoting a default or an API name.
   Used for the `IHostedService` lifecycle and the note to call the base `StartAsync` and `StopAsync`.
 - Background tasks with hosted services in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services
   Used for scoped services in a hosted service, queued background work and the shutdown timeout setting (30 seconds documented).
+- Breaking change in .NET 10, BackgroundService runs all of ExecuteAsync as a Task: https://learn.microsoft.com/en-us/dotnet/core/compatibility/extensions/10.0/backgroundservice-executeasync-task
+  Used for the .NET 10 start-up behaviour of `ExecuteAsync` against .NET 9 and earlier.
 - Generic Host lifecycle events: https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host
   Used for `IHostedLifecycleService` ordering.
 - Dependency injection guidelines: https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines

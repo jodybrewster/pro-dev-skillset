@@ -20,8 +20,10 @@ Hosting facts are as documented on 2026-12-28 in the pages listed in [sources.md
   Pass the token to every await in the loop.
 - If you override `StartAsync` or `StopAsync`, call and await the base method.
 - If the process dies, `StopAsync` may never run, so shutdown is never a place for the only copy of work in flight.
-- `ExecuteAsync` runs until its first await returns control.
-  Code before the first real await blocks host start, so keep start-up work short or move it into `StartAsync` with its own limit.
+- Since .NET 10 the whole of `ExecuteAsync` runs on a background task, so no part of it blocks other services from starting.
+  On .NET 9 and earlier it runs until its first await returns control and the code before the first real await blocks host start.
+  On those versions keep start-up work short or move it into `StartAsync` with its own limit.
+  `StartAsync` still runs its synchronous part during start-up on every version.
 - An unhandled exception in `ExecuteAsync` stops the host by default in current .NET.
   Decide per service: catch, log and continue for a poll loop with a delay and backoff, or let it fail so the orchestrator restarts the process.
   Never catch and spin with no delay.
@@ -84,7 +86,7 @@ Use the insert and catch the unique violation.
 ## Stop the processor cleanly
 
 In `StopAsync` call `StopProcessingAsync` so in-flight handlers finish or are cancelled through their token, then dispose the processor and client.
-A processor started in a constructor and never stopped, as in the fixture, drops handlers mid-flight on shutdown.
+A processor started in a constructor and never stopped, drops handlers mid-flight on shutdown.
 
 ## Checks
 

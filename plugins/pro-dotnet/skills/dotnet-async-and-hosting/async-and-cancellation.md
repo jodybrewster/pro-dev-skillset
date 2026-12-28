@@ -32,7 +32,7 @@ await client.GetAsync(url, cts.Token);
 
 A cancelled call is not a failed call.
 The remote side may have finished the work.
-That is the fault at `PaymentService.cs:30` in the fixture: the 5 second token cancels `ChargeAsync`, the loop retries.
+Take a payment service that wraps `ChargeAsync` in a retry loop: the 5 second token cancels the wait and the loop retries.
 The provider may have charged already.
 Cancel the wait and then ask the provider by key what happened.
 See [dotnet-web-and-data](../dotnet-web-and-data/resilience-and-http.md).
