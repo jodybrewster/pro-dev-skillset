@@ -37,8 +37,9 @@ Quote at most three example ids per finding and prefer row numbers.
 1. Confirm the export has the minimum columns: `event_name`, `timestamp` and at least one of `event_id`, `transaction_id` or `order_id`.
    Add `source`, `value`, `currency` and `attribution_window` when available.
    Missing columns turn their checks into Unknown, not Pass.
-2. Run the checker from this skill directory.
-   `node ../../scripts/marketing.mjs tracking --input <events.csv> [--spec <events.json>] [--window-days 7] --json`
+2. Run the script by its path from the person's working directory, so relative `--input` and `--out` paths resolve in their project.
+   The script is `scripts/marketing.mjs` in the plugin root, the parent of `skills/`; under Claude Code that is `${CLAUDE_PLUGIN_ROOT}/scripts/marketing.mjs`.
+   `node <plugin root>/scripts/marketing.mjs tracking --input <events.csv> [--spec <events.json>] [--window-days 7] --json`
    `--window-days` is the expected attribution window and defaults to 7.
    Exit code 2 means the input is unusable: report why and stop.
    Exit code 0 also covers a run that found issues.

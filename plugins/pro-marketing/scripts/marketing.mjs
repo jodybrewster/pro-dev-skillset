@@ -291,6 +291,8 @@ const OVERCLAIM = {
 function ratio(sums, cols, [num, den]) {
   const missing = [num, den].filter((c) => !cols.has(c));
   if (missing.length) return { value: null, status: "unsupported", reason: `missing column: ${missing.join(", ")}` };
+  const unreported = [num, den].filter((c) => sums[c] === null);
+  if (unreported.length) return { value: null, status: "n/a", reason: `no ${unreported.join(", ")} reported in these rows` };
   if (sums[den] === 0) return { value: null, status: "n/a", reason: `zero ${den}` };
   return { value: round6(sums[num] / sums[den]), status: "ok" };
 }
@@ -326,6 +328,7 @@ function analyseReport(text, label, opts, group) {
     groupCol = "none";
   }
   const skipped = [];
+  const noBusiness = { business_conversions: 0, business_revenue: 0 };
   const dates = new Set();
   const byCurrency = new Map();
   let used = 0;
@@ -334,6 +337,7 @@ function analyseReport(text, label, opts, group) {
     let reason = null;
     for (const c of metricCols) {
       const n = parseNumber(cell(t, rec, c));
+      if (n.empty && BUSINESS_COLS.includes(c)) continue; // not reported, not zero
       if (n.empty) { reason = `empty ${c}`; break; }
       if (n.bad) { reason = `non-numeric ${c}: "${cell(t, rec, c).slice(0, 40)}"`; break; }
       if (n.value < 0) { reason = `negative ${c}`; break; }
@@ -346,6 +350,7 @@ function analyseReport(text, label, opts, group) {
     }
     if (reason) { skipped.push({ row: rec.row, reason }); continue; }
     used++;
+    for (const c of BUSINESS_COLS) if (metricCols.includes(c) && vals[c] === undefined) noBusiness[c]++;
     if (date) dates.add(date);
     const cur = cell(t, rec, "currency") || "(unspecified)";
     if (!byCurrency.has(cur)) byCurrency.set(cur, { total: newSums(metricCols), groups: new Map() });
@@ -366,7 +371,8 @@ function analyseReport(text, label, opts, group) {
     flags.push({ code: "mixed_currency", severity: "issue", message: `more than one currency (${currencies.join(", ")}); figures are reported per currency and never summed across them` });
   }
   const mkEntry = (key, sums) => {
-    const rounded = Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, k === "rows" ? v : round6(v)]));
+    const rep = reportedRows.get(sums);
+    const rounded = Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, k === "rows" ? v : BUSINESS_COLS.includes(k) && rep[k] === 0 ? null : round6(v)]));
     const lv = lowVolume(rounded, cols, opts);
     return { key, sums: rounded, metrics: computeMetrics(rounded, cols), flags: lv.length ? ["low_volume"] : [], low_volume_reasons: lv };
   };
@@ -394,6 +400,7 @@ function analyseReport(text, label, opts, group) {
       unsupported_columns: unsupported,
       group: groupCol,
       has_business_columns: cols.has("business_conversions") || cols.has("business_revenue"),
+      rows_without_business: Object.fromEntries(BUSINESS_COLS.filter((c) => cols.has(c)).map((c) => [c, noBusiness[c]])),
     },
     warnings,
     flags,
@@ -402,8 +409,14 @@ function analyseReport(text, label, opts, group) {
   };
 }
 
-function newSums(cols) { const s = { rows: 0 }; for (const c of cols) s[c] = 0; return s; }
-function addSums(s, vals) { s.rows++; for (const [k, v] of Object.entries(vals)) s[k] += v; }
+const BUSINESS_COLS = ["business_conversions", "business_revenue"];
+// how many rows put a figure into each business column; an empty cell is "not reported", never zero
+const reportedRows = new WeakMap();
+function newSums(cols) { const s = { rows: 0 }; for (const c of cols) s[c] = 0; reportedRows.set(s, { business_conversions: 0, business_revenue: 0 }); return s; }
+function addSums(s, vals) {
+  s.rows++;
+  for (const [k, v] of Object.entries(vals)) { s[k] += v; if (BUSINESS_COLS.includes(k)) reportedRows.get(s)[k]++; }
+}
 
 function change(cur, prev) {
   if (cur.value === null || prev === undefined || prev.value === null) {
@@ -425,7 +438,8 @@ function compareEntries(cur, prev) {
 
 function buildComparison(cur, prev) {
   const flags = [];
-  const same = cur.meta.distinct_dates === prev.meta.distinct_dates && JSON.stringify(cur.meta.weekday_mix) === JSON.stringify(prev.meta.weekday_mix);
+  const mixKey = (m) => Object.entries(m).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}:${v}`).join(",");
+  const same = cur.meta.distinct_dates === prev.meta.distinct_dates && mixKey(cur.meta.weekday_mix) === mixKey(prev.meta.weekday_mix);
   if (cur.meta.distinct_dates !== null && prev.meta.distinct_dates !== null && !same) {
     flags.push({
       code: "unequal_periods", severity: "issue",
@@ -520,7 +534,11 @@ function renderReport(d) {
   for (const w of d.current.warnings) L.push(`- Warning: ${mdInline(w)}`);
   L.push("", "Totals sum the raw counts, then ratios are derived from the sums (row ratios are never averaged).");
   L.push("CTR = clicks / impressions, CPC = spend / clicks, CPA = spend / conversions, ROAS = revenue / spend, CVR = conversions / clicks.");
-  if (m.has_business_columns) L.push("Over-claim = platform-claimed / business (deduplicated backend) numbers.");
+  if (m.has_business_columns) {
+    L.push("Over-claim = platform-claimed / business (deduplicated backend) numbers.");
+    const nb = Object.entries(m.rows_without_business).map(([c, n]) => `${c} ${n} of ${m.rows_used}`).join(", ");
+    L.push(`Rows with no business figure (an empty cell is "not reported", not zero; the row still counts for spend, clicks and platform figures): ${nb}.`);
+  }
   if (m.rows_skipped.length) {
     L.push("", "## Skipped rows", "", "Row 1 is the header.", "");
     for (const s of m.rows_skipped.slice(0, 50)) L.push(`- row ${s.row}: ${mdInline(s.reason)}`);
@@ -592,9 +610,10 @@ const UTM_ALIASES = {
   utm_campaign: ["utm campaign", "campaign", "campaign name"],
   utm_content: ["utm content", "content"],
   utm_term: ["utm term", "term"],
-  utm_id: ["utm id", "id"],
+  utm_id: ["utm id"],
 };
 const UTM_FIELDS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
+const UTM_FIELD_AND_URL = ["url", ...UTM_FIELDS];
 const EMAIL_RE = /[^\s@/?&=#]+@[^\s@/?&=#]+\.[A-Za-z]{2,}/;
 const PERSONAL_PARAM = /^(e-?mail|email_?address|name|first_?name|last_?name|full_?name|surname|phone|phone_?number|mobile|tel|telephone)$/i;
 
@@ -602,26 +621,51 @@ function safeDecode(s) {
   try { return decodeURIComponent(s.replace(/\+/g, " ")); } catch { return s; }
 }
 
-function hasPhoneLike(s) {
-  for (const m of s.matchAll(/\d[\d\s().-]*\d/g)) if (m[0].replace(/\D/g, "").length >= 9) return true;
-  return false;
+const PHONE_PARAM_NAME = /phone|^tel(ephone)?$|mobile|msisdn|whatsapp|(^|[^a-z])sms([^a-z]|$)/i;
+const digitCount = (s) => s.replace(/\D/g, "").length;
+
+// A value that is shaped like a phone number: a leading + or separators (space, dash, dot,
+// parentheses) between digit groups, 10 to 15 digits in all. A bare run of digits is an ID, not a phone.
+function phoneShaped(v) {
+  const s = v.trim();
+  const n = digitCount(s);
+  if (n < 10 || n > 15) return false;
+  if (!/^\+?\s*\(?\d{1,4}\)?([\s.-]+\(?\d{1,5}\)?){1,5}$/.test(s)) return false;
+  const plain = !s.startsWith("+") && !s.includes("(");
+  if (plain && /^(19|20)\d{2}[\s.-]/.test(s)) return false; // looks like a date or timestamp
+  return true;
+}
+
+function phoneLikeValue(v) {
+  return phoneShaped(v) || phoneShaped(safeDecode(v));
+}
+
+// Query parameters of a raw URL string as [name, rawValue] pairs; works on scheme-less text too.
+function queryPairs(urlRaw) {
+  const q = urlRaw.includes("?") ? urlRaw.slice(urlRaw.indexOf("?") + 1).split("#")[0] : "";
+  return q.split("&").filter(Boolean).map((seg) => {
+    const eq = seg.indexOf("=");
+    return [safeDecode(eq < 0 ? seg : seg.slice(0, eq)), eq < 0 ? "" : seg.slice(eq + 1)];
+  });
 }
 
 function personalFindings(urlRaw, utmValues) {
   const found = [];
   const decoded = safeDecode(urlRaw);
   if (EMAIL_RE.test(decoded)) found.push("email address in destination URL");
-  if (hasPhoneLike(decoded)) found.push("phone-number-like digits in destination URL");
-  const q = urlRaw.includes("?") ? urlRaw.slice(urlRaw.indexOf("?") + 1).split("#")[0] : "";
-  for (const seg of q.split("&")) {
-    const k = safeDecode(seg.split("=")[0]);
-    if (k && PERSONAL_PARAM.test(k)) found.push(`parameter name "${k}" in destination URL`);
+  for (const [k, v] of queryPairs(urlRaw)) {
+    if (k) {
+      if (PERSONAL_PARAM.test(k)) found.push(`parameter name "${k}" in destination URL`);
+      if (k.toLowerCase() === "utm_id") continue;
+      if (PHONE_PARAM_NAME.test(k) && digitCount(safeDecode(v)) >= 7) found.push("phone-number-like digits in destination URL");
+    }
+    if (v && phoneLikeValue(v)) found.push("phone-number-like digits in destination URL");
   }
   for (const [f, v] of Object.entries(utmValues)) {
     if (!v) continue;
     const dv = safeDecode(v);
     if (EMAIL_RE.test(dv)) found.push(`email address in ${f}`);
-    if (hasPhoneLike(dv)) found.push(`phone-number-like digits in ${f}`);
+    if (f !== "utm_id" && phoneLikeValue(v)) found.push(`phone-number-like digits in ${f}`);
     if (/(^|[?&;\s])(e-?mail|name|phone)=/i.test(dv)) found.push(`personal parameter name in ${f}`);
   }
   return [...new Set(found)];
@@ -668,6 +712,16 @@ function runUtm(args) {
   if (o.out && o.out === "-") throw new UsageError("--out needs a file path");
   const rows = t.records.map((rec) => ({ rec, row: rec.row, url: cell(t, rec, "url"), raw: Object.fromEntries(UTM_FIELDS.map((f) => [f, cell(t, rec, f)])), issues: [], tagged_url: "" }));
   const add = (r, code, message, extra = {}) => r.issues.push({ code, message, ...extra });
+  // Personal data first: any value that is personal, or that sits in a row that holds personal data,
+  // is withheld from every message, field and output of this run.
+  const WITHHELD = "value withheld (personal data)";
+  const withheldValues = new Set();
+  for (const r of rows) {
+    r.pf = personalFindings(r.url, r.raw);
+    if (r.pf.length) { r.withheld = true; for (const v of Object.values(r.raw)) if (v) withheldValues.add(v); }
+    for (const v of Object.values(r.raw)) if (v && personalFindings("", { x: v }).length) withheldValues.add(v);
+  }
+  const show = (v) => (withheldValues.has(v) ? WITHHELD : `"${v}"`);
   // inconsistent_case across rows, before normalisation
   const caseVariants = {};
   for (const f of UTM_FIELDS) {
@@ -675,8 +729,8 @@ function runUtm(args) {
     for (const [, members] of g) {
       const spellings = [...new Set(members.map((r) => r.raw[f]))];
       if (spellings.length > 1) {
-        for (const r of members) add(r, "inconsistent_case", `${f} "${r.raw[f]}" also appears as ${spellings.filter((s) => s !== r.raw[f]).map((s) => `"${s}"`).join(", ")} (rows ${members.map((x) => x.row).join(", ")})`, { field: f });
-        caseVariants[f] = [...(caseVariants[f] || []), spellings];
+        for (const r of members) add(r, "inconsistent_case", `${f} ${show(r.raw[f])} also appears as ${spellings.filter((s) => s !== r.raw[f]).map(show).join(", ")} (rows ${members.map((x) => x.row).join(", ")})`, { field: f });
+        caseVariants[f] = [...(caseVariants[f] || []), spellings.map((x) => (withheldValues.has(x) ? WITHHELD : x))];
       }
     }
   }
@@ -686,14 +740,13 @@ function runUtm(args) {
     let parsed = null;
     if (!r.url) { add(r, "malformed_url", "url is empty"); ok = false; }
     else {
-      try { parsed = new URL(r.url); } catch { add(r, "malformed_url", `not a valid absolute URL: "${r.url.slice(0, 80)}"`); ok = false; }
+      try { parsed = new URL(r.url); } catch { add(r, "malformed_url", r.withheld ? `not a valid absolute URL (${WITHHELD})` : `not a valid absolute URL: "${r.url.slice(0, 80)}"`); ok = false; }
       if (parsed && !/^https?:$/.test(parsed.protocol)) { add(r, "not_http", `scheme ${parsed.protocol} is not http or https`); ok = false; }
     }
     const missing = ["utm_source", "utm_medium", "utm_campaign"].filter((f) => !r.raw[f]);
     if (missing.length) { add(r, "missing_required", `missing ${missing.join(", ")}`); ok = false; }
-    const pf = personalFindings(r.url, r.raw);
-    // personal data blocks the row: no tagged link is built and the URL is not echoed
-    if (pf.length) { add(r, "personal_data", pf.join("; ")); ok = false; r.withheld = true; }
+    // personal data blocks the row: no tagged link is built and neither the URL nor the value is echoed
+    if (r.pf.length) { add(r, "personal_data", r.pf.join("; ")); ok = false; }
     if (!ok) continue;
     const supplied = {};
     for (const f of UTM_FIELDS) if (r.raw[f]) supplied[f] = normalizeUtm(r.raw[f], conv);
@@ -718,6 +771,8 @@ function runUtm(args) {
     const lines = [csvLine([...t.headers, "tagged_url", "issues"])];
     for (const r of rows) {
       const cells = t.headers.map((_, i) => r.rec.cells[i] ?? "");
+      // a personal value is not copied into the new file either
+      if (r.withheld) UTM_FIELD_AND_URL.forEach((f) => { if (t.col[f] !== undefined && cells[t.col[f]]) cells[t.col[f]] = "(withheld: personal data)"; });
       lines.push(csvLine([...cells, r.tagged_url, r.issues.map((i) => `${i.code}: ${i.message}`).join(" | ")]));
     }
     writeCsvSafely(o.out, input, lines);
@@ -731,6 +786,7 @@ function renderUtm(d) {
   L.push(`- Convention: ${d.convention.description}`);
   L.push(`- Rows: ${d.summary.rows}, tagged: ${d.summary.tagged}, with issues: ${d.summary.rows_with_issues}`);
   L.push("- Row numbers: the header is row 1, the first data row is row 2");
+  L.push(`- Mapped columns: ${Object.entries(d.mapped_columns).map(([k, v]) => `${k} <- ${mdInline(v)}`).join(", ") || "none"}`);
   if (d.unmapped_columns.length) L.push(`- Unmapped columns (kept in --out, not used): ${d.unmapped_columns.map(mdInline).join(", ")}`);
   for (const w of d.warnings) L.push(`- Warning: ${mdInline(w)}`);
   if (d.out) L.push(`- Wrote: \`${mdInline(d.out)}\``);
@@ -923,6 +979,26 @@ function renderTracking(d) {
 
 // ---------------------------------------------------------------- bulk-check
 
+function validateBulkSpec(spec) {
+  const bad = (msg) => { throw new UsageError(`spec: ${msg}`); };
+  const isStr = (v) => typeof v === "string" && v.trim() !== "";
+  const strList = (v) => Array.isArray(v) && v.every(isStr);
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (spec.required !== undefined && !strList(spec.required)) bad('"required" must be an array of column names');
+  if (spec.unique !== undefined && !(Array.isArray(spec.unique) && spec.unique.every((k) => strList(k) && k.length > 0))) bad('"unique" must be an array of column-name arrays, for example [["campaign", "headline"]]');
+  if (spec.max_length !== undefined && !(isObj(spec.max_length) && Object.values(spec.max_length).every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0))) bad('"max_length" must be an object that maps a column name to a non-negative number');
+  if (spec.url_columns !== undefined && !strList(spec.url_columns)) bad('"url_columns" must be an array of column names');
+  if (spec.budget !== undefined && !(isObj(spec.budget) && isStr(spec.budget.column) && isStr(spec.budget.group_by))) bad('"budget" must be an object with string "column" and "group_by"');
+  if (spec.creative_column !== undefined && !isStr(spec.creative_column)) bad('"creative_column" must be a column name');
+  if (spec.creative_list !== undefined && !isStr(spec.creative_list)) bad('"creative_list" must be a file path');
+  if (spec.allowed_values !== undefined) {
+    if (!isObj(spec.allowed_values)) bad('"allowed_values" must be an object that maps a column name to an array of values');
+    for (const [c, list] of Object.entries(spec.allowed_values)) {
+      if (!Array.isArray(list) || !list.every((x) => ["string", "number", "boolean"].includes(typeof x))) bad(`"allowed_values" entry for "${c}" must be an array of strings or numbers`);
+    }
+  }
+}
+
 function runBulk(args) {
   const o = args.opts;
   const input = requireInput(o);
@@ -934,6 +1010,7 @@ function runBulk(args) {
   if (o.spec) {
     spec = readJsonFile(o.spec, "spec");
     if (!spec || typeof spec !== "object" || Array.isArray(spec)) throw new UsageError("spec: expected a JSON object");
+    validateBulkSpec(spec);
     if (spec.creative_list) {
       const lp = path.isAbsolute(spec.creative_list) ? spec.creative_list : path.resolve(path.dirname(path.resolve(o.spec)), spec.creative_list);
       creativeList = new Set(readText(lp, "creative_list").split(/\r?\n/).map((s) => s.trim()).filter(Boolean));

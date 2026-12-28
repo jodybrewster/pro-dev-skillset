@@ -375,3 +375,135 @@ test("utm: personal data blocks the link and is not echoed in the output", () =>
   const md = run(["utm", "--input", fx("utm-batch.csv")]);
   assert.ok(!md.stdout.includes("@example.com"), "no email address in the Markdown output");
 });
+
+// ---------------------------------------------------------------- review fixes
+
+const UTM_HEAD = "url,utm_source,utm_medium,utm_campaign,utm_content\n";
+
+test("utm: a scheme-less URL with an email appears nowhere in Markdown or JSON output", () => {
+  const csv = UTM_HEAD + "shop.example.com/signup?email=jane@example.com,google,cpc,brand,\n";
+  for (const extra of [[], ["--json"]]) {
+    const r = run(["utm", "--input", "-", ...extra], csv);
+    assert.equal(r.status, 0);
+    assert.ok(!r.stdout.includes("jane@example.com"), "no email in output");
+    assert.ok(!r.stdout.includes("shop.example.com/signup"), "no raw URL in output");
+  }
+  const d = json(["utm", "--input", "-"], csv);
+  const row = d.rows[0];
+  assert.deepEqual(row.issues.map((i) => i.code), ["malformed_url", "personal_data"]);
+  assert.match(row.issues[0].message, /value withheld \(personal data\)/);
+});
+
+test("utm: inconsistent-case emails in utm_content are not printed", () => {
+  const csv = UTM_HEAD + "https://a.example/,google,cpc,brand,Jane@Example.com\nhttps://a.example/x,google,cpc,brand,jane@example.com\n";
+  for (const extra of [[], ["--json"]]) {
+    const r = run(["utm", "--input", "-", ...extra], csv);
+    assert.equal(r.status, 0);
+    assert.ok(!/jane@example\.com/i.test(r.stdout), "no email in output");
+  }
+  const d = json(["utm", "--input", "-"], csv);
+  assert.ok(d.rows[0].issues.some((i) => i.code === "inconsistent_case" && /value withheld \(personal data\)/.test(i.message)));
+});
+
+test("utm --out does not copy a personal URL into the new file", () => {
+  const out = join(tmp(), "out.csv");
+  const r = run(["utm", "--input", "-", "--out", out], UTM_HEAD + "https://a.example/?email=jane@example.com,google,cpc,brand,\n");
+  assert.equal(r.status, 0);
+  assert.ok(!readFileSync(out, "utf8").includes("jane@example.com"));
+});
+
+test("utm: product ids and numeric utm_id are not phone numbers", () => {
+  const csv = "url,utm_source,utm_medium,utm_campaign,utm_id\n"
+    + "https://shop.example.com/products/boots?variant=39812345678901,google,cpc,brand,23851234567890123\n"
+    + "https://shop.example.com/p/12345678901234,google,cpc,brand2,\n";
+  const d = json(["utm", "--input", "-"], csv);
+  for (const r of d.rows) {
+    assert.ok(r.tagged_url, `row ${r.row} built`);
+    assert.ok(!r.issues.some((i) => i.code === "personal_data"), `row ${r.row}`);
+  }
+});
+
+test("utm: formatted phone numbers in a phone parameter or in utm_content still block", () => {
+  const csv = UTM_HEAD
+    + "https://a.example/?phone=+1 415 555 0100,google,cpc,brand,\n"
+    + "https://a.example/,google,cpc,brand,+44 20 7946 0958\n"
+    + "https://a.example/?contact=(415) 555-0100,google,cpc,brand,\n";
+  const r = run(["utm", "--input", "-", "--json"], csv);
+  const d = JSON.parse(r.stdout);
+  for (const row of d.rows) assert.ok(row.issues.some((i) => i.code === "personal_data"), `row ${row.row}`);
+  assert.ok(!r.stdout.includes("7946"));
+  assert.ok(!r.stdout.includes("555"));
+});
+
+test("utm: a bare id column is not utm_id, and Markdown lists the mapped columns", () => {
+  const csv = "id,url,utm_source,utm_medium,utm_campaign\n42,https://a.example/,google,cpc,brand\n";
+  const d = json(["utm", "--input", "-"], csv);
+  assert.equal(d.rows[0].tagged_url, "https://a.example/?utm_source=google&utm_medium=cpc&utm_campaign=brand");
+  assert.ok(!d.rows[0].tagged_url.includes("utm_id"));
+  assert.deepEqual(d.unmapped_columns, ["id"]);
+  const md = run(["utm", "--input", "-"], csv).stdout;
+  assert.match(md, /Mapped columns: url <- url, utm_source <- utm_source, utm_medium <- utm_medium, utm_campaign <- utm_campaign/);
+});
+
+test("report --compare: same weekdays in a different order are not unequal_periods", () => {
+  const head = "date,campaign,spend,impressions,clicks,conversions,revenue\n";
+  const week = (days) => head + days.map((d) => `${d},A,10,100,10,1,20`).join("\n") + "\n";
+  const cur = join(tmp(), "cur.csv"), prev = join(tmp(), "prev.csv");
+  writeFileSync(cur, week(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]));
+  writeFileSync(prev, week(["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16"]));
+  const d = json(["report", "--input", cur, "--compare", prev, "--as-of", "2027-02-01"]);
+  assert.ok(!d.flags.some((f) => f.code === "unequal_periods"));
+});
+
+test("bulk-check: a malformed spec exits 2 with a clear message", () => {
+  const sheet = fx("ad-sheet.csv");
+  const cases = {
+    '{"unique": "campaign"}': /"unique" must be an array/,
+    '{"unique": ["campaign"]}': /"unique" must be an array/,
+    '{"required": "campaign"}': /"required" must be an array/,
+    '{"allowed_values": {"status": "paused"}}': /"allowed_values" entry for "status"/,
+    '{"allowed_values": ["status"]}': /"allowed_values" must be an object/,
+    '{"max_length": {"headline": "30"}}': /"max_length"/,
+    '{"url_columns": "final_url"}': /"url_columns"/,
+    '{"budget": {"column": "daily_budget"}}': /"budget"/,
+  };
+  for (const [spec, re] of Object.entries(cases)) {
+    const f = join(tmp(), "spec.json");
+    writeFileSync(f, spec);
+    const r = run(["bulk-check", "--input", sheet, "--spec", f]);
+    assert.equal(r.status, 2, spec);
+    assert.match(r.stderr, re, spec);
+    assert.doesNotMatch(r.stderr, /at .*marketing\.mjs/, "no stack trace");
+  }
+});
+
+test("report: an empty business cell is not reported, not zero, and the row keeps its platform figures", () => {
+  // two platforms each claim 90 purchases, the store recorded 71 once for the campaign
+  const csv = "date,campaign,channel,spend,impressions,clicks,conversions,revenue,business_conversions,business_revenue\n"
+    + "2026-12-01,Spring,meta,100,10000,300,90,4500,,\n"
+    + "2026-12-01,Spring,google,120,12000,320,90,4500,71,3550\n";
+  const d = json(["report", "--input", "-", "--group", "none", "--as-of", "2027-02-01"], csv);
+  const t = usd0(d);
+  assert.equal(d.current.meta.rows_used, 2);
+  assert.equal(t.sums.spend, 220);
+  assert.equal(t.sums.clicks, 620);
+  assert.equal(t.sums.conversions, 180);
+  assert.equal(t.sums.business_conversions, 71);
+  assert.equal(t.metrics.over_claim_conversions.value, 2.535211);
+  assert.deepEqual(d.current.meta.rows_without_business, { business_conversions: 1, business_revenue: 1 });
+  const md = run(["report", "--input", "-", "--group", "none", "--as-of", "2027-02-01"], csv).stdout;
+  assert.match(md, /Rows with no business figure .*business_conversions 1 of 2, business_revenue 1 of 2/);
+});
+
+test("report: a scope where no row reports a business figure shows n/a, not zero", () => {
+  const csv = "date,campaign,spend,impressions,clicks,conversions,revenue,business_conversions,business_revenue\n"
+    + "2026-12-01,A,10,100,10,5,50,,\n"
+    + "2026-12-01,B,10,100,10,5,50,4,40\n";
+  const d = json(["report", "--input", "-", "--as-of", "2027-02-01"], csv);
+  const g = d.current.currencies[0].groups.find((x) => x.key === "A");
+  assert.equal(g.sums.business_conversions, null);
+  assert.equal(g.metrics.over_claim_conversions.status, "n/a");
+  assert.doesNotMatch(JSON.stringify(d), /Infinity|NaN/);
+});
+
+function usd0(d) { return d.current.currencies[0].total; }

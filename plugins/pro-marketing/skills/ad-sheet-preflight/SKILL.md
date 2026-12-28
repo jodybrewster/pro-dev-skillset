@@ -38,8 +38,9 @@ Minimise output: cite row numbers and column names and quote a cell only when th
    List every rule taken from the text and every rule you could not find.
    Leave unknowns out of the spec.
    Ask the person to review the spec before it is used.
-4. Run the checker from this skill directory.
-   `node ../../scripts/marketing.mjs bulk-check --input <sheet.csv> [--spec <spec.json>] --json`
+4. Run the script by its path from the person's working directory, so relative `--input` and `--out` paths resolve in their project.
+   The script is `scripts/marketing.mjs` in the plugin root, the parent of `skills/`; under Claude Code that is `${CLAUDE_PLUGIN_ROOT}/scripts/marketing.mjs`.
+   `node <plugin root>/scripts/marketing.mjs bulk-check --input <sheet.csv> [--spec <spec.json>] --json`
    A relative `creative_list` path in the spec is resolved from the spec's folder.
    Exit code 2 means the input is unusable.
    Exit code 0 also covers a run that found issues.

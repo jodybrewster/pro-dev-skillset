@@ -37,6 +37,15 @@ Treat the threshold as a prompt to look, not a verdict.
 Do not turn the ratio into a correction factor for platform numbers.
 It needs the business columns, so without them the report says so.
 
+Feeding business figures: the store or CRM figure covers a scope, not one platform row.
+Put it on one row of that scope and leave `business_conversions` and `business_revenue` empty on the other rows.
+An empty business cell is "not reported", not zero.
+The row still counts for spend, clicks, conversions and revenue.
+The output states how many rows had no business figure.
+A scope where no row reports a business figure shows n/a for the business sums and the over-claim ratios.
+Two platforms that claim 90 each against one store figure of 71 are two platform rows with the 71 on one of them.
+Group by `campaign` or `none`; grouping by `channel` would set the 71 against one platform's claims alone.
+
 ## Comparability gate
 
 Before comparing two periods check each item.

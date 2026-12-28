@@ -29,7 +29,8 @@ Every report opens with a disclosure block: currency, time zone, source, attribu
 It describes what happened and never claims why.
 The script takes an optional `--as-of YYYY-MM-DD` date that the freshness check measures against.
 Without it the date is today in UTC, so pass it when you want the same answer twice.
-With `--compare` it sets a second file against the first and flags periods that are not like for like.
+With `--compare` it sets a second file against the first and flags periods that are not like for like: a different number of distinct dates or a different count of each weekday.
+Two seven-day weeks that start on different weekdays are like for like.
 When the file holds more than one currency it reports each currency apart and never sums them.
 When the file has `business_conversions` and `business_revenue` columns it shows the over-claim ratio.
 
@@ -74,7 +75,26 @@ A file with mixed currencies (`mixed-currency.csv`, headers `Day,Campaign Name,C
 - mixed_currency: more than one currency (EUR, USD); figures are reported per currency and never summed across them
 ```
 
-A file with `business_conversions` and `business_revenue` columns (`business.csv`) adds the platform against business table:
+A file with `business_conversions` and `business_revenue` columns (`business.csv`) adds the platform against business table.
+The store figure covers a scope, so enter it once on one row and leave the cell empty on the other rows.
+An empty business cell means not reported and never zero.
+The row keeps its spend, clicks and platform figures and the output counts the rows with no business figure:
+
+```
+Rows with no business figure (an empty cell is "not reported", not zero; the row still counts for spend, clicks and platform figures): business_conversions 0 of 2, business_revenue 0 of 2.
+```
+
+Two platform rows that claim 90 purchases each against one store figure of 71 look like this (`--group none` or `--group campaign`; grouping by channel would set the 71 against one platform alone):
+
+```
+Rows with no business figure (an empty cell is "not reported", not zero; the row still counts for spend, clicks and platform figures): business_conversions 1 of 2, business_revenue 1 of 2.
+
+| Scope | platform conv | business conv | platform rev | business rev | over_claim_conversions | over_claim_revenue |
+| --- | --- | --- | --- | --- | --- | --- |
+| (total) | 180 | 71 | 9,000.00 | 3,550.00 | 2.54x | 2.54x |
+```
+
+The business table for `business.csv`:
 
 ```
 | campaign | platform conv | business conv | platform rev | business rev | over_claim_conversions | over_claim_revenue |
@@ -148,7 +168,12 @@ Existing query strings and fragments are kept.
 One convention applies: lowercase with hyphens.
 `--case` takes `lower`, `upper` or `keep` and `--separator` takes `-`, `_` or `.`.
 `--out` writes a new CSV with the input columns plus `tagged_url` and `issues`.
-A row with personal data in the URL or in a parameter is blocked: no link is built and the summary does not repeat the URL.
+A row with personal data in the URL or in a parameter is blocked: no link is built and no message, JSON field or `--out` cell repeats the URL or the value.
+The messages say "value withheld (personal data)" in its place, also for a URL that fails to parse and for case variants of an email in `utm_content`.
+A number counts as a phone number only in context: a parameter named like a phone (phone, tel, mobile, msisdn, whatsapp, sms) or a value with phone formatting, such as a leading `+` or separators between digit groups, 10 to 15 digits in all.
+Product IDs such as `?variant=39812345678901`, path segments and the value of `utm_id` are never read as phone numbers.
+A column named `id` is not `utm_id`; only `utm_id` or `utm id` maps.
+The output lists which input column became which utm key.
 The script does not predict channels.
 
 Input snippet (`utm-batch.csv`, first rows):
@@ -163,6 +188,8 @@ https://shop.example.com/signup?email=jane@example.com,google,cpc,brand,,
 Output excerpt:
 
 ```
+- Mapped columns: url <- url, utm_source <- utm_source, utm_medium <- utm_medium, utm_campaign <- utm_campaign, utm_content <- utm_content, utm_term <- utm_term
+
 | 2 | https://shop.example.com/sale?ref=abc&color=red&utm_source=newsletter&utm_medium=email&utm_campaign=spring-sale#reviews | inconsistent_case, inconsistent_case, inconsistent_case |
 | 3 | https://shop.example.com/old?utm_source=facebook&x=1&utm_medium=paid-social&utm_campaign=spring-sale | inconsistent_case, overwrote_existing |
 | 7 | (not built) | personal_data |
@@ -211,6 +238,8 @@ platform compatibility: unverified (checked against the supplied spec only)
 
 - row 5, final_url: not a valid http(s) URL: "not a url"
 ```
+
+A spec that is not the right shape, for example `"unique": "campaign"` or an `allowed_values` entry that is not an array, stops the run with exit code 2 and a message such as `spec: "unique" must be an array of column-name arrays, for example [["campaign", "headline"]]`.
 
 The same sheet run without `--spec` prints `platform compatibility: unverified (no spec supplied)` and only the generic findings: `conflicting_budget`, `duplicate_row`, `malformed_url`, `missing_field` and `formula_like_cell`.
 The headline length, the duplicate key, the creative list and the allowed values need the spec.

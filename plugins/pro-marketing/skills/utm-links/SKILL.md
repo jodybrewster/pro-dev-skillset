@@ -35,8 +35,9 @@ Minimise sensitive output: never echo an email address or a name found in a para
 
 1. Check the columns.
    Missing required columns end the run with a request for them.
-2. Run the batch tool from this skill directory.
-   `node ../../scripts/marketing.mjs utm --input <links.csv> [--out <tagged.csv>] [--case lower] [--separator -] --json`
+2. Run the script by its path from the person's working directory, so relative `--input` and `--out` paths resolve in their project.
+   The script is `scripts/marketing.mjs` in the plugin root, the parent of `skills/`; under Claude Code that is `${CLAUDE_PLUGIN_ROOT}/scripts/marketing.mjs`.
+   `node <plugin root>/scripts/marketing.mjs utm --input <links.csv> [--out <tagged.csv>] [--case lower] [--separator -] --json`
    `--case` takes `lower`, `upper` or `keep` and `--separator` takes `-`, `_` or `.`.
    `--out` writes the input columns plus `tagged_url` and `issues` to a new file and refuses to overwrite the input.
    Exit code 2 means the input is unusable.

@@ -36,8 +36,9 @@ Any change to money or delivery stays with a human who owns the account.
    One period against one period is not a trend.
 3. Ask for the change history of the period: budget, bid, creative, audience, tracking and page changes with dates.
    If it is not available write MISSING and keep going.
-4. Run the engine from this skill's directory, resolved as `../../scripts/marketing.mjs`:
-   `node ../../scripts/marketing.mjs report --input <recent csv> --compare <prior csv> --group campaign --as-of YYYY-MM-DD --json`
+4. Run the script by its path from the person's working directory, so relative `--input` and `--out` paths resolve in their project.
+   The script is `scripts/marketing.mjs` in the plugin root, the parent of `skills/`; under Claude Code that is `${CLAUDE_PLUGIN_ROOT}/scripts/marketing.mjs`.
+   `node <plugin root>/scripts/marketing.mjs report --input <recent csv> --compare <prior csv> --group campaign --as-of YYYY-MM-DD --json`
    Run it again with `--group channel`.
    `--group` takes only `campaign`, `channel` or `none`, so for creatives run it on an ad-level export whose `campaign` column holds the ad name.
    Pass `--as-of YYYY-MM-DD` so the freshness check is repeatable.

@@ -22,6 +22,7 @@ The agent file is [CLAUDE.md](../CLAUDE.md); the review policy is [REVIEW.md](..
 - [enforce-mode.md](./enforce-mode.md): what still blocks each gate from enforce mode, the evidence it needs, the `warn.log` summary commands and the decision record template.
 - [codex-parity.md](./codex-parity.md): Codex parity for skills and agents in detail.
 - [install-profiles.md](./install-profiles.md): the eight project profiles, the optional engines each one turns on, the three questions a profile never answers and how to change the saved choice.
+- [marketing.md](./marketing.md): the `pro-marketing` plugin guide: the five commands with real output from the script, the minimum inputs, how to anonymise an export and what it does not do.
 - [install-test.md](./install-test.md): the full install test with the demo app, `pro-dev-starter` and Codex.
 - [troubleshooting.md](./troubleshooting.md): symptoms and fixes when a skill, hook or dependency misbehaves.
 - [private-repo.md](./private-repo.md): what changes because the repo is private.
