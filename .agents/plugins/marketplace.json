@@ -110,6 +110,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-database",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-database"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-azure",
       "source": {
         "source": "local",

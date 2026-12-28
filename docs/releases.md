@@ -4,7 +4,7 @@ The current version of every plugin, when it shipped and what it shipped.
 A release row is added or updated in the same PR as the version bump, and each version is tagged `<plugin>--v<version>` after the PR merges (see [RELEASING.md](../RELEASING.md)).
 Dates and commits come from `git log -- plugins/<name>`; the last tag column shows where tagging stood before this table existed.
 
-Marketplace `metadata.version`: 1.117.0.
+Marketplace `metadata.version`: 1.118.0.
 
 | Plugin | Version | Date | What shipped | Commit | Last tag before this table |
 |---|---|---|---|---|---|
@@ -15,6 +15,7 @@ Marketplace `metadata.version`: 1.117.0.
 | pro-azure | 0.1.0 | 2026-12-28 | First release: azure-solution-design, azure-identity and azure-landing-zone-review with `/pro-azure:design`, `/pro-azure:identity` and `/pro-azure:landing-zone`, the read-only azure-reviewer agent with its Codex twin, `specialist.json` for the design and review loop, azure-skills-bridge with two pinned registry rows for microsoft/skills and `/pro-azure:install`, eight eval cases | this PR | none |
 | pro-core | 0.30.4 | 2026-12-28 | Registry rows `azure-architect` (default) and `azure-planner` (opt-in) for pro-azure's azure-skills-bridge, pinned to microsoft/skills a50fc3f. Earlier: The `using-pro-dev` router sends "does the built change still match its design" to `design-drift-check` in pro-ai-sdlc-egm. Earlier: `scripts/cleanup-merged.py`, the shared cleanup of merged worktrees and branches (dry run by default, `--apply` to act) that pro-ai-sdlc, pro-ai-sdlc-egm and pro-ship carry copies of. Earlier: Windows fix: `scripts/pro-dev.py` and `pro-dev-nudge.py` no longer crash on the missing `os.O_NOFOLLOW`, which broke every `/pro-core:pro-dev` call; a symlink is refused by the existing lstat checks there instead | this PR |  |
 | pro-data | 0.4.5 | 2026-07-26 | Hooks merged into one `hooks/hooks.json` | 8597453 (PR 34) | pro-data--v0.2.0 |
+| pro-database | 0.1.0 | 2026-12-28 | First release: database-design, database-engineering and database-operations with `/pro-database:design`, `/pro-database:engineering` and `/pro-database:operations`, the read-only database-reviewer agent with its Codex twin, `specialist.json` for the design and review loop, six eval cases | this PR | none |
 | pro-design | 0.13.4 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-design:install` sees its output and exit code | this PR | pro-design--v0.3.0 |
 | pro-dev-starter | 3.1.8 | 2026-12-28 | Version bump only, because pro-core ships a new version. Earlier: Version bump only, because pro-core and pro-ship ship new versions. Earlier: Version bump only, because pro-ship ships a new version and pro-core, pro-pdd, pro-design, pro-testing and pro-ship ship new versions | this PR | none |
 | pro-egm | 0.4.3 | 2026-12-28 | `/pro-egm:drift` says it is the periodic full audit and that the per-change check lives in `/pro-ai-sdlc-egm:execute`. Earlier: Windows fix: scripts no longer crash on the missing `os.O_NOFOLLOW`; a symlink is refused by an lstat check there instead (`goldfish.py`). Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-egm:install` sees its output and exit code | this PR | none |
