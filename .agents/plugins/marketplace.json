@@ -110,6 +110,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-ai",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-ai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-ml",
       "source": {
         "source": "local",

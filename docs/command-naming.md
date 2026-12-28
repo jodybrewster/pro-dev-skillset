@@ -17,7 +17,7 @@ Ten command names in this marketplace are owned by more than one plugin:
 
 - `adr`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `auto`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
-- `design`: `pro-ai-sdlc-egm`, `pro-azure`, `pro-database`
+- `design`: `pro-ai`, `pro-ai-sdlc-egm`, `pro-azure`, `pro-database`
 - `execute`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `incident`: `pro-ai-sdlc`, `pro-ai-sdlc-egm`
 - `install`: `pro-azure`, `pro-design`, `pro-dotnet`, `pro-egm`, `pro-electron`, `pro-mobile`, `pro-nextjs`, `pro-pdd`, `pro-python`, `pro-ship`, `pro-speckit`, `pro-testing`
@@ -79,6 +79,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-design:critique-screen` | `pro-design` |
 | `/pro-platform:delivery` | `pro-platform` |
 | `/pro-ml:deploy` | `pro-ml` |
+| `/pro-ai:design` | `pro-ai` |
 | `/pro-ai-sdlc-egm:design` | `pro-ai-sdlc-egm` |
 | `/pro-azure:design` | `pro-azure` |
 | `/pro-database:design` | `pro-database` |
@@ -88,6 +89,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-egm:drift` | `pro-egm` |
 | `/pro-database:engineering` | `pro-database` |
 | `/pro-architecture:enterprise` | `pro-architecture` |
+| `/pro-ai:evals` | `pro-ai` |
 | `/pro-ai-sdlc:execute` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:execute` | `pro-ai-sdlc-egm` |
 | `/pro-platform:finops` | `pro-platform` |
@@ -134,6 +136,7 @@ A new command needs no change to the check: adding `plugins/<p>/commands/<n>.md`
 | `/pro-speckit:remove` | `pro-speckit` |
 | `/pro-research:research` | `pro-research` |
 | `/pro-egm:resolve` | `pro-egm` |
+| `/pro-ai:retrieval` | `pro-ai` |
 | `/pro-ai-sdlc:review` | `pro-ai-sdlc` |
 | `/pro-ai-sdlc-egm:review` | `pro-ai-sdlc-egm` |
 | `/pro-architecture:review` | `pro-architecture` |

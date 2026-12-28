@@ -1,0 +1,15 @@
+{
+  "name": "pro-ai",
+  "version": "0.1.0",
+  "description": "Opt-in AI engineering for applications built on large language models, provider-neutral and kept apart from predictive ML (pro-ml). /pro-ai:design covers model and provider choice from the team's own evidence, prompt and context design, structured outputs with validation, tool use with least privilege and human approval for side effects, prompt injection through tool results and retrieved documents, agent design with bounded loops and budgets, and realtime voice latency budgets. /pro-ai:retrieval covers retrieval and grounding: chunking, embeddings, hybrid search and reranking, tenant filters enforced at query time, graph retrieval, citations and refusing when not grounded. /pro-ai:evals covers golden sets, judges calibrated against people, regression gates before a model switch, tracing with redaction, guardrails, cost and latency control and incidents. The read-only ai-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. No model prices or benchmark scores are stated as fact.",
+  "author": {
+    "name": "pro-dev-skillset"
+  },
+  "keywords": [
+    "specialist",
+    "ai"
+  ],
+  "experimental": {
+    "evals": "evals"
+  }
+}

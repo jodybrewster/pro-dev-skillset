@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.126.0"
+    "version": "1.127.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -152,6 +152,14 @@
       "name": "pro-ml",
       "source": "./plugins/pro-ml",
       "description": "Opt-in predictive machine learning engineering, kept apart from generative AI application work (pro-ai). /pro-ml:frame decides whether ML is needed, sets a rules baseline and the cost of each error, checks data quality and prevents leakage with time-based and group splits, preprocessing fitted on training data only and features shared between training and serving. /pro-ml:validate makes experiments reproducible (seeds, data and environment versions, tracking), ties metrics to the decision and the operating threshold, analyses errors by slice, checks fairness across groups and writes model cards. /pro-ml:deploy covers batch or online serving, registry and promotion, shadow and canary releases, rollback, data and concept drift with delayed labels, retraining triggers and runbooks. The read-only ml-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant.",
+      "version": "0.1.0",
+      "category": "development",
+      "strict": true
+    },
+    {
+      "name": "pro-ai",
+      "source": "./plugins/pro-ai",
+      "description": "Opt-in AI engineering for applications built on large language models, provider-neutral and kept apart from predictive ML (pro-ml). /pro-ai:design covers model and provider choice from the team's own evidence, prompt and context design, structured outputs with validation, tool use with least privilege and human approval for side effects, prompt injection through tool results and retrieved documents, agent design with bounded loops and budgets, and realtime voice latency budgets. /pro-ai:retrieval covers retrieval and grounding: chunking, embeddings, hybrid search and reranking, tenant filters enforced at query time, graph retrieval, citations and refusing when not grounded. /pro-ai:evals covers golden sets, judges calibrated against people, regression gates before a model switch, tracing with redaction, guardrails, cost and latency control and incidents. The read-only ai-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. No model prices or benchmark scores are stated as fact.",
       "version": "0.1.0",
       "category": "development",
       "strict": true
