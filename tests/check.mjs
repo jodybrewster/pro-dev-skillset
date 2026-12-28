@@ -190,6 +190,11 @@ function loadModel() {
 // Each check(model) -> { failures: string[], warnings: string[] }
 const checks = {};
 
+// A specialist plugin is an opt-in domain (architecture, marketing, a cloud or a
+// language) that declares the "specialist" keyword in its Claude manifest. It is
+// never part of pro-dev-starter and the using-pro-dev router does not list it.
+const isSpecialist = (p) => Array.isArray(p.manifest?.keywords) && p.manifest.keywords.includes("specialist");
+
 // version-bump law, mechanized: plugin.json == marketplace entry, deps satisfiable
 checks.versions = (m) => {
   const failures = [], warnings = [];
@@ -388,6 +393,8 @@ checks.router = (m) => {
     // skip plugins the router references by family/abbreviation, not exact slug
     if (["pro-starter", "pro-dev-starter", "pro-nextjs", "pro-astro", "pro-electron",
          "pro-data", "pro-design", "pro-spdd", "pro-research"].includes(p.name)) continue;
+    // specialist plugins are opt-in domains the router does not route into
+    if (isSpecialist(p)) continue;
     for (const s of p.skills) {
       if (s.slug === "using-pro-dev") continue;
       if (!text.includes(s.slug)) warnings.push(`router never mentions shipped skill ${p.name}/${s.slug}`);
@@ -420,7 +427,7 @@ checks["pro-dev-starter"] = (m) => {
   // opt-in plugins are intentionally excluded from the default stack
   const OPT_IN = new Set(["pro-nextjs", "pro-astro", "pro-electron", "pro-ai-sdlc", "pro-ai-sdlc-egm", "pro-spdd", "pro-egm", "pro-speckit", "pro-legal", "pro-starter", "pro-dev-starter"]);
   for (const p of m.plugins) {
-    if (OPT_IN.has(p.name)) continue;
+    if (OPT_IN.has(p.name) || isSpecialist(p)) continue;
     if (!sameMktDeps.has(p.name))
       warnings.push(`pro-dev-starter: "${p.name}" is in the marketplace but not in pro-dev-starter dependencies`);
   }

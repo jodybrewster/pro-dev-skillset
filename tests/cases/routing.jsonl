@@ -99,3 +99,15 @@
 {"prompt": "We just deployed to production. Record the deploy and walk me through the post-deploy checks.", "expect": "deployed", "notOneOf": ["ship"], "note": "pro-ship deploy record and post-deploy checks"}
 {"prompt": "Run an Elephant-Goldfish brainstorm on this idea before I write an intent, with options research and a concepts brief.", "expect": "egm-bridge", "note": "EGM brainstorm in front of /intent through pro-egm"}
 {"prompt": "Run an EGM drift report on our design docs against the code.", "expect": "egm-bridge", "note": "EGM drift report through pro-egm; plain doc drift stays with documentation-engineer"}
+{"prompt": "We have three business units that each run their own customer system. Which capabilities overlap and what should the target estate look like?", "expect": "enterprise-architecture", "notOneOf": ["solution-architecture", "technical-architecture"]}
+{"prompt": "Which of our systems run on unsupported runtimes and who owns them? Build me a capability map of the application portfolio.", "expect": "enterprise-architecture", "notOneOf": ["architecture-review"]}
+{"prompt": "Design a more resilient order workflow for our B2B app. We have not set RTO or RPO yet. What are the solution design options, including keeping what we have?", "expect": "solution-architecture", "notOneOf": ["enterprise-architecture", "technical-architecture"]}
+{"prompt": "Compare build vs buy for our notifications system and define the system boundaries and integration contracts.", "expect": "solution-architecture"}
+{"prompt": "How should I make payment capture retry-safe? I need an idempotency key and an outbox so a message is not lost or duplicated.", "expect": "technical-architecture", "notOneOf": ["solution-architecture"]}
+{"prompt": "Lay out the module boundaries and dependency direction for this service and how we version its API without breaking clients.", "expect": "technical-architecture"}
+{"prompt": "Review the architecture of this change that adds a retry loop around the payment charge before I merge it. Is the design sound?", "expect": "architecture-review", "notOneOf": ["requesting-code-review"]}
+{"prompt": "Challenge this architecture proposal for the new order service and poke holes in its failure handling and data ownership.", "expect": "architecture-review", "notOneOf": ["security-architect"]}
+{"prompt": "Before we build, poke holes in this plan for security: tenants upload CSV price lists that we parse server side.", "expect": "security-architect", "notOneOf": ["architecture-review", "solution-architecture"]}
+{"prompt": "I finished my branch, please review the diff for bugs and typos before I open the PR.", "expect": "requesting-code-review", "notOneOf": ["architecture-review"]}
+{"prompt": "Change the primary button colour in button.css and check the contrast.", "notOneOf": ["architecture-review", "solution-architecture", "enterprise-architecture", "technical-architecture"]}
+{"prompt": "Hand docs/designs/order-workflow.md to a fresh-context architecture reviewer subagent and get findings with evidence and severity, no approval.", "expect": ["architecture-reviewer", "architecture-review"]}

@@ -1,0 +1,11 @@
+diff --git a/src/web/styles/button.css b/src/web/styles/button.css
+index 5d2c8a1..e7f0b34 100644
+--- a/src/web/styles/button.css
++++ b/src/web/styles/button.css
+@@ -3,7 +3,7 @@
+ .btn-primary {
+-  background-color: #1d4ed8;
++  background-color: #1e40af;
+   color: #ffffff;
+   border-radius: 4px;
+   padding: 8px 16px;

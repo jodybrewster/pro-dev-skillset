@@ -26,6 +26,7 @@ Copyright lines were read from each upstream's LICENSE on GitHub on 2026-10-16.
 | pro-data | drizzle-schema-definition | [Intense-Visions/harness-engineering](https://github.com/Intense-Visions/harness-engineering) | MIT | Copyright (c) 2026 Intense Visions, Inc. | forked |
 | pro-data | nextauth-patterns | [a5c-ai/babysitter](https://github.com/a5c-ai/babysitter) | MIT | Copyright (c) 2025 A5C AI | forked |
 | pro-data | prisma-schema-patterns | [IvanTorresEdge/molcajete.ai](https://github.com/IvanTorresEdge/molcajete.ai) | MIT | Copyright 2025 Ivan Torres | forked |
+| pro-architecture | technical-architecture (api-and-event-design.md: Hyrum's law, contract first, addition over modification) | [agent-skills](https://github.com/addyosmani/agent-skills) | MIT | Copyright (c) 2025 Addy Osmani | adapted |
 | pro-design | accessibility-audit | [Owl-Listener/designer-skills](https://github.com/Owl-Listener/designer-skills) | MIT | Copyright (c) 2026 MC Dean | forked |
 | pro-design | accessibility-audit (references/accessibility-checklist.md) | [agent-skills](https://github.com/addyosmani/agent-skills) | MIT | Copyright (c) 2025 Addy Osmani | adapted |
 | pro-design | design-token | [Owl-Listener/designer-skills](https://github.com/Owl-Listener/designer-skills) | MIT | Copyright (c) 2026 MC Dean | forked |

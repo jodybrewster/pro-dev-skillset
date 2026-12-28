@@ -98,6 +98,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-architecture",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-architecture"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-design",
       "source": {
         "source": "local",

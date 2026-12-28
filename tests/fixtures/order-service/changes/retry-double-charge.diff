@@ -1,0 +1,29 @@
+diff --git a/src/OrderApi/PaymentService.cs b/src/OrderApi/PaymentService.cs
+index 3f1a2b0..9c4d7e1 100644
+--- a/src/OrderApi/PaymentService.cs
++++ b/src/OrderApi/PaymentService.cs
+@@ -10,10 +10,26 @@ public class PaymentService
+     public async Task CapturePaymentAsync(Guid orderId, decimal amount, CancellationToken ct)
+     {
+-        await _provider.ChargeAsync(orderId, amount, "<payment-api-key>", ct);
++        const int maxAttempts = 3;
++        for (var attempt = 1; attempt <= maxAttempts; attempt++)
++        {
++            try
++            {
++                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
++                cts.CancelAfter(TimeSpan.FromSeconds(5));
++                await _provider.ChargeAsync(orderId, amount, "<payment-api-key>", cts.Token);
++                break;
++            }
++            catch (Exception ex) when (ex is TaskCanceledException || ex is HttpRequestException)
++            {
++                if (attempt == maxAttempts) throw;
++                await Task.Delay(TimeSpan.FromMilliseconds(200 * attempt), ct);
++            }
++        }
++
+         await _orders.MarkPaidAsync(orderId, ct);
+         await _bus.PublishAsync("OrderPaid", new { orderId, amount }, ct);
+     }
+ }
