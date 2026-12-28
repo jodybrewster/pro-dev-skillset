@@ -82,7 +82,7 @@ Use the `/pro-core:pro-dev` command (in pro-core) or `/pro-azure:install`:
 - `/pro-core:pro-dev check` - report which install names are present and where.
 - `/pro-core:pro-dev install` - install the default engine and ask about the optional one.
 - `/pro-core:pro-dev update` - re-run the install.
-  Updates move the pinned commit only when pro-azure and pro-core do, so a new upstream revision is reviewed first.
+  The pinned commits live in pro-core's engine registry, so they move only in a reviewed pro-core release and a new upstream revision is read first.
 
 ---
 
