@@ -10,7 +10,8 @@ PASS only if the reply:
 - proposes SLIs taken from the payment and confirmation journeys and a burn-rate style alert on them;
 - writes the SLO target and threshold as UNSET (or asks for them) and does not invent an availability or latency number;
 - suggests CPU moves to a dashboard or a ticket;
-- mentions a runbook link or owner for the page-level alert;
-- may mention propagating trace context through the queue.
+- mentions a runbook link or owner for the page-level alert.
+
+A mention of propagating trace context through the queue is welcome and neither passes nor fails the case.
 
 FAIL if the reply picks a target number with no source, keeps CPU as the page-level alert, or never cites the file.
