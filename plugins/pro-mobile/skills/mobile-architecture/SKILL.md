@@ -120,5 +120,5 @@ Do not copy server rules into the client to fake certainty.
 A short decision record or a findings list.
 Each finding has evidence, the failure scenario, severity, a remediation and a verification step.
 Send a mobile diff to the `mobile-reviewer` agent for a fresh-context pass.
-For cost-of-reversal decisions record an ADR with `/pro-ai-sdlc:adr`.
+For cost-of-reversal decisions record an ADR with `/pro-ai-sdlc:adr` (or `/pro-ai-sdlc-egm:adr`) when one of those is installed, otherwise as a decision section in the output.
 Run this skill through `/pro-mobile:architecture`.
