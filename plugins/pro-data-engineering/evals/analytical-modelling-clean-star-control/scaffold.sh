@@ -11,7 +11,7 @@ dim_customer: type 2 on region and tier, type 1 on name. Surrogate customer_key,
 dim_product, dim_category, dim_date (no gaps).
 
 ## Relationships
-All one-to-many, single direction from dimension to fact, on surrogate keys. No bidirectional filters. The category bridge is hidden and used only for filtering by membership.
+All one-to-many, single direction from dimension to fact, on surrogate keys. No bidirectional filters on the star. The category bridge is hidden, its relationship to dim_category stays single direction and the membership measures (orders containing a category) reach the fact with TREATAS over the bridge keys, so no fact measure is summed through the bridge.
 
 ## Measures
 Revenue = sum of amount_cents (integer cents, displayed in dollars). Orders = distinct count of order_id (non-additive; never summed across groups). AOV = Revenue divided by Orders with a zero guard. Each has an owner and a source total it reconciles to.

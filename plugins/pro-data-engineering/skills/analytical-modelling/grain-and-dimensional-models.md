@@ -55,8 +55,9 @@ Options, from best to worst:
 4. Sum through the bridge on purpose and label the column "revenue of orders touching the category, overlapping".
    Rarely right and must never be summed across categories.
 
-Test: the sum over categories must equal the total.
-The fixture's unweighted bridge gives 36600 against a source total of 24600.
+Test: the breakdown must sum to the total.
+The fixture's unweighted bridge gives category rows that sum to 36600 against a source total of 24600.
+In a Power BI model the grand total with no category filter still reads 24600 and only the category rows overflow, so the grand total alone does not catch it.
 
 A chasm or fan trap is the same fault seen from two facts: joining two facts through one dimension multiplies rows.
 Aggregate each fact to the shared dimension grain first, then combine.

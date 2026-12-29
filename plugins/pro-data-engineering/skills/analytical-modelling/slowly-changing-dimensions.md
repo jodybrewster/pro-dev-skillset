@@ -5,12 +5,13 @@
 | Type | What happens on change | Use when |
 | --- | --- | --- |
 | 0 | Never changes | Original signup channel, birth date |
-| 1 | Overwrite | Corrections and attributes where only the current value matters (a display name) |
+| 1 | Overwrite on every version of the natural key | Corrections and attributes where only the current value matters (a display name) |
 | 2 | Close the old row and add a new one | Attributes that reports must see as they were (region, tier, owner) |
 | 3 | Keep the previous value in a column | A single "before and after" comparison |
 
 Decide per attribute, not per table.
 A customer dimension can hold name as type 1 and region and tier as type 2.
+A type 1 change overwrites the attribute on every version of the natural key, not only the current row, or old rows keep showing a stale name.
 The cost of type 2 is more rows and a more careful join.
 
 ## Type 2 mechanics

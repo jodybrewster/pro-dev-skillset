@@ -1,18 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   emptyWarehouse, loadProducts, loadCustomers, loadOrders, runPipeline, report, reconcile, truth, src,
-  allocate, saveWarehouse, loadWarehouse, regionsFor,
+  allocate, saveWarehouse, loadWarehouse, regionsFor, sourceTruth,
 } from "../fixtures/data-engineering/pipeline/index.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const RUN = join(ROOT, "tests", "fixtures", "data-engineering", "pipeline", "run.mjs");
 const rev = (rep, key) => rep.rows.find((r) => r.key === key)?.revenue_cents;
+const sourceTruthWith = (extra) => sourceTruth({
+  orderRows: [...src("orders_batch_1.csv"), ...src("orders_batch_2.csv"), ...extra],
+  customerSnapshots: [src("customers_2026-02-28.csv"), src("customers_2026-03-02.csv")],
+});
 const factsOnly = (wh) => JSON.stringify({ f: wh.fact_order_line, d: wh.dim_customer, r: wh.rejects });
 
 // Hand-computed expectations (cents), after dedup, latest version and quarantine:
@@ -34,7 +38,7 @@ test("a duplicate delivered by a retry is dropped and counted, not summed", () =
   assert.equal(report(wh).total.revenue_cents, 24600);
 });
 
-test("replaying a batch or the whole calendar, changes nothing", () => {
+test("replaying a batch or the whole calendar changes nothing", () => {
   const wh = runPipeline();
   const before = JSON.stringify(wh);
   assert.deepEqual(loadOrders(wh, "orders_batch_1", src("orders_batch_1.csv")), { skipped: true });
@@ -213,16 +217,20 @@ test("category weights that do not sum to 10000 are refused at load", () => {
 
 test("a stopped and restarted load from the saved JSON matches a straight run", () => {
   const dir = mkdtempSync(join(tmpdir(), "de-test-"));
-  const path = join(dir, "warehouse.json");
-  const wh = emptyWarehouse();
-  loadProducts(wh, src("products.csv"), src("product_categories.csv"));
-  loadCustomers(wh, src("customers_2026-02-28.csv"));
-  loadOrders(wh, "orders_batch_1", src("orders_batch_1.csv"));
-  saveWarehouse(wh, path);
-  const resumed = loadWarehouse(path);
-  loadCustomers(resumed, src("customers_2026-03-02.csv"));
-  loadOrders(resumed, "orders_batch_2", src("orders_batch_2.csv"));
-  assert.equal(JSON.stringify(resumed), JSON.stringify(runPipeline()));
+  try {
+    const path = join(dir, "warehouse.json");
+    const wh = emptyWarehouse();
+    loadProducts(wh, src("products.csv"), src("product_categories.csv"));
+    loadCustomers(wh, src("customers_2026-02-28.csv"));
+    loadOrders(wh, "orders_batch_1", src("orders_batch_1.csv"));
+    saveWarehouse(wh, path);
+    const resumed = loadWarehouse(path);
+    loadCustomers(resumed, src("customers_2026-03-02.csv"));
+    loadOrders(resumed, "orders_batch_2", src("orders_batch_2.csv"));
+    assert.equal(JSON.stringify(resumed), JSON.stringify(runPipeline()));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the runner exits 0 on the fixed model and 1 on the doubled one", () => {
@@ -232,4 +240,83 @@ test("the runner exits 0 on the fixed model and 1 on the doubled one", () => {
   const bad = spawnSync(process.execPath, [RUN, "--category-model", "unweighted"], { encoding: "utf8" });
   assert.equal(bad.status, 1);
   assert.match(bad.stdout, /expected 24600, got 36600/);
+});
+
+// Hardening: the watermark only moves on rows that passed validation and are not from the future.
+const orderRow = (over) => ({
+  event_id: "EX", order_id: "O-2001", line_no: "1", version: "1", customer_id: "C001", sku: "SKU-ESP", qty: "1",
+  unit_cents: "1500", event_time: "2026-03-03T09:00:00Z", ingested_at: "2026-03-04T01:00:00Z", ...over,
+});
+
+test("an unparseable event_time is rejected and does not poison the watermark", () => {
+  const wh = runPipeline();
+  const before = wh.watermark;
+  const s = loadOrders(wh, "orders_batch_bad_time", [orderRow({ event_id: "EBAD", event_time: "n/a" })]);
+  assert.equal(s.rejected, 1);
+  assert.equal(wh.rejects.at(-1).reason, "bad_event_time");
+  assert.equal(wh.watermark, before);
+  const ok = loadOrders(wh, "orders_batch_ok", [orderRow({ event_id: "EOK", order_id: "O-2002", event_time: "2026-03-02T09:00:00Z" })]);
+  assert.equal(ok.inserted, 1);
+  assert.equal(ok.quarantined, 0);
+});
+
+test("an event_time far ahead of load time is quarantined and does not move the watermark", () => {
+  const wh = runPipeline();
+  const before = wh.watermark;
+  const s = loadOrders(wh, "orders_batch_typo", [orderRow({ event_id: "ETYPO", event_time: "2062-03-03T09:00:00Z" })]);
+  assert.equal(s.future, 1);
+  assert.equal(wh.rejects.at(-1).reason, "future_event_time");
+  assert.equal(wh.fact_order_line.some((f) => f.order_id === "O-2001"), false);
+  assert.equal(wh.watermark, before);
+  const ok = loadOrders(wh, "orders_batch_ok", [orderRow({ event_id: "EOK", order_id: "O-2002", event_time: "2026-03-03T20:00:00Z" })]);
+  assert.equal(ok.inserted, 1);
+  assert.equal(ok.quarantined, 0);
+});
+
+test("replaying an old batch after the watermark moved is a no-op and reconciliation still passes", () => {
+  const wh = runPipeline();
+  const batch3 = [orderRow({ event_id: "E10", order_id: "O-1007", event_time: "2026-03-12T10:00:00Z", ingested_at: "2026-03-13T01:00:00Z" })];
+  loadOrders(wh, "orders_batch_3", batch3);
+  const before = JSON.stringify({ f: wh.fact_order_line, d: wh.dim_customer, r: wh.rejects, w: wh.watermark });
+  wh.load_log = [];
+  const s = loadOrders(wh, "orders_batch_1", src("orders_batch_1.csv"));
+  assert.equal(s.quarantined, 0);
+  assert.equal(s.duplicates_dropped, 3);
+  assert.equal(s.stale_version_dropped, 1);
+  assert.equal(JSON.stringify({ f: wh.fact_order_line, d: wh.dim_customer, r: wh.rejects, w: wh.watermark }), before);
+  const t = sourceTruthWith(batch3);
+  assert.equal(reconcile(wh, report(wh, { by: "total" }), t).ok, true);
+  assert.equal(report(wh).total.revenue_cents, 24600 + 1500);
+});
+
+test("reconcile does not subtract a quarantine record whose line is in the fact table", () => {
+  const wh = runPipeline();
+  const loaded = wh.fact_order_line.find((f) => f.event_id === "E1");
+  wh.rejects.push({ batch_id: "x", reason: "too_late", row: { event_id: loaded.event_id } });
+  assert.equal(reconcile(wh, report(wh), truth()).ok, true);
+});
+
+test("reconciliation checks month and category slices, not only the total", () => {
+  const wh = runPipeline();
+  const month = reconcile(wh, report(wh, { by: "month" }), truth());
+  assert.ok(month.checks.some((c) => c.name === "month 2026-02" && c.ok));
+  const cat = reconcile(wh, report(wh, { by: "category" }), truth());
+  assert.ok(cat.checks.some((c) => c.name === "category Gifts" && c.ok));
+  const broken = report(wh, { by: "category" });
+  broken.rows.find((r) => r.key === "Gifts").revenue_cents += 100;
+  assert.equal(reconcile(wh, broken, truth()).checks.find((c) => c.name === "category Gifts").ok, false);
+});
+
+test("SCD type 1 name change overwrites every version of the natural key", () => {
+  const wh = runPipeline();
+  const rows = src("customers_2026-03-02.csv").map((r) => (r.customer_id === "C002" ? { ...r, name: "Renamed Co" } : r));
+  loadCustomers(wh, rows);
+  const c2 = wh.dim_customer.filter((d) => d.customer_id === "C002");
+  assert.equal(c2.length, 2);
+  assert.ok(c2.every((d) => d.name === "Renamed Co"));
+  // A rename that arrives together with a region change also reaches the old version.
+  const wh2 = emptyWarehouse();
+  loadCustomers(wh2, src("customers_2026-02-28.csv"));
+  loadCustomers(wh2, rows);
+  assert.ok(wh2.dim_customer.filter((d) => d.customer_id === "C002").every((d) => d.name === "Renamed Co"));
 });

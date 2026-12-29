@@ -23,18 +23,22 @@ Keeping them apart keeps the descriptions in context short and keeps routing acc
 
 Statistics shows up in every one of these plugins and one place owns it.
 The `applied-data-analysis` skill in `pro-data-engineering` owns descriptive statistics, intervals, tests, power concepts, experiment design principles such as the unit of randomisation and the limits of causal claims.
-The other plugins keep their specialist content and point to it.
+The other plugins keep their specialist content and carry a minimal safe version of the rules they need, because each plugin installs on its own.
+`pro-marketing` `experiment-design` keeps campaign units, holdouts, geo tests and conversion lags and points to `applied-data-analysis` for peeking, sample ratio mismatch, multiple comparisons and reading a non-significant result.
+`pro-ml` `ml-experiments-and-validation` points to it for comparing runs.
+ORM-level N+1 is application persistence and belongs to `pro-data`.
+`pro-database` `database-engineering` covers the plan and index for the queries an N+1 sends.
 
 | Question | Method owner | Reasoning behind it |
 | --- | --- | --- |
 | Is this difference real, how sure are we, what should the experiment unit be | `applied-data-analysis` | itself |
 | Did a campaign or channel cause incremental revenue | `pro-marketing` `measurement-strategy` for the method (geo holdout, lift test, media mix) | `applied-data-analysis` for the general causal reasoning |
-| Sample size and significance of an ad or landing page test | `pro-marketing` `experiment-design` | `applied-data-analysis` for unit and dependence questions |
+| Sample size and significance of an ad or landing page test | `pro-marketing` `experiment-design` for campaign units, lags and the sample size arithmetic | `applied-data-analysis` for peeking, sample ratio mismatch, multiple comparisons and dependence, when installed. Marketing carries a minimal version for users without it |
 | A model scores well offline and badly in production | `pro-ml` | `applied-data-analysis` for sampling and distribution shift reasoning when asked |
 | Do the numbers in a report match the source | `pro-data-engineering` `data-pipelines` and `analytical-modelling` | none |
 
 When only `pro-data-engineering` is installed, `applied-data-analysis` answers a campaign question with the general reasoning and says that the marketing specialist exists.
-When both are installed, the marketing skill leads on its own method and the two do not repeat each other.
+When both are installed, the marketing skill leads on its own method and defers the general rules to `applied-data-analysis` instead of restating them.
 
 ## Just ask
 
@@ -104,7 +108,7 @@ Over one week six requests arrive.
 | Request | Where it goes | Why |
 | --- | --- | --- |
 | The order lookup page takes 12 seconds on Mondays. Here is the query plan. | `pro-database` `database-engineering` | The cost is in the plan: an estimate far from the actual rows, an index that does not fit. Engine internals |
-| The order history page makes one query per line item through Prisma. | `pro-data` first | The fix is in the ORM call: `include` or a relational query. `pro-database` covers what the burst of queries does to the engine and the pool. Ask it when the question moves there |
+| The order history page makes one query per line item through Prisma. | `pro-data` `prisma-schema-patterns` | An ORM N+1 is found in the ORM query log and fixed with `include`, batching or fewer columns. `pro-database` covers the plan and index of the queries it sends and what the burst does to the pool. Ask it when the question moves there |
 | The warehouse shows duplicate orders after last night's retries. | `pro-data-engineering` `data-pipelines` with `analytical-modelling` | The first step is to check whether the fact table is unique on its grain. Often the load is idempotent and the duplicates come from a many-to-many join in the report, which is a model problem and not an ingestion one |
 | Did the autumn email campaign cause incremental revenue? | `pro-marketing` `measurement-strategy` leads; `applied-data-analysis` supplies the general causal reasoning | A holdout or lift design is the marketing specialist's method. Without `pro-marketing`, `applied-data-analysis` answers with the general limits and what design would earn a causal claim |
 | Predict which customers will churn next quarter. | `pro-ml` | Framing, leakage and validation of a predictive model |

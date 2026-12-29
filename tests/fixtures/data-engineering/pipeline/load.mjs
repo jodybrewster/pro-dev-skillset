@@ -15,7 +15,7 @@ export function loadProducts(wh, products, categories) {
   wh.bridge_product_category = categories.map((c) => ({ sku: c.sku, category: c.category, weight_bp: Number(c.weight_bp) }));
 }
 
-// SCD type 2 on region and tier; the name is type 1 and is overwritten in place.
+// SCD type 2 on region and tier; the name is type 1 and is overwritten on every version of the natural key.
 // Snapshots must arrive in order: a row older than the current version is counted and ignored.
 export function loadCustomers(wh, rows) {
   const stats = { inserted: 0, versioned: 0, unchanged: 0, stale: 0 };
@@ -26,13 +26,13 @@ export function loadCustomers(wh, rows) {
       stats.inserted++;
     } else if (r.effective_date < current.valid_from) {
       stats.stale++;
-    } else if (r.region !== current.region || r.tier !== current.tier) {
-      current.valid_to = r.effective_date;
-      wh.dim_customer.push(newVersion(wh, r));
-      stats.versioned++;
     } else {
-      if (current.name !== r.name) current.name = r.name;
-      stats.unchanged++;
+      for (const d of wh.dim_customer) if (d.customer_id === r.customer_id) d.name = r.name;
+      if (r.region !== current.region || r.tier !== current.tier) {
+        current.valid_to = r.effective_date;
+        wh.dim_customer.push(newVersion(wh, r));
+        stats.versioned++;
+      } else stats.unchanged++;
     }
   }
   relinkFacts(wh);
@@ -55,41 +55,60 @@ export function relinkFacts(wh) {
   }
 }
 
-export function loadOrders(wh, batchId, rows, { allowedLatenessDays = 7 } = {}) {
+// A row can move the watermark only if it passed validation and is not further ahead of its own load time
+// than maxFutureSkewDays. A typo like 2062 is quarantined as future_event_time and the horizon stays put.
+export function loadOrders(wh, batchId, rows, { allowedLatenessDays = 7, maxFutureSkewDays = 1, now = null } = {}) {
   const sum = checksum(rows);
   const seen = wh.load_log.find((l) => l.batch_id === batchId);
   if (seen) {
     if (seen.checksum !== sum) throw new Error(`batch ${batchId} was loaded before with different content`);
     return { skipped: true };
   }
-  const stats = { inserted: 0, updated: 0, duplicates_dropped: 0, stale_version_dropped: 0, late: 0, quarantined: 0, rejected: 0 };
-  const batchMax = rows.reduce((m, r) => (r.event_time > m ? r.event_time : m), "");
-  const priorWatermark = wh.watermark;
-  const horizon = [wh.watermark ?? "", batchMax].sort().at(-1);
+  const stats = { inserted: 0, updated: 0, duplicates_dropped: 0, stale_version_dropped: 0, late: 0, quarantined: 0, future: 0, rejected: 0 };
+  const quarantine = (reason, r) => {
+    const rec = { batch_id: batchId, reason, row: r };
+    const text = JSON.stringify(rec.row);
+    if (!wh.rejects.some((x) => x.reason === reason && JSON.stringify(x.row) === text)) wh.rejects.push(rec);
+  };
 
-  for (const r of rows) {
+  const parsed = rows.map((r) => {
     const row = { ...r, version: Number(r.version), line_no: Number(r.line_no), qty: Number(r.qty), unit_cents: Number(r.unit_cents) };
     const bad = invalid(row);
-    if (bad) { wh.rejects.push({ batch_id: batchId, reason: bad, row: r }); stats.rejected++; continue; }
+    const loadedAt = now !== null ? Date.parse(now) : Date.parse(r.ingested_at);
+    const reference = Number.isNaN(loadedAt) ? Date.now() : loadedAt;
+    const future = !bad && Date.parse(row.event_time) - reference > maxFutureSkewDays * DAY_MS;
+    return { r, row, bad, future };
+  });
 
-    const behindDays = (Date.parse(horizon) - Date.parse(row.event_time)) / DAY_MS;
-    if (behindDays > allowedLatenessDays) {
-      if (!wh.rejects.some((x) => x.reason === "too_late" && x.row.event_id === r.event_id)) wh.rejects.push({ batch_id: batchId, reason: "too_late", row: r });
-      stats.quarantined++;
-      continue;
-    }
+  // The horizon comes only from rows that passed validation, compared as instants and not as strings.
+  let horizon = wh.watermark;
+  for (const p of parsed)
+    if (!p.bad && !p.future && (horizon === null || Date.parse(p.row.event_time) > Date.parse(horizon))) horizon = p.row.event_time;
+  const priorWatermark = wh.watermark;
 
+  for (const { r, row, bad, future } of parsed) {
+    if (bad) { quarantine(bad, r); stats.rejected++; continue; }
+    if (future) { quarantine("future_event_time", r); stats.future++; continue; }
+
+    // Rows already loaded are a no-op however far the watermark has moved since.
     const existing = wh.fact_order_line.find((f) => keyOf(f) === keyOf(row));
     if (existing && existing.version === row.version) {
       if (existing.qty !== row.qty || existing.unit_cents !== row.unit_cents || existing.customer_id !== row.customer_id || existing.sku !== row.sku) {
-        wh.rejects.push({ batch_id: batchId, reason: "conflicting_duplicate", row: r });
+        quarantine("conflicting_duplicate", r);
         stats.rejected++;
       } else stats.duplicates_dropped++;
       continue;
     }
     if (existing && existing.version > row.version) { stats.stale_version_dropped++; continue; }
 
-    const late = priorWatermark !== null && row.event_time < priorWatermark;
+    const behindDays = (Date.parse(horizon) - Date.parse(row.event_time)) / DAY_MS;
+    if (behindDays > allowedLatenessDays) {
+      quarantine("too_late", r);
+      stats.quarantined++;
+      continue;
+    }
+
+    const late = priorWatermark !== null && Date.parse(row.event_time) < Date.parse(priorWatermark);
     const fact = {
       order_id: row.order_id, line_no: row.line_no, version: row.version, event_id: row.event_id,
       customer_id: row.customer_id, customer_key: -1, sku: row.sku, qty: row.qty, unit_cents: row.unit_cents,

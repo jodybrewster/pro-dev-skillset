@@ -19,6 +19,11 @@ Pick the allowed lateness from the observed delay distribution (a high percentil
 State which percentile and which period.
 Never invent the figure: measure it from the data or mark it UNSET.
 
+Compute the maximum only over rows that passed validation, and compare parsed instants and not strings.
+A text value such as "n/a" sorts after every date and a 2062 typo is a valid date far ahead: either one moves the watermark and every genuine event after it looks late.
+Bound the future: quarantine an event whose time is more than a stated skew (for example one day) ahead of its load time, and let it move nothing.
+Check already-loaded keys and versions before the lateness test so replaying an old batch stays a no-op after the watermark has moved.
+
 ## What to do with a late event
 
 | Arrival | Treatment |

@@ -22,8 +22,12 @@ Limits, modes and features change often: check current documentation before rely
   This is also how security filters propagate by default.
 - A many-to-many relationship in Power BI Desktop is modelled with a bridging table that holds the valid key pairs.
   Learn's example relates two dimensions to the bridge with one-to-many relationships.
-  The bridge makes filtering work.
+  The bridge-to-dimension relationship has to let the filter reach the fact table.
+  A single-direction relationship from the bridge to the fact filters the fact by the bridge rows.
+  A category slicer on the other dimension reaches the bridge only with a bidirectional bridge-to-dimension relationship (scoped to the bridge and tested for ambiguous paths) or with `CROSSFILTER` or `TREATAS` inside the measures that need it.
+  Filtering works then.
   It does not make summing a fact measure through it correct: a line that belongs to two categories is counted in each.
+  The grand total with no category filter stays correct and only the category rows overflow, so the check is that the breakdown sums to the total.
   Allocate in the data or avoid summing through the bridge (see `grain-and-dimensional-models.md`).
 - Bidirectional filtering can create ambiguous paths and slow queries.
   Use it only for a stated need and test the totals after enabling it.
