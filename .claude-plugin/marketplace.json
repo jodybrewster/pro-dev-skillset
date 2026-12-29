@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.136.0"
+    "version": "1.137.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -176,7 +176,7 @@
       "name": "pro-testing",
       "source": "./plugins/pro-testing",
       "description": "The Verify phase: native Vitest (unit/component), agent-browser (interactive verification), and Storybook interactions, plus qa-suite \u2014 a bridge to the petrkindlmann/qa-skills library installed on demand via /pro-core:pro-dev install (npx skills add): qa-do/qa-start routers, playwright-automation, visual-testing, api/contract-testing, test-reliability, and QA strategy/risk/planning. Playwright is provided on demand via the qa-suite bridge (/pro-core:pro-dev install), not as a hard plugin dependency. /pro-testing:install sets up its engines when pro-core is installed.",
-      "version": "0.8.4",
+      "version": "0.9.0",
       "category": "development",
       "strict": true
     },
@@ -272,7 +272,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.4.0",
+      "version": "3.5.0",
       "category": "development",
       "strict": true
     },
