@@ -5,7 +5,11 @@
 //
 //   node tests/discovery-eval.mjs                                 # report only
 //   node tests/discovery-eval.mjs --min-precision 0.9 --min-recall 0.7 --max-fpr 0.05
+//   node tests/discovery-eval.mjs --min-precision=0.9             # --flag=value works too
 //   node tests/discovery-eval.mjs --verbose                       # list every miss
+// A gate flag with a missing or non-numeric value exits 2. A conversation turn that differs from its
+// expectation fails the run whether or not a gate is set. PRO_DEV_DISCOVERY_* variables of the caller are
+// not passed on, so a developer's own settings cannot change the result.
 //
 // tests/cases/discovery.jsonl: one prompt per line, { prompt, expect: plugin | null, kind }.
 //   A prompt runs through the real hook with nothing installed and a fresh session, so a hit is the
@@ -14,7 +18,9 @@
 //   of expect-null prompts (near-miss and general) that got any note.
 // tests/cases/discovery-conversations.jsonl: a session of turns, { prompt, expect, resume?, events? }.
 //   expect is null (no note), a plugin (an install note) or "installed:<plugin>" (the one-line note
-//   for an installed plugin). resume names the plugin whose "now active" line the turn must carry.
+//   for a plugin that was active when the session started). resume names the plugin whose "now active"
+//   line the turn must carry; wait names the plugin whose "installed, active after a reload or in a new
+//   session" line the turn must carry.
 //   events run before the turn: install, decline, disable, enable, newSession.
 
 import { spawnSync } from "node:child_process";
@@ -27,10 +33,18 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPTS = join(ROOT, "plugins", "pro-core", "scripts");
 
 const argv = process.argv.slice(2);
-const flag = (n) => argv.includes(n);
-const num = (n) => { const i = argv.indexOf(n); return i === -1 ? null : Number(argv[i + 1]); };
-const verbose = flag("--verbose");
-const gates = { precision: num("--min-precision"), recall: num("--min-recall"), fpr: num("--max-fpr") };
+const usage = (msg) => { console.error(`discovery-eval: ${msg}\nusage: node tests/discovery-eval.mjs [--verbose] [--min-precision N] [--min-recall N] [--max-fpr N]`); process.exit(2); };
+const GATES = { "--min-precision": "precision", "--min-recall": "recall", "--max-fpr": "fpr" };
+const gates = { precision: null, recall: null, fpr: null };
+let verbose = false;
+for (let i = 0; i < argv.length; i++) {
+  const [name, inline] = argv[i].startsWith("--") && argv[i].includes("=") ? [argv[i].slice(0, argv[i].indexOf("=")), argv[i].slice(argv[i].indexOf("=") + 1)] : [argv[i], undefined];
+  if (name === "--verbose" && inline === undefined) { verbose = true; continue; }
+  if (!(name in GATES)) usage(`unknown argument ${argv[i]}`);
+  const raw = inline !== undefined ? inline : argv[++i];
+  if (raw === undefined || raw.trim() === "" || raw.startsWith("--") || !Number.isFinite(Number(raw))) usage(`${name} needs a number, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
+  gates[GATES[name]] = Number(raw);
+}
 
 const jsonl = (p) => readFileSync(p, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 const singles = jsonl(join(ROOT, "tests", "cases", "discovery.jsonl"));
@@ -76,19 +90,21 @@ os.environ.pop("PRO_DEV_DISCOVERY_DISABLED", None)
 INSTALL = re.compile(r"The (\\S+) plugin from the")
 INSTALLED = re.compile(r"the (\\S+) plugin is installed and enabled")
 RESUME = re.compile(r"the (\\S+) plugin is now active")
+WAIT = re.compile(r"the (\\S+) plugin is installed in this project but is not active")
 
 def parse(text):
     if not text:
-        return {"note": None, "resume": None}
-    m, i, r = INSTALL.search(text), INSTALLED.search(text), RESUME.search(text)
+        return {"note": None, "resume": None, "wait": None}
+    m, i, r, w = INSTALL.search(text), INSTALLED.search(text), RESUME.search(text), WAIT.search(text)
     note = m.group(1) if m else ("installed:" + i.group(1) if i else None)
-    return {"note": note, "resume": r.group(1) if r else None}
+    return {"note": note, "resume": r.group(1) if r else None, "wait": w.group(1) if w else None}
 
 def world(tag, files, installed, disabled, config):
     base = os.path.join(work, tag)
     repo = os.path.join(base, "repo"); home = os.path.join(base, "home"); plugins = os.path.join(base, "plugins")
-    for d in (os.path.join(repo, ".git"), home, plugins, os.path.join(base, "state")):
+    for d in (os.path.join(repo, ".git"), home, plugins):
         os.makedirs(d, exist_ok=True)
+    os.makedirs(os.path.join(base, "state"), mode=0o700, exist_ok=True)
     os.environ.update({"PRO_DEV_PLUGINS_ROOT": plugins, "PRO_DEV_CLAUDE_HOME": home,
                        "PRO_DEV_DISCOVERY_STATE": os.path.join(base, "state"),
                        "PRO_DEV_DISCOVERY_FILES": json.dumps(files)})
@@ -147,8 +163,9 @@ print(json.dumps(out))
 `;
 
 const t0 = Date.now();
+const childEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("PRO_DEV_DISCOVERY_")));
 const r = spawnSync("python3", ["-c", harness, SCRIPTS, catalog, work], {
-  input: JSON.stringify({ singles, convs }), encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+  input: JSON.stringify({ singles, convs }), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: childEnv,
 });
 rmSync(work, { recursive: true, force: true });
 if (r.error || r.status !== 0) {
@@ -184,9 +201,9 @@ convs.forEach((c, ci) => {
   c.turns.forEach((t, ti) => {
     turns++;
     const g = got.convs[ci][ti];
-    const wantNote = t.expect ?? null, wantResume = t.resume ?? null;
-    if (g.note === wantNote && g.resume === wantResume) turnOk++;
-    else convMisses.push(`${c.id} turn ${ti + 1}: expected note ${wantNote} resume ${wantResume}, got note ${g.note} resume ${g.resume} - "${t.prompt}"`);
+    const wantNote = t.expect ?? null, wantResume = t.resume ?? null, wantWait = t.wait ?? null;
+    if (g.note === wantNote && g.resume === wantResume && g.wait === wantWait) turnOk++;
+    else convMisses.push(`${c.id} turn ${ti + 1}: expected note ${wantNote} resume ${wantResume} wait ${wantWait}, got note ${g.note} resume ${g.resume} wait ${g.wait} - "${t.prompt}"`);
   });
 });
 
@@ -204,7 +221,7 @@ const fails = [];
 if (gates.precision !== null && precision < gates.precision) fails.push(`precision ${pct(precision)} is below ${pct(gates.precision)}`);
 if (gates.recall !== null && recall < gates.recall) fails.push(`recall ${pct(recall)} is below ${pct(gates.recall)}`);
 if (gates.fpr !== null && fpr > gates.fpr) fails.push(`false-positive rate ${pct(fpr)} is above ${pct(gates.fpr)}`);
-if (convMisses.length && (gates.precision !== null || gates.recall !== null)) fails.push(`${convMisses.length} conversation turn(s) differ from expectation`);
+if (convMisses.length) fails.push(`${convMisses.length} conversation turn(s) differ from expectation`);
 if (fails.length) {
   for (const f of fails) console.error("FAIL: " + f);
   process.exit(1);

@@ -25,6 +25,15 @@ This skill only looks at the plugins of this marketplace and never searches the 
    CM="${CLAUDE_PLUGIN_ROOT}/scripts/capability_match.py"
    ```
 
+   Codex does not set `CLAUDE_PLUGIN_ROOT`.
+   There, find the script relative to the installed plugin: it is `scripts/capability_match.py` inside the installed pro-core folder, for example
+
+   ```bash
+   CM="$(find "${CODEX_HOME:-$HOME/.codex}" -path '*pro-core*' -name capability_match.py 2>/dev/null | head -n 1)"
+   ```
+
+   If that finds nothing, say so and ask the person to run the check from a Claude Code session; do not guess a path.
+
 2. To answer "is there a plugin for this", run `suggest` with the request in the person's own words.
 
    ```bash
@@ -64,13 +73,14 @@ After a yes, run the install command that `suggest` or `list` printed.
 - Claude Code: `claude plugin install <name>@pro-dev-skillset --scope project`.
   The plugin is not active until the person runs `/reload-plugins` or starts a new session.
   The assistant cannot run that slash command, so ask the person to run it.
-- Codex: `codex plugin add <name>@pro-dev-skillset`.
+- Codex: the install command `codex plugin add <name>@pro-dev-skillset`.
   A plugin added this way is active only in a new Codex session.
   Hooks that a plugin ships run only after the person trusts them in `/hooks`.
 
 Carry on with the original request while the plugin is not active yet.
 If the person said no, continue without the plugin.
-When the plugin is active, the next prompt shows a note from pro-core saying so and the earlier request can resume.
+After the install, a note from pro-core says the plugin is installed and becomes active after the reload or in a new session.
+The first prompt of a later session that starts with the plugin installed says it is active and the earlier request can resume.
 
 ## Turning discovery off
 

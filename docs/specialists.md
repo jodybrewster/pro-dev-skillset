@@ -29,7 +29,8 @@ A `specialist.json` may also carry a `discovery` block: `intents`, `negatives`, 
 It is optional and `schemaVersion` stays 1, so older readers ignore it.
 Two things read it.
 The `capability-nudge.py` hook in pro-core uses it to suggest a specialist that is not installed ([capability-discovery.md](./capability-discovery.md), [ADR-0034](./decisions/0034-capability-discovery.md)).
-`scripts/specialists.py` uses it as one more way a specialist becomes relevant: a design or diff that scores 0.6 or more against the block selects the specialist even when no path glob and fewer than two keywords match.
+`scripts/specialists.py` uses it as one more way a specialist becomes relevant: a design or diff that scores 0.6 or more against the block with two independent signals in one paragraph selects the specialist even when no path glob and fewer than two keywords match.
+The two signals are two distinct strong phrases, or one strong phrase and a similarity to an intent that holds without the phrase's own words; a negative that dominates the paragraph cancels it and one strong word alone selects nothing.
 The path and keyword rule still decides alone for a specialist without the block.
 It also decides alone when `capability_match.py` is missing next to the script.
 A specialist may omit `design` and `review`; it is then found by discovery and never dispatched by the loop.
@@ -40,7 +41,7 @@ A plugin that is not a specialist ships the same block as `discovery.json` at it
 `scripts/specialists.py select` runs at two points.
 At design review it runs with `--stage design` against the design file and a one-line summary of the intent.
 At review it runs with `--stage review` against the diff from the review's base.
-A specialist is relevant when one path glob matches or two distinct keywords match or its discovery block scores 0.6 or more.
+A specialist is relevant when one path glob matches or two distinct keywords match or its discovery block scores 0.6 or more with two independent signals in one paragraph.
 At most three are selected.
 Zero is normal: an ordinary change with nothing relevant runs no specialist.
 

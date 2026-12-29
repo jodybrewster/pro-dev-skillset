@@ -26,9 +26,18 @@ clone and never runs `claude`. `suggest` and `list` print text or JSON on stdout
 arguments exit 2. `capability-nudge.py` in pro-core and `specialists.py` in pro-ai-sdlc-egm import
 this file; the two copies are byte-identical (tests/check.mjs checks it).
 
+The catalog is read from the host's record of the pro-dev-skillset marketplace
+(`known_marketplaces.json`) or from the marketplace checkout this script ships in. The repository
+being worked on is never read as a catalog: a hostile checkout could otherwise put text into the
+hook output. Every string a plugin supplies is cut to a short length and stripped of backticks,
+newlines and control characters before it can reach that output.
+
 Environment:
-    PRO_DEV_DISCOVERY_CATALOG   a marketplace checkout to read the catalog from (tests)
+    PRO_DEV_DISCOVERY_CATALOG   a marketplace checkout to read the catalog from; when set it is the only
+                                catalog that is tried (development and tests)
     PRO_DEV_DISCOVERY_FILES     JSON list of repo files, used instead of git ls-files (tests)
+    PRO_DEV_DISCOVERY_STATE     state folder (tests); it must be a real folder owned by the user, mode 700
+    PRO_DEV_DISCOVERY_STACK_BUDGET  seconds one prompt may spend on stack globs (default 0.08)
     PRO_DEV_PLUGINS_ROOT        plugin state folder (default <claude home>/plugins)
     PRO_DEV_CLAUDE_HOME         Claude home (default CLAUDE_CONFIG_DIR, then ~/.claude)
     PRO_DEV_HOST                claude or codex, to skip host detection
@@ -223,13 +232,25 @@ def phrase_hit(ptoks, phrase, pall=None):
 
 # ---------- candidates ----------
 
-def str_list(v):
+_UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f`\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]")
+
+
+def clean(value, cap):
+    """One line of plain text for the hook output: no backticks, newlines or control characters, at most cap characters."""
+    text = _UNSAFE.sub(" ", value if isinstance(value, str) else "")
+    return " ".join(text.split())[:cap].rstrip()
+
+
+def str_list(v, cap=200, limit=80):
     if not isinstance(v, list):
         return []
     out = []
     for x in v:
-        if isinstance(x, str) and x.strip():
-            out.append(x.strip())
+        c = clean(x, cap)
+        if c:
+            out.append(c)
+        if len(out) >= limit:
+            break
     return out
 
 
@@ -237,7 +258,8 @@ def normalize_discovery(raw):
     """The discovery block as five lists of strings, or None when it holds nothing usable."""
     if not isinstance(raw, dict):
         return None
-    d = {k: str_list(raw.get(k)) for k in ("intents", "negatives", "strong", "weak", "stack")}
+    caps = {"intents": 200, "negatives": 200, "strong": 60, "weak": 60, "stack": 80}
+    d = {k: str_list(raw.get(k), caps[k]) for k in caps}
     if not d["intents"] and not d["strong"]:
         return None
     return d
@@ -263,8 +285,39 @@ def read_json(path, limit=MAX_BYTES):
         return None
 
 
+def my_uid():
+    try:
+        return os.getuid()
+    except AttributeError:
+        return None
+
+
+def read_user_json(path, limit=MAX_BYTES):
+    """(data, ok) for a settings file the person owns. A symlink is followed when its target is a regular
+    file owned by the current user. A missing file is (None, True); one that exists and cannot be used
+    (not a regular file, someone else's, unreadable, not a JSON object) is (None, False)."""
+    if not os.path.lexists(path):
+        return None, True
+    try:
+        with open(path, "rb") as fh:
+            st = os.fstat(fh.fileno())
+            uid = my_uid()
+            if not stat.S_ISREG(st.st_mode) or (uid is not None and st.st_uid != uid):
+                return None, False
+            data = json.loads(fh.read(limit).decode("utf-8", "replace"))
+    except (OSError, ValueError):
+        return None, False
+    return (data, True) if isinstance(data, dict) else (None, False)
+
+
 def load_candidate(root, plugin):
-    """A candidate from specialist.json or discovery.json at the plugin root, else None."""
+    """A candidate from specialist.json or discovery.json at the plugin root, else None.
+
+    The plugin name must be a plain name. Label, domain and covers are cut to 80, 80 and 200
+    characters and every phrase to 60 before any of it can appear in a note.
+    """
+    if not NAME_RE.match(plugin or ""):
+        return None
     spec = read_json(os.path.join(root, "specialist.json"))
     disc = None
     head = None
@@ -274,7 +327,7 @@ def load_candidate(root, plugin):
         head = spec
         trig = spec.get("triggers")
         if isinstance(trig, dict):
-            paths = str_list(trig.get("paths"))
+            paths = str_list(trig.get("paths"), 120)
     if disc is None:
         alt = read_json(os.path.join(root, "discovery.json"))
         if isinstance(alt, dict):
@@ -282,9 +335,9 @@ def load_candidate(root, plugin):
             head = alt
     if disc is None or not isinstance(head, dict):
         return None
-    name = lambda k, d: head[k].strip() if isinstance(head.get(k), str) and head[k].strip() else d
-    return {"plugin": plugin, "domain": name("domain", plugin), "label": name("label", plugin),
-            "covers": name("covers", ""), "root": root, "paths": paths, **disc}
+    name = lambda k, d, cap: clean(head.get(k), cap) or d
+    return {"plugin": plugin, "domain": name("domain", plugin, 80), "label": name("label", plugin, 80),
+            "covers": name("covers", "", 200), "root": root, "paths": paths, **disc}
 
 
 def glob_re(pat):
@@ -343,18 +396,19 @@ def prepare(cands):
     return prepared
 
 
-def similarity(chunks, cand, prepared):
-    """(strength 0..1, best intent, negative-dominant) from the nearest-neighbour margin.
+def similarity(chunks, cand, prepared, mask=frozenset()):
+    """(strength 0..1, best intent, negative-dominant, whole-dominant) from the nearest-neighbour margin.
 
     Each chunk of the prompt is compared with the plugin's intents and with its negatives plus the
     generic requests. A chunk nearer to a negative than to any intent adds no strength and marks
-    the prompt negative-dominant, which weakens the phrase and term evidence too.
+    the prompt negative-dominant, which weakens the phrase and term evidence too. Tokens in `mask` are
+    left out, so a caller can ask how similar the rest of a text is once its strong phrases are removed.
     """
     corpus = prepared["corpus"]
     mine = prepared["by"][cand["plugin"]]
-    best, best_intent, dominant = 0.0, "", False
-    for chunk in chunks:
-        q = corpus.vec(tokens(chunk))
+    best, best_intent, dominant, whole = 0.0, "", False, False
+    for i, chunk in enumerate(chunks):
+        q = corpus.vec([t for t in tokens(chunk) if t not in mask])
         if not q:
             continue
         pos, intent = 0.0, ""
@@ -365,17 +419,19 @@ def similarity(chunks, cand, prepared):
         neg = max([cosine(q, v) for _, v in mine["negatives"]] + [cosine(q, v) for v in prepared["generic"]] + [0.0])
         if neg >= max(pos, NEG_FLOOR):
             dominant = True
+            whole = whole or i == 0
             continue
         if pos <= 0:
             continue
         strength = min(1.0, pos / 0.55) * (1.0 - (neg / pos) ** 2)
         if strength > best:
             best, best_intent = strength, intent
-    return best, best_intent, dominant
+    return best, best_intent, dominant, whole
 
 
 def mentioned_files(text):
-    out = []
+    text = (text or "")[:4000]
+    out, seen = [], set()
     for m in re.finditer(r"[A-Za-z0-9_.@~-][A-Za-z0-9_.@~/-]*", text):
         t = m.group(0).strip(".,;:")
         if len(t) < 3:
@@ -383,9 +439,12 @@ def mentioned_files(text):
         if "/" in t or re.search(r"\.[A-Za-z0-9]{1,8}$", t):
             if "://" in text[max(0, m.start() - 3):m.start() + 3]:
                 continue
-            if t not in out:
+            if t not in seen:
+                seen.add(t)
                 out.append(t.lstrip("./") if t.startswith("./") else t)
-    return out[:20]
+                if len(out) >= 20:
+                    break
+    return out
 
 
 def score(prompt, cand, prepared, stack_hits=None, files=None):
@@ -394,7 +453,7 @@ def score(prompt, cand, prepared, stack_hits=None, files=None):
     ptoks, pall = tokens(prompt), tokens(prompt, keep_stop=True)
     # a chunk of one word has no context, so it never counts as similar to an intent
     chunks = [c for c in [prompt] + [s for s in sentences(prompt) if s != prompt] if len(tokens(c)) >= 2]
-    a, intent, killed = similarity(chunks, cand, prepared)
+    a, intent, killed, whole_neg = similarity(chunks, cand, prepared)
 
     strong, seen = [], []
     for ph in cand["strong"]:
@@ -424,7 +483,8 @@ def score(prompt, cand, prepared, stack_hits=None, files=None):
     w = min(0.2, 0.1 * len(weak)) if support and weak and not killed else 0.0
 
     parts = {"similarity": round(a, 3), "strong": strong, "weak": weak if w else [],
-             "stack": stack_hits[:3], "files": fhits[:3]}
+             "stack": stack_hits[:3], "files": fhits[:3], "negative": killed,
+             "whole_negative": whole_neg}
     conf = 1.0 - (1.0 - 0.85 * a) * (1.0 - s) * (1.0 - w) * (1.0 - fs) * (1.0 - (st if (a > 0.1 or s or w) else 0.0))
     if killed and not strong:
         conf *= 0.6
@@ -445,25 +505,47 @@ def score(prompt, cand, prepared, stack_hits=None, files=None):
     return conf, reason, parts
 
 
-def score_document(text, cand, prepared, stack_hits=None):
-    """Confidence of a long text (a design file, a diff) against a candidate, with a reason.
+SIM_SIGNAL = 0.7  # strength of a similarity, without the strong phrases' own words, that counts as a signal for a document
 
-    The best sentence is scored as a prompt; strong phrases are counted over the whole text, so
-    two distinct strong phrases in a document are enough on their own.
+
+def doc_chunks(text, max_chunks=60, max_lines=8, max_chars=1500):
+    """Paragraphs of a text, long ones cut into runs of a few lines, so a diff has paragraphs too."""
+    out = []
+    for para in re.split(r"\n\s*\n", text):
+        lines = [ln.strip() for ln in para.splitlines() if ln.strip()]
+        for i in range(0, len(lines), max_lines):
+            out.append("\n".join(lines[i:i + max_lines])[:max_chars])
+            if len(out) >= max_chunks:
+                return out
+    return out
+
+
+def score_document(text, cand, prepared, stack_hits=None):
+    """(confidence, reason, signals) of a long text (a design file, a diff) against a candidate.
+
+    A paragraph is scored as a prompt and counts only when at least two independent signals support
+    it and no negative dominates the paragraph as a whole: two distinct strong phrases, or one strong phrase and a
+    similarity to an intent (or a stack hit). One strong word alone, or similarity alone, scores
+    (0.0, "", 0), so a design that mentions an "LLM call" once does not pull in a specialist.
     """
     text = (text or "")[:60000]
-    best, reason = 0.0, ""
-    for sent in sentences(text)[:12] + [ln for ln in text.splitlines() if 15 < len(ln) < 300][:60]:
-        c, r, _ = score(sent, cand, prepared, stack_hits, files=[])
+    best, reason, sig = 0.0, "", 0
+    for chunk in doc_chunks(text):
+        c, r, parts = score(chunk, cand, prepared, stack_hits, files=[])
+        if parts["whole_negative"]:
+            continue
+        n = len(parts["strong"]) + (1 if parts["stack"] else 0)
+        if n:
+            # similarity is another signal only when it holds without the strong phrases' own words
+            masked = {t for ph in parts["strong"] for t in tokens(ph)}
+            parts_chunks = [x for x in [chunk] + [t for t in sentences(chunk) if t != chunk] if len([w for w in tokens(x) if w not in masked]) >= 2]
+            if similarity(parts_chunks, cand, prepared, masked)[0] >= SIM_SIGNAL:
+                n += 1
+        if n < 2:
+            continue
         if c > best:
-            best, reason = c, r
-    ptoks, pall = tokens(text), tokens(text, keep_stop=True)
-    hits = [ph for ph in cand["strong"] if phrase_hit(ptoks, ph, pall)]
-    if len(hits) >= 2:
-        c = min(1.0, 0.6 + 0.1 * (len(hits) - 2))
-        if c > best:
-            best, reason = c, "mentions " + ", ".join('"%s"' % x for x in hits[:3])
-    return round(best, 3), reason
+            best, reason, sig = c, r, n
+    return round(best, 3), reason, sig
 
 
 def rank(prompt, cands, stack_by_plugin=None, floor=0.0):
@@ -471,7 +553,7 @@ def rank(prompt, cands, stack_by_plugin=None, floor=0.0):
     if not cands:
         return []
     prepared = prepare(cands)
-    files = mentioned_files(prompt or "")
+    files = mentioned_files((prompt or "")[:4000])
     out = []
     for c in cands:
         conf, reason, parts = score(prompt, c, prepared, (stack_by_plugin or {}).get(c["plugin"]), files)
@@ -557,18 +639,22 @@ def covers(entry, roots):
 
 
 def enabled_map(repo):
-    """Merged enabledPlugins from user, project and local settings; later files win."""
+    """(merged enabledPlugins, ok) from user, project and local settings; later files win.
+
+    ok is False when a settings file exists and cannot be read, in which case a plugin may be switched
+    off in it and nobody should be told to install or use one."""
     bases = list(dict.fromkeys((main_checkout(repo), repo)))
     paths = [os.path.join(claude_home(), "settings.json")]
     paths += [os.path.join(b, ".claude", "settings.json") for b in bases]
     paths += [os.path.join(b, ".claude", "settings.local.json") for b in bases]
-    merged = {}
+    merged, ok = {}, True
     for p in paths:
-        data = read_json(p, 4 * MAX_BYTES)
+        data, readable = read_user_json(p, 4 * MAX_BYTES)
+        ok = ok and readable
         ep = data.get("enabledPlugins") if isinstance(data, dict) else None
         if isinstance(ep, dict):
             merged.update({k: v for k, v in ep.items() if isinstance(v, bool)})
-    return merged
+    return merged, ok
 
 
 def codex_installs():
@@ -587,62 +673,72 @@ def codex_installs():
     out = {}
     for key, val in plugins.items():
         name, _, mkt = key.partition("@")
-        if mkt == MARKET and isinstance(val, dict):
+        if mkt == MARKET and NAME_RE.match(name) and isinstance(val, dict):
             out[name] = {"enabled": val.get("enabled", True) is not False, "root": None, "version": ""}
     return out
 
 
 def installs(repo):
-    """{"source", "known", "installed": {plugin: {enabled, root, version}}, "off": set}.
+    """{"source", "known", "settingsOk", "installed": {plugin: {enabled, root, version}}, "off": set}.
 
     `known` is False when the host's install records could not be read, in which case nobody should
-    be told a plugin is missing. `off` holds plugins explicitly disabled in settings, installed or not.
+    be told a plugin is missing. `settingsOk` is False when a settings file could not be read, in which
+    case every plugin may be switched off. `off` holds plugins explicitly disabled in settings,
+    installed or not.
     """
     if host() == "codex":
         found = codex_installs()
         if found is None:
-            return {"source": "none", "known": False, "installed": {}, "off": set()}
-        return {"source": "codex-config", "known": True, "installed": found,
+            return {"source": "none", "known": False, "settingsOk": True, "installed": {}, "off": set()}
+        return {"source": "codex-config", "known": True, "settingsOk": True, "installed": found,
                 "off": {n for n, v in found.items() if not v["enabled"]}}
     data = read_json(os.path.join(plugins_root(), "installed_plugins.json"), 4 * MAX_BYTES)
     plugins = data.get("plugins") if isinstance(data, dict) else None
     if not isinstance(plugins, dict):
-        return {"source": "none", "known": False, "installed": {}, "off": set()}
+        return {"source": "none", "known": False, "settingsOk": True, "installed": {}, "off": set()}
     roots = list(dict.fromkeys((repo, main_checkout(repo))))
-    flags = enabled_map(repo)
+    flags, settings_ok = enabled_map(repo)
     inst = {}
     # a plugin switched off in settings is off whether or not it has an install record here
     off = {k.partition("@")[0] for k, v in flags.items() if v is False and k.partition("@")[2] == MARKET}
     for key, recs in plugins.items():
         name, _, mkt = key.partition("@")
-        if mkt != MARKET:
+        if mkt != MARKET or not NAME_RE.match(name):
             continue
         for r in recs if isinstance(recs, list) else []:
             if isinstance(r, dict) and covers(r, roots) and name not in inst:
                 ip = r.get("installPath")
                 inst[name] = {"enabled": flags.get(key) is not False, "version": str(r.get("version") or ""),
                               "root": os.path.realpath(ip) if isinstance(ip, str) and ip else None}
-    return {"source": "installed-json", "known": True, "installed": inst, "off": off}
+    return {"source": "installed-json", "known": True, "settingsOk": settings_ok, "installed": inst, "off": off}
 
 
-def catalog_base(repo):
-    """The marketplace checkout holding plugins/, or None."""
+def is_catalog(base):
+    mp = read_json(os.path.join(base, ".claude-plugin", "marketplace.json"))
+    return isinstance(mp, dict) and mp.get("name") == MARKET and os.path.isdir(os.path.join(base, "plugins"))
+
+
+def catalog_base(repo=None):
+    """The marketplace checkout holding plugins/, or None.
+
+    Tried in order: PRO_DEV_DISCOVERY_CATALOG (the only one tried when it is set), the install location
+    the host recorded for this marketplace, the checkout this script sits in and the Codex marketplace
+    folder. The repository being worked on is never a catalog; `repo` is accepted and ignored.
+    """
     env = os.environ.get("PRO_DEV_DISCOVERY_CATALOG")
-    tries = [env] if env else []
-    tries.append(repo)
+    if env:
+        return env if is_catalog(env) else None
+    tries = []
     km = read_json(os.path.join(plugins_root(), "known_marketplaces.json"))
     ent = km.get(MARKET) if isinstance(km, dict) else None
     loc = ent.get("installLocation") if isinstance(ent, dict) else None
-    if isinstance(loc, str):
+    if isinstance(loc, str) and loc:
         tries.append(loc)
     here = os.path.dirname(os.path.abspath(__file__))
     tries.append(os.path.normpath(os.path.join(here, "..", "..", "..")))
     tries.append(os.path.join(os.path.expanduser("~"), ".codex", "marketplaces", MARKET))
     for base in tries:
-        if not base:
-            continue
-        mp = read_json(os.path.join(base, ".claude-plugin", "marketplace.json"))
-        if isinstance(mp, dict) and mp.get("name") == MARKET and os.path.isdir(os.path.join(base, "plugins")):
+        if is_catalog(base):
             return base
     return None
 
@@ -659,6 +755,8 @@ def catalog_candidates(repo):
     except OSError:
         return [], False
     for n in names:
+        if not NAME_RE.match(n):
+            continue
         root = os.path.join(pdir, n)
         if os.path.isdir(root) and not os.path.islink(root):
             c = load_candidate(root, n)
@@ -667,13 +765,15 @@ def catalog_candidates(repo):
     return out, True
 
 
-def candidates(repo):
-    """Every candidate with its status: installed, disabled or available (plus the install facts)."""
-    inst = installs(repo)
+def candidates(repo, inst=None):
+    """Every candidate with its status: installed, disabled or available (plus the install facts).
+
+    When a settings file could not be read every plugin counts as possibly disabled."""
+    inst = inst or installs(repo)
     cat, found = catalog_candidates(repo)
     by = {c["plugin"]: c for c in cat}
     for name, rec in inst["installed"].items():
-        if name not in by and rec.get("root"):
+        if NAME_RE.match(name) and name not in by and rec.get("root"):
             c = load_candidate(rec["root"], name)
             if c:
                 by[name] = c
@@ -681,7 +781,7 @@ def candidates(repo):
     for name in sorted(by):
         c = dict(by[name])
         rec = inst["installed"].get(name)
-        if name in inst["off"] or (rec and not rec["enabled"]):
+        if name in inst["off"] or (rec and not rec["enabled"]) or not inst.get("settingsOk", True):
             c["status"] = "disabled"
         elif rec:
             c["status"] = "installed"
@@ -715,6 +815,8 @@ def skill_catalog(root):
     except OSError:
         return out
     for n in names:
+        if not NAME_RE.match(n):
+            continue
         text = read_text(os.path.join(sdir, n, "SKILL.md"), 16384)
         if not text or not text.startswith("---"):
             continue
@@ -746,10 +848,16 @@ def best_skill(prompt, root):
 # ---------- stack ----------
 
 def state_dir():
+    """The private state folder, or None. It must be a real folder (not a link) owned by the current
+    user with no group or world access; anything else leaves the hook silent."""
     d = os.environ.get("PRO_DEV_DISCOVERY_STATE") or os.path.join(tempfile.gettempdir(), "pro-dev-discovery-%s" % _uid())
     try:
         os.makedirs(d, mode=0o700, exist_ok=True)
+        st = os.lstat(d)
     except OSError:
+        return None
+    uid = my_uid()
+    if not stat.S_ISDIR(st.st_mode) or (uid is not None and (st.st_uid != uid or st.st_mode & 0o077)):
         return None
     return d
 
@@ -797,8 +905,20 @@ def repo_files(repo):
     return out
 
 
-def stack_matches(repo, cands, budget=0.08):
-    """{plugin: [globs present in the repo]}, cached per repo, HEAD and index time in a temp file."""
+def stack_budget():
+    try:
+        v = float((os.environ.get("PRO_DEV_DISCOVERY_STACK_BUDGET") or "").strip())
+    except ValueError:
+        return 0.08
+    return v if v >= 0 else 0.08
+
+
+def stack_matches(repo, cands, budget=None):
+    """{plugin: [globs present in the repo]}, cached per repo, HEAD and index time in the state folder.
+
+    A prompt may spend `budget` seconds on globs. What it computed is always saved and marked partial,
+    so the next prompt finishes the rest; a glob not computed yet counts as absent."""
+    budget = stack_budget() if budget is None else budget
     wanted = {g for c in cands for g in c["stack"]}
     if not wanted:
         return {}
@@ -814,28 +934,39 @@ def stack_matches(repo, cands, budget=0.08):
     cache = {}
     if path:
         c = read_json(path)
-        if isinstance(c, dict):
-            cache = {k: bool(v) for k, v in c.items()}
+        g = c.get("globs") if isinstance(c, dict) else None
+        if isinstance(g, dict):
+            cache = {k: bool(v) for k, v in g.items() if isinstance(k, str)}
     missing = [g for g in sorted(wanted) if g not in cache]
     if missing:
         files = repo_files(repo)
         t0 = time.monotonic()
-        done = True
         for g in missing:
             rx = glob_re(g)
             cache[g] = any(rx.match(f) for f in files)
             if time.monotonic() - t0 > budget:
-                done = False
                 break
-        if done and path:
+        if path:
+            write_json_atomic(path, {"globs": cache, "partial": any(g not in cache for g in wanted)})
+    return {c["plugin"]: [g for g in c["stack"] if cache.get(g)] for c in cands}
+
+
+def write_json_atomic(path, data):
+    """Write JSON through a private temp file in the same folder, then rename it over path."""
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        os.replace(tmp, path)
+        return True
+    except (OSError, ValueError, TypeError):
+        if tmp:
             try:
-                tmp = path + ".%d" % os.getpid()
-                with open(tmp, "w", encoding="utf-8") as fh:
-                    json.dump(cache, fh)
-                os.replace(tmp, path)
+                os.unlink(tmp)
             except OSError:
                 pass
-    return {c["plugin"]: [g for g in c["stack"] if cache.get(g)] for c in cands}
+        return False
 
 
 # ---------- config and declines ----------
@@ -880,8 +1011,13 @@ def read_config(repo):
 
 
 def discovery_config(repo):
-    """(enabled, declined set) from `.claude/pro-dev.json` under `discovery`."""
-    data, _ = read_config(repo)
+    """(enabled, declined set) from `.claude/pro-dev.json` under `discovery`.
+
+    A config that exists and cannot be read or parsed disables discovery: the person may have declined
+    plugins in it and nobody can tell which."""
+    data, malformed = read_config(repo)
+    if malformed:
+        return False, set()
     d = data.get("discovery")
     if not isinstance(d, dict):
         return True, set()
@@ -946,6 +1082,7 @@ def cmd_list(repo):
             "installed": [r for r in rows if r["status"] == "installed"],
             "disabled": [r for r in rows if r["status"] == "disabled"],
             "available": [r for r in rows if r["status"] == "available"],
+            "settings": "ok" if inst.get("settingsOk", True) else "unreadable",
             "activation": activation_note()}
 
 
@@ -966,7 +1103,8 @@ def cmd_suggest(repo, prompt, min_conf):
                 row["skill"] = "%s:%s" % (r["plugin"], sk)
         res.append(row)
     return {"host": host(), "catalog": "found" if found else "unavailable", "installRecordsRead": inst["known"],
-            "results": res, "activation": activation_note()}
+            "results": res, "settings": "ok" if inst.get("settingsOk", True) else "unreadable",
+            "activation": activation_note()}
 
 
 def render_list(out):
@@ -979,6 +1117,8 @@ def render_list(out):
             if key == "available":
                 extra = " - %s%s" % (r["install"], " (declined here)" if r["declined"] else "")
             lines.append("  %s: %s%s" % (r["plugin"], r["covers"][:90], extra))
+    if out.get("settings") == "unreadable":
+        lines.append("A settings file could not be read, so every plugin is treated as possibly disabled.")
     lines.append(out["activation"])
     return "\n".join(lines)
 
@@ -991,6 +1131,8 @@ def render_suggest(out):
         tail = {"available": "not installed: " + r.get("install", ""), "installed": "installed" + (", skill " + r["skill"] if r.get("skill") else ""),
                 "disabled": "installed but disabled"}[r["status"]]
         lines.append("%s %.2f %s - %s%s" % (r["plugin"], r["confidence"], tail, r["reason"], " [declined here]" if r["declined"] else ""))
+    if out.get("settings") == "unreadable":
+        lines.append("A settings file could not be read, so every plugin is treated as possibly disabled.")
     lines.append(out["activation"])
     return "\n".join(lines)
 

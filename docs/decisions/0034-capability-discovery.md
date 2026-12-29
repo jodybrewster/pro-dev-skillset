@@ -27,8 +27,8 @@ It combines TF-IDF similarity to the intents against the nearest negative, stron
 A request nearer to a negative than to any intent scores low.
 
 A `UserPromptSubmit` hook in pro-core (`capability-nudge.py`) acts only above a high confidence floor and only on the best match.
-It suggests a plugin that is available and not installed with the exact project-scoped install command and the activation step for the host.
-It names the skill of an installed plugin only at very high confidence.
+It suggests a plugin that is available and not installed with the exact install command for the host (project scope in Claude Code) and the activation step.
+It names the skill of an installed plugin only at very high confidence and only when the plugin was installed and enabled when the session started, because an install record does not mean the plugin is active.
 It never suggests a disabled plugin or a plugin declined in `.claude/pro-dev.json`.
 It suggests each plugin once per session and at most one per prompt.
 It never installs and never blocks.
@@ -36,6 +36,8 @@ The assistant asks the person once before anything installs.
 A `capability-discovery` skill does the same check on request for hosts without the hook.
 
 `pro-ai-sdlc-egm` ships a byte-identical copy of `capability_match.py` and `specialists.py` uses the block when present as one more way a specialist becomes relevant.
+In the loop a discovery match counts as relevant only with two independent signals in one paragraph: two distinct strong phrases, or one strong phrase and a similarity to an intent that holds without the phrase's own words.
+A negative that dominates the paragraph cancels it and one strong word alone is not enough, which is ADR-0032's two-signal rule applied to the block.
 The path and keyword rule is unchanged.
 It decides alone when the block or the copy is missing, so the loop still works with pro-core absent.
 
@@ -45,7 +47,11 @@ Adding a plugin to discovery means writing its block and nothing else.
 The block is a claim a reviewer checks: intents and negatives must read like real requests and the negatives must include the near misses.
 The matcher is a lexical guess and it will miss paraphrases it has no intent for; the floor is set so a miss is silent and a false hit is rare.
 `tests/discovery-eval.mjs` scores single prompts and multi-turn conversations offline and reports precision, recall and the false-positive rate.
-A plugin installed from a shell is not active until the person reloads plugins in Claude Code or starts a new session in Codex, so the hook leaves a note per repository and says the earlier request can resume when it sees the plugin active.
+The hook is advice that reads files other tools write, so its inputs are untrusted: the repository being worked on is never read as the catalog (the host's record of the marketplace, then the checkout the script ships in), every string a plugin supplies is cut and stripped of backticks, newlines and control characters before it reaches the note, the state folder must be a real folder owned by the user with mode 700 or the hook stays silent.
+A settings or config file that cannot be read means no plugin is suggested.
+A plugin installed from a shell is not active until the person reloads plugins in Claude Code or starts a new session in Codex.
+The hook records which plugins were installed when it first saw a session and keeps a pending note per repository and plugin that carries the session that made the suggestion.
+The originating session is told once that the plugin is installed and becomes active after a reload or in a new session; a later session that starts with the plugin installed is told once that it is active and the earlier request can resume.
 Reverse it if the notes are mostly ignored or wrong in use, or if a host offers a way to install and activate in one step.
 
 ## Enforced by

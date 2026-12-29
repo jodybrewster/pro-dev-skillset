@@ -9,14 +9,19 @@ The decision is [ADR-0034](./decisions/0034-capability-discovery.md).
 
 A person in a project with no `pro-database` asks why a query is slow.
 Claude Code runs the `UserPromptSubmit` hook `capability-nudge.py` from pro-core before the prompt reaches the model.
-The hook adds a short factual note to the prompt's context: which plugin, why, the exact project-scoped install command and what activates it.
+The hook adds a short factual note to the prompt's context: which plugin, why, the exact install command (project scope in Claude Code) and what activates it.
 The assistant mentions this in a sentence or two and asks once whether to install it.
 After a yes the assistant runs `claude plugin install pro-database@pro-dev-skillset --scope project` and asks the person to run `/reload-plugins`.
 The assistant carries on with the original request in the meantime.
-On the first prompt after the plugin is active, the hook adds one line saying so and that the earlier request can resume.
+An install record does not mean the plugin is active in the running session.
+On the first prompt after the install the hook says once that the plugin is installed and becomes active after `/reload-plugins` in Claude Code or in a new session in Codex.
+The earlier request can resume then.
+The first prompt of a later session that starts with the plugin installed gets one line saying the plugin is active and the earlier request can resume.
+Only the session that made the suggestion gets the first line.
 After a no, `python3 capability_match.py decline pro-database` records it in `.claude/pro-dev.json` and the plugin is not suggested again in that project.
 
-When a plugin is already installed and enabled and the match is very strong, the note is one line naming its most relevant skill, once per session.
+When a plugin was installed and enabled when the session started and the match is very strong, the note is one line naming its most relevant skill, once per session.
+A plugin installed after the session started gets no such line in it.
 
 ## Where the metadata lives
 
@@ -63,6 +68,9 @@ The floor is 0.62 for an install note and 0.80 for the line about an installed p
 - A bare slash command and a prompt of fewer than two meaningful words are skipped.
 - A disabled plugin is never suggested.
   That includes a plugin switched off in `enabledPlugins` that has no install record.
+  A settings file that is a symlink is followed when its target is a regular file the current user owns.
+  When a settings file exists and cannot be read every plugin counts as possibly disabled and nothing is suggested.
+- A `.claude/pro-dev.json` that exists and cannot be parsed turns the hook off, because it may hold declines.
 - A plugin in `discovery.declined` of `.claude/pro-dev.json` is never suggested.
 - Each plugin is suggested at most once per session and at most three plugins per session.
 - At most one suggestion block is added to a prompt.
@@ -71,8 +79,22 @@ The floor is 0.62 for an install note and 0.80 for the line about an installed p
 - The hook reads `installed_plugins.json` and the marketplace clone and never runs `claude`, so a normal prompt costs a few tens of milliseconds.
   It exits 0 whatever happens.
 
-State is a small file per session and one pending note per repository in the temp folder.
+State is a small file per session and one pending note per repository and plugin, in a private folder in the temp folder.
+The folder must be a real folder owned by the current user with mode 700; when it is not, the hook stays silent.
+Files are written through a private temp file and renamed.
+A pending note holds an entry for each session that suggested the plugin, so one session never overwrites another's.
+The excerpt is cut to 140 characters.
+The stack cache keeps what one prompt computed and marks it partial, so the next prompt finishes the remaining globs.
 Nothing is written into the repository except a decline.
+
+## What it trusts
+
+The hook never reads the repository being worked on as the catalog, because a hostile checkout could put text into the note.
+The catalog is the install location the host recorded for the marketplace, then the checkout `capability_match.py` ships in, then the Codex marketplace folder.
+`PRO_DEV_DISCOVERY_CATALOG` replaces all of these for development and tests.
+A plugin name must be a plain name.
+The label is cut to 80 characters, the covers line to 200 and each phrase to 60.
+Backticks, newlines and control characters are removed before any of it reaches the note.
 
 ## Turning it off
 
@@ -89,7 +111,7 @@ Nothing is written into the repository except a decline.
 |---|---|---|
 | Hook | `UserPromptSubmit` in pro-core's `hooks/hooks.json` | the same file, run after the person trusts the hook in `/hooks` |
 | Context cap | 10,000 characters | about 2,500 tokens; the note is about 1,500 characters |
-| Install | `claude plugin install <name>@pro-dev-skillset --scope project` | `codex plugin add <name>@pro-dev-skillset` after the marketplace is added |
+| Install command | `claude plugin install <name>@pro-dev-skillset --scope project` | `codex plugin add <name>@pro-dev-skillset` after the marketplace is added |
 | Active after | `/reload-plugins` or a new session; the assistant cannot run that command | a new session |
 | Install records | `installed_plugins.json` and `enabledPlugins` | `~/.codex/config.toml`, best effort |
 
@@ -114,7 +136,9 @@ The `capability-discovery` skill is the path for a host that does not run the ho
 
 `node tests/discovery-eval.mjs` runs the real hook over [`tests/cases/discovery.jsonl`](../tests/cases/discovery.jsonl) and [`tests/cases/discovery-conversations.jsonl`](../tests/cases/discovery-conversations.jsonl) against a fake marketplace built from the files on disk.
 It prints precision, recall and the false-positive rate on prompts that expect nothing, plus the per-turn result of every conversation.
-`--min-precision`, `--min-recall` and `--max-fpr` turn it into a gate.
+`--min-precision`, `--min-recall` and `--max-fpr` turn it into a gate; each takes a number as `--flag N` or `--flag=N` and exits 2 without one.
+A conversation turn that differs from its expectation fails the run with or without a gate.
+The caller's `PRO_DEV_DISCOVERY_*` variables are not passed on.
 It takes a few seconds and needs no key.
 The case files are the development set the blocks were tuned against, so their numbers are optimistic; a fresh set of prompts scores lower on recall.
 

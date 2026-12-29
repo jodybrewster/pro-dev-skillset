@@ -17,14 +17,24 @@ installed. Only plugins from the pro-dev-skillset marketplace count.
 
 A specialist may also carry a `discovery` block (intents, negatives, strong phrases, weak terms and
 stack globs; see capability_match.py beside this file). When it does, `select` scores the design or
-the diff against it as well and counts a confident match as relevant. The path and keyword rule
-above still decides on its own, so a specialist without the block, or a run where capability_match.py
-cannot be loaded, behaves exactly as before.
+the diff against it as well. A discovery match counts as relevant only when it clears the threshold
+with two independent signals in one paragraph and no negative dominates it: two distinct strong
+phrases, or one strong phrase and a similarity to an intent. One strong word alone is not enough, as
+one keyword alone is not enough. The path and keyword rule above still decides on its own, so a
+specialist without the block, or a run where capability_match.py cannot be loaded, behaves exactly as
+before.
+
+The catalog of specialists that are not installed comes from PRO_DEV_DISCOVERY_CATALOG, the install
+location the host recorded for the marketplace or the checkout this script ships in. The repository
+being reviewed is never read as a catalog. Text a plugin supplies is cut to a short length and stripped
+of backticks and control characters before it is printed.
 
 Discovery reads `claude plugin list --json` (skipped when PRO_DEV_SPECIALISTS_NO_CLI=1) and
 falls back to installed_plugins.json under PRO_DEV_PLUGINS_ROOT (default ~/.claude/plugins),
 honouring enabledPlugins in PRO_DEV_CLAUDE_HOME/settings.json (default ~/.claude) and the
-repo's .claude/settings.json and .claude/settings.local.json.
+repo's .claude/settings.json and .claude/settings.local.json. A settings file that is a symlink is
+followed when its target is a regular file owned by the current user. When a settings file exists and
+cannot be read, every plugin counts as possibly disabled and none is selected.
 
 Nothing is written or executed beyond `claude plugin list` and read-only git. Standard
 library only. Output is JSON on stdout. Exit 0 always, except exit 2 with a one-line stderr
@@ -107,6 +117,33 @@ def read_json(path):
         return None
 
 
+_UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f`\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]")
+
+
+def clean(value, cap):
+    """One line of plain text: no backticks, newlines or control characters, at most cap characters."""
+    text = _UNSAFE.sub(" ", value if isinstance(value, str) else "")
+    return " ".join(text.split())[:cap].rstrip()
+
+
+def read_user_json(path):
+    """(data, ok) for a settings file the person owns. A symlink is followed when its target is a regular
+    file owned by the current user. A missing file is (None, True); one that exists and cannot be used is
+    (None, False)."""
+    if not os.path.lexists(path):
+        return None, True
+    try:
+        with open(path, "rb") as fh:
+            st = os.fstat(fh.fileno())
+            uid = os.getuid() if hasattr(os, "getuid") else None
+            if not stat.S_ISREG(st.st_mode) or (uid is not None and st.st_uid != uid):
+                return None, False
+            data = json.loads(fh.read(4 * MAX_BYTES).decode("utf-8", "replace"))
+    except (OSError, ValueError):
+        return None, False
+    return (data, True) if isinstance(data, dict) else (None, False)
+
+
 def is_under(path, ancestor):
     return path == ancestor or path.startswith(ancestor.rstrip(os.sep) + os.sep)
 
@@ -150,14 +187,18 @@ def cli_installs(repo):
 
 
 def settings_disabled(repo, key):
-    """True when the merged enabledPlugins says false for key (user, project, local; later wins)."""
+    """True when the merged enabledPlugins says false for key (user, project, local; later wins).
+
+    Also True when a settings file exists and cannot be read: the plugin may be switched off there."""
     bases = list(dict.fromkeys((main_checkout(repo), repo)))
     paths = [os.path.join(claude_home(), "settings.json")]
     paths += [os.path.join(b, ".claude", "settings.json") for b in bases]
     paths += [os.path.join(b, ".claude", "settings.local.json") for b in bases]
     value = None
     for p in paths:
-        data = read_json(p)
+        data, ok = read_user_json(p)
+        if not ok:
+            return True
         ep = data.get("enabledPlugins") if isinstance(data, dict) else None
         if isinstance(ep, dict) and isinstance(ep.get(key), bool):
             value = ep[key]
@@ -196,7 +237,7 @@ def discover(repo):
     for e in rows:
         name, _, mkt = e["id"].partition("@")
         ip = e.get("installPath")
-        if mkt != MARKET or e.get("enabled") is False or name in seen:
+        if mkt != MARKET or not NAME_RE.match(name) or e.get("enabled") is False or name in seen:
             continue
         if not isinstance(ip, str) or not ip or not covers(e, roots):
             continue
@@ -250,8 +291,9 @@ def load_specialist(root):
         if not os.path.isfile(os.path.join(root, "agents", a + ".md")):
             return None, "%s.agent %s has no agents/%s.md" % (stage, a, a)
         agents[stage] = a
-    return {"domain": d["domain"].strip(), "label": d["label"].strip(), "covers": d["covers"].strip(),
-            "paths": list(paths), "keywords": list(kws), "design": agents["design"],
+    return {"domain": clean(d["domain"], 80) or "specialist", "label": clean(d["label"], 80) or "Specialist",
+            "covers": clean(d["covers"], 200), "paths": [c for c in (clean(x, 120) for x in paths) if c],
+            "keywords": [c for c in (clean(x, 60) for x in kws) if c], "design": agents["design"],
             "review": agents["review"]}, None
 
 
@@ -268,18 +310,33 @@ def installed_specialists(found):
     return ok, invalid
 
 
+def is_catalog(base):
+    mp = read_json(os.path.join(base, ".claude-plugin", "marketplace.json"))
+    return isinstance(mp, dict) and mp.get("name") == MARKET and os.path.isdir(os.path.join(base, "plugins"))
+
+
+def catalog_base():
+    """The marketplace checkout to read the catalog from, or None.
+
+    PRO_DEV_DISCOVERY_CATALOG (the only one tried when it is set), then the install location the host
+    recorded for the marketplace, then the checkout this script ships in. The repository under review
+    is never a catalog."""
+    env = os.environ.get("PRO_DEV_DISCOVERY_CATALOG")
+    if env:
+        return env if is_catalog(env) else None
+    km = read_json(os.path.join(plugins_root(), "known_marketplaces.json"))
+    ent = km.get(MARKET) if isinstance(km, dict) else None
+    loc = ent.get("installLocation") if isinstance(ent, dict) else None
+    if isinstance(loc, str) and loc and os.path.isdir(os.path.join(loc, "plugins")):
+        return loc
+    here = os.path.dirname(os.path.abspath(__file__))
+    near = os.path.normpath(os.path.join(here, "..", "..", ".."))
+    return near if is_catalog(near) else None
+
+
 def catalog_specialists(repo):
     """(specs, found): every valid specialist.json in the pro-dev-skillset catalog."""
-    base = None
-    mp = read_json(os.path.join(repo, ".claude-plugin", "marketplace.json"))
-    if isinstance(mp, dict) and mp.get("name") == MARKET and os.path.isdir(os.path.join(repo, "plugins")):
-        base = repo
-    else:
-        km = read_json(os.path.join(plugins_root(), "known_marketplaces.json"))
-        ent = km.get(MARKET) if isinstance(km, dict) else None
-        loc = ent.get("installLocation") if isinstance(ent, dict) else None
-        if isinstance(loc, str) and os.path.isdir(os.path.join(loc, "plugins")):
-            base = loc
+    base = catalog_base()
     if not base:
         return [], False
     specs = []
@@ -289,6 +346,8 @@ def catalog_specialists(repo):
     except OSError:
         return [], False
     for n in names:
+        if not NAME_RE.match(n):
+            continue
         root = os.path.join(pdir, n)
         if os.path.isdir(root) and not os.path.islink(root):
             spec, _ = load_specialist(root)
@@ -378,7 +437,9 @@ def evaluate(spec, paths, text, ctx=None):
     """(score, reasons, relevant) of one specialist against the evidence.
 
     Relevant when one path glob matches or two distinct keywords match. With a discovery context a
-    confident match against the plugin's discovery block counts as well and adds to the score.
+    confident match against the plugin's discovery block counts as well and adds to the score, but only
+    with two independent signals in one paragraph (two strong phrases, or a strong phrase and a similarity
+    to an intent) and with no negative dominating it. One strong word is not enough.
     """
     reasons, pm, score = [], 0, 0
     for p in paths:
@@ -401,10 +462,10 @@ def evaluate(spec, paths, text, ctx=None):
     cand = ctx["cands"].get(spec.get("plugin")) if ctx else None
     if cand:
         try:
-            conf, why = ctx["cm"].score_document(text, cand, ctx["prepared"])
+            conf, why, signals = ctx["cm"].score_document(text, cand, ctx["prepared"])
         except Exception:
-            conf, why = 0.0, ""
-        if conf >= DISCOVERY_RELEVANT:
+            conf, why, signals = 0.0, "", 0
+        if conf >= DISCOVERY_RELEVANT and signals >= 2:
             reasons.append("discovery: %s" % why)
             score += int(round(2 * conf))
             relevant = True
