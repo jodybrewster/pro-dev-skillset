@@ -107,5 +107,5 @@ Executable detail for a worked example sits in the marketplace repo under `tests
 | Grain, dimensions and measures of the model the pipeline feeds | `analytical-modelling` |
 | Cloud landing zone, identity and network for the platform | pro-azure |
 
-When the upstream dbt agent skills are installed (optional, installed through `/pro-core:pro-dev install`), use them for dbt project mechanics: running commands, model versions, unit tests and the semantic layer.
+When the upstream dbt agent skills are installed (optional, installed through `/pro-data-engineering:install` or `/pro-core:pro-dev install`), use them for dbt project mechanics: running commands, model versions, unit tests and the semantic layer.
 This skill still owns the questions of idempotency, late data and reconciliation.

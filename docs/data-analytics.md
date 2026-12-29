@@ -96,8 +96,9 @@ Restart the session or run `/reload-plugins` afterwards.
 
 After installing, run `/pro-core:pro-dev install`.
 It checks what is installed, offers the optional engines that the installed plugins route to and asks before it installs anything.
-A row for the dbt Labs agent skills is proposed for `pro-data-engineering` and is meant for teams that run dbt and would be an ask-first engine.
-Until that row lands in the registry, `/pro-core:pro-dev install` has nothing new to offer for this plugin and everything works without it.
+The dbt Labs agent skills are an opt-in engine owned by `pro-data-engineering`, meant for teams that run dbt.
+To install only that engine, run `/pro-data-engineering:install`; it asks before it installs anything.
+Everything in the plugin works without it.
 
 ## One business, six requests
 
