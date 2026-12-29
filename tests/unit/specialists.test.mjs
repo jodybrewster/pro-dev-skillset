@@ -824,3 +824,186 @@ test("a content trigger reports why it fired and no content trigger fires on its
   assert.deepEqual(realReview(["pro-dotnet", "pro-python", "pro-platform", "pro-azure"], { "a.cs": "class A {}\n", "b.py": "x = 1\n", "c.yaml": "a: 1\n", "d.tf": "# nothing\n" }), ["pro-platform"],
     "pro-platform's existing *.tf path is the only plain-extension match");
 });
+
+// ---------- hardening: enclosing blocks, launch directory, git config, regexes, failure paths ----------
+
+const pyBody = (tail) => "import requests\n\nasync def fetch(url):\n    a = 1\n    return a\n\n" + tail;
+const pyPlugins = (files) => {
+  const w = realWorld(["pro-python"]);
+  gitRepo(w.repo);
+  commit(w.repo, files);
+  return sel(w, "--base", "main").out.selected.map((s) => s.plugin);
+};
+
+test("enclosing: a call under a module-level if, for, with, while or try after an async def is not inside it", { skip }, () => {
+  const call = "requests.get(url)";
+  for (const head of ['if __name__ == "__main__":', "for u in urls:", "with open(p) as f:", "while True:", "try:"]) {
+    const tail = head + "\n    " + call + (head === "try:" ? "\nexcept OSError:\n    pass\n" : "\n");
+    assert.deepEqual(pyPlugins({ "app/run.py": pyBody(tail) }), [], head);
+  }
+  assert.deepEqual(pyPlugins({ "app/run.py": pyBody("def main():\n    requests.get(url)\n") }), [], "a plain def after the async def");
+});
+
+test("enclosing: a call in an if block or after a nested def inside an async def still counts", { skip }, () => {
+  const inIf = "import requests\n\nasync def fetch(url):\n    if url:\n        for _ in range(2):\n            requests.get(url)\n";
+  assert.deepEqual(pyPlugins({ "app/a.py": inIf }), ["pro-python"]);
+  const afterDef = "import requests\n\nasync def fetch(url):\n    def helper():\n        return 1\n    requests.get(url)\n";
+  assert.deepEqual(pyPlugins({ "app/b.py": afterDef }), ["pro-python"]);
+  const inner = "import requests\n\nasync def fetch(url):\n    async def inner():\n        requests.get(url)\n";
+  assert.deepEqual(pyPlugins({ "app/c.py": inner }), ["pro-python"]);
+});
+
+test("launch directory: a monorepo subfolder is its own root for installs and project settings", { skip }, () => {
+  const w = world({ "pro-architecture": ARCH });
+  initRepo(w.repo);
+  const app = join(w.repo, "packages", "app");
+  const other = join(w.repo, "packages", "other");
+  mkdirSync(app, { recursive: true });
+  mkdirSync(other, { recursive: true });
+  records(w, [{ scope: "project", projectPath: app }]);
+  assert.equal(listed(w, app), 1, "an install recorded for the launch folder counts there");
+  assert.equal(listed(w, other), 0, "a sibling folder's install does not count");
+  assert.equal(listed(w, w.repo), 0, "nor in the top level");
+  records(w, [{ scope: "project", projectPath: other }]);
+  assert.equal(listed(w, app), 0);
+  // a settings file in the launch folder disables it
+  records(w, [{ scope: "user" }]);
+  assert.equal(listed(w, app), 1);
+  write(join(app, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [`pro-architecture@${MKT}`]: false } }));
+  assert.equal(listed(w, app), 0, "project settings of the launch folder are honoured");
+  assert.equal(listed(w, other), 1, "and only there");
+});
+
+function gitWith(repo, cfg) { for (const [k, v] of Object.entries(cfg)) git(repo, "config", k, v); }
+
+test("git config cannot break path parsing: mnemonicPrefix and noprefix", { skip }, () => {
+  for (const [cfg, path] of [[{ "diff.mnemonicPrefix": "true" }, "app/api.py"], [{ "diff.noprefix": "true" }, "a/api.py"]]) {
+    const w = realWorld(["pro-python"]);
+    gitRepo(w.repo);
+    gitWith(w.repo, cfg);
+    commit(w.repo, { [path]: pyBody("async def g(url):\n    requests.get(url)\n") });
+    const r = sel(w, "--base", "main").out;
+    assert.equal(r.evidence.status, "ok", JSON.stringify(cfg));
+    assert.deepEqual(r.selected.map((s) => s.plugin), ["pro-python"], JSON.stringify(cfg));
+  }
+  const w = world({ "pro-architecture": ARCH });
+  gitRepo(w.repo);
+  gitWith(w.repo, { "diff.mnemonicPrefix": "true" });
+  commit(w.repo, { "docs/designs/x.md": "Plain words only.\n" });
+  assert.deepEqual(sel(w, "--base", "main").out.selected.map((s) => s.plugin), ["pro-architecture"], "path globs see the real path");
+});
+
+test("a form feed in a changed file does not shift line numbers", { skip }, () => {
+  const body = "import requests\n\nasync def fetch(url):\n\f\n    requests.get(url)\n";
+  assert.deepEqual(pyPlugins({ "app/ff.py": body }), ["pro-python"]);
+  const w = realWorld(["pro-python"]);
+  gitRepo(w.repo);
+  commit(w.repo, { "app/ff.py": "import requests\n\nasync def fetch(url):\n\f\n    c = 3\n" });
+  git(w.repo, "checkout", "-q", "-b", "next");
+  commit(w.repo, { "app/ff.py": "import requests\n\nasync def fetch(url):\n\f\n    requests.get(url)\n" });
+  assert.deepEqual(sel(w, "--base", "feature").out.selected.map((s) => s.plugin), ["pro-python"], "only the call line changed");
+});
+
+test("pro-dotnet also catches ConfigureAwait before GetAwaiter and generic arguments before the call", { skip }, () => {
+  for (const line of [
+    "var o = db.Orders.FirstAsync().ConfigureAwait(false).GetAwaiter().GetResult();",
+    "var o = http.GetFromJsonAsync<Order>(url).Result;",
+    "var o = http.GetFromJsonAsync<List<Order>>(url).GetAwaiter().GetResult();",
+    "var o = svc.LoadAsync<Dictionary<string, int>>(id, ct).Wait();",
+  ]) assert.deepEqual(realReview(["pro-dotnet"], { "src/X.cs": line + "\n" }), ["pro-dotnet"], line);
+  for (const line of [
+    "var o = await http.GetFromJsonAsync<Order>(url);",
+    "var o = await db.Orders.FirstAsync().ConfigureAwait(false);",
+    "var t = http.GetFromJsonAsync<Order>(url).ConfigureAwait(false);",
+    "var r = items.Result;",
+    "var n = a < b && c > d;",
+  ]) assert.deepEqual(realReview(["pro-dotnet"], { "src/X.cs": line + "\n" }), [], line);
+});
+
+test("pro-platform privileged is case-insensitive and takes the YAML boolean spellings", { skip }, () => {
+  for (const v of ["true", "True", "TRUE", "yes", "Yes", "YES", "on", "On", '"true"', "'yes'"]) {
+    assert.deepEqual(realReview(["pro-platform"], { "compose.yaml": "services:\n  web:\n    privileged: " + v + "\n" }), ["pro-platform"], v);
+  }
+  for (const v of ["false", "False", "no", "off", "truest", "nope", "0"]) {
+    assert.deepEqual(realReview(["pro-platform"], { "compose.yaml": "services:\n  web:\n    privileged: " + v + "\n" }), [], v);
+  }
+});
+
+test("unrelated histories have no merge base and are unavailable evidence", { skip }, () => {
+  const w = world({ "pro-data": DATA });
+  gitRepo(w.repo);
+  git(w.repo, "checkout", "-q", "--orphan", "island");
+  git(w.repo, "rm", "-rf", "-q", ".");
+  commit(w.repo, MIG);
+  const r = sel(w, "--base", "main").out;
+  assert.equal(r.evidence.status, "unavailable");
+  assert.match(r.evidence.reason, /no merge base/);
+  assert.deepEqual(r.selected, []);
+  assert.doesNotMatch(r.summary, /none relevant/);
+});
+
+test("a path with a space and a non-ASCII path go through quoted headers and git show", { skip }, () => {
+  const w = realWorld(["pro-python"]);
+  gitRepo(w.repo);
+  gitWith(w.repo, { "core.quotepath": "true" });
+  const body = pyBody("async def g(url):\n    requests.get(url)\n");
+  commit(w.repo, { "app/my module.py": body });
+  assert.deepEqual(sel(w, "--base", "main").out.selected.map((s) => s.plugin), ["pro-python"], "space");
+  const w2 = realWorld(["pro-python"]);
+  gitRepo(w2.repo);
+  gitWith(w2.repo, { "core.quotepath": "true" });
+  commit(w2.repo, { "app/métrica-日本.py": body });
+  const r = sel(w2, "--base", "main").out;
+  assert.equal(r.evidence.status, "ok");
+  assert.deepEqual(r.selected.map((s) => s.plugin), ["pro-python"], "non-ASCII");
+  assert.match(r.selected[0].reasons.join(" "), /métrica-日本\.py/);
+});
+
+test("--uncommitted: an edit in the work tree trips the enclosing rule through the work-tree loader", { skip }, () => {
+  const w = realWorld(["pro-python"]);
+  gitRepo(w.repo);
+  commit(w.repo, { "app/api.py": pyBody("def other():\n    return 1\n") });
+  const inAsync = "import requests\n\nasync def fetch(url):\n    a = 1\n    r = requests.get(url)\n    return a\n";
+  write(join(w.repo, "app/api.py"), inAsync);
+  const r = sel(w, "--base", "main", "--uncommitted").out;
+  assert.deepEqual(r.selected.map((s) => s.plugin), ["pro-python"]);
+  assert.match(r.selected[0].reasons.join(" "), /content .* in app\/api\.py/);
+  assert.deepEqual(sel(w, "--base", "main").out.selected, [], "without the flag the edit is not evidence");
+  write(join(w.repo, "app/api.py"), pyBody('if __name__ == "__main__":\n    requests.get(1)\n'));
+  assert.deepEqual(sel(w, "--base", "main", "--uncommitted").out.selected, [], "a call under a module-level if is not inside the async def");
+});
+
+test("a git command that times out is unavailable evidence", { skip }, () => {
+  const w = world({ "pro-data": DATA });
+  gitRepo(w.repo);
+  commit(w.repo, MIG);
+  const shim = tmp();
+  const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  writeFileSync(join(shim, "git"), `#!/bin/sh\nfor a in "$@"; do if [ "$a" = "diff" ]; then exec sleep 20; fi; done\nexec "${real}" "$@"\n`, { mode: 0o755 });
+  const code = `import sys; sys.path.insert(0, ${JSON.stringify(dirname(SCRIPT))}); import specialists as s
+orig = s.sh
+s.sh = lambda cmd, cwd, timeout=30: orig(cmd, cwd, 1 if "diff" in cmd else timeout)
+sys.exit(s.main(["select", "--stage", "review", "--repo", ${JSON.stringify(w.repo)}, "--base", "main"]))`;
+  const r = spawnSync("python3", ["-c", code], { cwd: tmp(), encoding: "utf8", env: { ...process.env, ...w.env, PATH: shim + ":" + process.env.PATH }, timeout: 30000 });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.evidence.status, "unavailable");
+  assert.match(out.evidence.reason, /timed out/);
+  assert.deepEqual(out.selected, []);
+  assert.doesNotMatch(out.summary, /none relevant/);
+});
+
+test("the crash fallback carries evidence unavailable", { skip }, () => {
+  const code = `import subprocess, runpy, sys
+def boom(*a, **k): raise RuntimeError("boom")
+subprocess.run = boom
+sys.argv = [${JSON.stringify(SCRIPT)}, "list"]
+runpy.run_path(${JSON.stringify(SCRIPT)}, run_name="__main__")`;
+  const r = spawnSync("python3", ["-c", code], { cwd: tmp(), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.evidence.status, "unavailable");
+  assert.match(out.evidence.reason, /RuntimeError/);
+  assert.deepEqual(out.selected, []);
+  assert.match(out.summary, /unavailable/);
+});

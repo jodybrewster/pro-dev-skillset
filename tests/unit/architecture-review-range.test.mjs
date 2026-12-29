@@ -92,6 +92,49 @@ test("a pull request head fetched by its pull ref (a fork head) is reviewed agai
   assert.notDeepEqual(changed(git(reviewer, "diff", "--name-only", `origin/main..${head}`)), ["feature.txt"]);
 });
 
+// Run the instruction the shipped text gives: pull the two inline commands out of each file, fill in the
+// placeholders and execute them, so a wrong command in the text fails here and not only a wrong git idea.
+function shippedRange(body) {
+  const mb = body.match(/`(mb=\$\(git merge-base <target> <head>\))`/);
+  const diff = body.match(/`(git diff \$mb\.\.<head>)`/);
+  assert.ok(mb && diff, "the text carries the merge-base and the diff commands");
+  return { mb: mb[1], diff: diff[1] };
+}
+function runShipped(body, repo, target, head) {
+  const { mb, diff } = shippedRange(body);
+  const fill = (c) => c.replaceAll("<target>", target).replaceAll("<head>", head);
+  const r = spawnSync("sh", ["-c", `set -e; ${fill(mb)}; ${fill(diff)} --name-only`], { cwd: repo, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return changed(r.stdout);
+}
+
+for (const [name, body] of Object.entries(text)) {
+  test(`${name}: the commands as written review only the branch when the base advanced`, () => {
+    const repo = advancedBase();
+    assert.deepEqual(runShipped(body, repo, "main", "feature"), ["feature.txt"]);
+  });
+  test(`${name}: the commands as written review a fetched PR head against an advanced target`, () => {
+    const origin = tmp();
+    init(origin);
+    commit(origin, { "orders.txt": "v1\n", "billing.txt": "v1\n" }, "base");
+    const fork = tmp();
+    git(fork, "clone", "-q", origin, ".");
+    git(fork, "config", "user.email", "t@example.com");
+    git(fork, "config", "user.name", "t");
+    git(fork, "config", "commit.gpgsign", "false");
+    git(fork, "checkout", "-q", "-b", "topic");
+    commit(fork, { "feature.txt": "new\n" }, "feature work");
+    const oid = git(fork, "rev-parse", "HEAD");
+    git(origin, "fetch", "-q", fork, `${oid}:refs/pull/7/head`);
+    commit(origin, { "billing.txt": "v2\n", "ledger.txt": "added on main\n" }, "main moves on");
+    const reviewer = tmp();
+    git(reviewer, "clone", "-q", origin, ".");
+    git(reviewer, "fetch", "-q", "origin", "pull/7/head");
+    const head = git(reviewer, "rev-parse", "FETCH_HEAD");
+    assert.deepEqual(runShipped(body, reviewer, "origin/main", head), ["feature.txt"]);
+  });
+}
+
 const MB = "mb=$(git merge-base <target> <head>)";
 const DIFF = "git diff $mb..<head>";
 

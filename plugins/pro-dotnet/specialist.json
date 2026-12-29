@@ -37,7 +37,7 @@
           "**/*.cs"
         ],
         "added": [
-          "\\b\\w+Async\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\.\\s*(?:Result\\b|Wait\\s*\\(|GetAwaiter\\s*\\(\\s*\\)\\s*\\.\\s*GetResult\\s*\\()"
+          "\\b\\w+Async\\s*(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\.\\s*(?:Result\\b|Wait\\s*\\(|(?:ConfigureAwait\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\.\\s*)?GetAwaiter\\s*\\(\\s*\\)\\s*\\.\\s*GetResult\\s*\\()"
         ],
         "reason": "blocking wait on an async call"
       }

@@ -64,7 +64,7 @@
           "**/docker-compose*.y*ml"
         ],
         "added": [
-          "^\\s*privileged:\\s*[\\\"']?(?:true|yes)\\b"
+          "(?i)^\\s*privileged:\\s*[\\\"']?(?:true|yes|on)(?![A-Za-z0-9_])"
         ],
         "reason": "privileged container"
       }

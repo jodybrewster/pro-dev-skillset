@@ -31,7 +31,11 @@ A path or a keyword cannot see a blocking call inside an async function or a `:l
 A rule has an `id`, `paths` (globs for the files it looks at), `added` (regular expressions) and an optional `reason`.
 It trips when a line the change added to a matching file matches one of the `added` expressions.
 An optional `enclosing` object gives an `opener` and a `match` expression.
-The rule then trips only when the nearest earlier line of that file with less indentation that matches `opener` also matches `match`.
+The rule then trips only inside the block it names.
+The script walks up from the added line through lines with less indentation.
+A line that is not an opener (an `if`, `for`, `with` or `try`) lowers the level and the walk goes on.
+The first line that matches `opener` must also match `match`.
+A call under a module-level `if __name__ == "__main__":` after an `async def` is outside it, because no opener is left to find.
 That is how `pro-python` limits `requests.post(` and `time.sleep(` to the inside of an `async def`: the script reads the file at the head commit, so the `async def` line need not be part of the diff.
 One rule that trips makes the specialist relevant on its own and adds 3 to its score.
 A rule only looks at added lines, so deleting a pattern never selects anything.
@@ -67,7 +71,9 @@ Zero is normal: an ordinary change with nothing relevant runs no specialist.
 
 The range is the merge base of `--base` and `--head` up to `--head`, the same as `base...head`.
 `--head` defaults to `HEAD`.
-The review command always passes it, so a PR, a fork head or another branch is read from any checkout.
+The review command always passes it, so another branch or a PR head that is already in the local repository is read from any checkout.
+The review command does not fetch.
+A PR or fork head that has not been fetched (no local commit for that sha) comes back as unavailable evidence, never as an empty diff.
 What the target gained after the branch point never counts.
 With `--since <sha>` the range is `<sha>..<head>` and `<sha>` must be an ancestor of the head.
 With `--uncommitted` the staged and unstaged changes against `HEAD` and the untracked files are added, but only when the head is the checked-out commit.
@@ -84,7 +90,8 @@ The result of a readable range has `evidence.status: "ok"` with the range, the n
 ### Whose install counts
 
 A user-scope install counts in every project.
-A project or local install counts only when the real path of its `projectPath` is the git top level of the repository being worked on or, for a linked worktree, the main checkout of the same repository.
+A project or local install counts only when the real path of its `projectPath` is the directory the session was launched in, the git top level of the repository being worked on or, for a linked worktree, the main checkout of the same repository.
+A monorepo subfolder is therefore its own project when Claude Code was launched there: its project settings are read and a sibling subfolder is not covered.
 A nested repository with its own `.git` is its own project: a parent's install does not count inside it and its own install does not count in the parent or in a sibling.
 An explicit `enabledPlugins` false in the user, project or local settings wins over any install.
 A settings file that cannot be read makes every plugin count as possibly disabled.

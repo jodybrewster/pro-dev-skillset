@@ -82,6 +82,10 @@ python3 plugins/pro-ai-sdlc-egm/scripts/specialists.py select --stage design --r
 {
   "schemaVersion": 1,
   "stage": "design",
+  "evidence": {
+    "status": "ok",
+    "target": "docs/designs/payment-capture.md"
+  },
   "selected": [
     {
       "plugin": "pro-architecture",
@@ -236,6 +240,13 @@ python3 plugins/pro-ai-sdlc-egm/scripts/specialists.py select --stage review --r
 {
   "schemaVersion": 1,
   "stage": "review",
+  "evidence": {
+    "status": "ok",
+    "range": "be69feed6aea2efd0d24d123cdfaa4396cbc9cce..87cc37271f698458add55d86085b9333966d18bc",
+    "since": false,
+    "uncommitted": "no",
+    "files": 2
+  },
   "selected": [
     {
       "plugin": "pro-architecture",

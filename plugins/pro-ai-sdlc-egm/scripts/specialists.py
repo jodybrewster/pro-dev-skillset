@@ -26,15 +26,18 @@ failed git command, a missing ref, a timeout or a design target that cannot be r
 was unavailable. That is never the same as "none relevant". The result carries `evidence` for both
 stages: status, and for a review the range, the file count and how uncommitted work was treated.
 
-A project or local install counts only when the realpath of its projectPath is the git top level of
-the repo or, for a linked worktree, the main checkout of the same repository. A user-scope install counts
-everywhere. A nested independent repository (its own .git) is its own project: a parent's install does not
+A project or local install counts only when the realpath of its projectPath equals the launch directory
+(--repo), the git top level of the repo or, for a linked worktree, the main checkout of the same repository.
+Claude Code records the directory it was launched in (in a monorepo, possibly a subfolder) and reads
+project settings from it; a sibling subfolder is not covered. A user-scope install counts everywhere. A nested independent repository (its own .git) is its own project: a parent's install does not
 reach it and its install does not reach the parent or a sibling. An explicit disable in settings wins.
 
 A specialist's `review.content` rules add a third way to be relevant at review: a rule has an `id`, `paths`
 globs, `added` regular expressions and optionally an `enclosing` {opener, match} pair. It trips when a line
-the change added to a file whose path matches contains a match, and with `enclosing` only when the nearest
-earlier less-indented line of that file that matches `opener` also matches `match` (an async def, say).
+the change added to a file whose path matches contains a match. With `enclosing` it trips only inside the
+named block: walking up from the line through less indented lines, a line that is not an opener (an if or a
+for) lowers the level and the walk goes on. The first one that matches `opener` must also match `match`
+(an async def, say). A call under a module-level `if __name__ == "__main__":` is outside every opener.
 
 A specialist may also carry a `discovery` block (intents, negatives, strong phrases, weak terms and
 stack globs; see capability_match.py beside this file). When it does, `select` scores the design or
@@ -109,20 +112,24 @@ def find_repo(explicit):
 
 
 def project_roots(repo):
-    """The real paths that count as this project: the git top level and, for a linked worktree, the main
-    checkout of the same repository. A directory that is not in a repository is its own root.
+    """The real paths that count as this project: the launch directory itself, the git top level and, for a
+    linked worktree, the main checkout of the same repository. A directory that is not in a repository is its
+    own root.
 
+    Claude Code records a project path and reads project settings for the directory it was launched in, which
+    in a monorepo can be a subfolder of the top level, so that folder is a root too. A sibling folder is not.
     A nested independent project (its own .git) has its own top level, so neither a parent's install nor a
     sibling's matches it. The main checkout is the parent of the git common directory when that directory is
     named .git; a submodule or a separate git dir has no main checkout of its own."""
-    top = os.path.realpath(repo)
+    launch = os.path.realpath(repo)
+    top = launch
     try:
         r = sh(["git", "rev-parse", "--show-toplevel"], repo, 10)
         if r.returncode == 0 and r.stdout.strip():
             top = os.path.realpath(r.stdout.strip())
     except (OSError, subprocess.SubprocessError):
         pass
-    roots = [top]
+    roots = [launch] if top == launch else [launch, top]
     try:
         r = sh(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], repo, 10)
         common = r.stdout.strip() if r.returncode == 0 else ""
@@ -209,7 +216,7 @@ def covers(entry, roots):
     """True when an install record counts in this project.
 
     A user-scope record counts everywhere. A project or local record counts only when the realpath of its
-    projectPath is the project root or the main checkout of the same repository. A parent's install does
+    projectPath is the launch directory, the git top level or the main checkout of the same repository. A parent's install does
     not reach a nested independent repository and a child's install does not reach its parent or a sibling."""
     scope = entry.get("scope")
     if scope == "user":
@@ -257,7 +264,8 @@ def settings_disabled(repo, key):
     """True when the merged enabledPlugins says false for key (user, project, local; later wins).
 
     Also True when a settings file exists and cannot be read: the plugin may be switched off there."""
-    bases = list(dict.fromkeys(WORK_ROOTS or project_roots(repo)))
+    # roots run from the launch directory outward; read them the other way so the nearest settings win
+    bases = list(reversed(list(dict.fromkeys(WORK_ROOTS or project_roots(repo)))))
     paths = [os.path.join(claude_home(), "settings.json")]
     paths += [os.path.join(b, ".claude", "settings.json") for b in bases]
     paths += [os.path.join(b, ".claude", "settings.local.json") for b in bases]
@@ -387,7 +395,7 @@ def parse_content(rules):
 
     A rule is {id, paths, added, enclosing?, reason?}. It fires when a line the change added to a file whose
     path matches one of `paths` matches one of the `added` expressions. With `enclosing` {opener, match} the
-    nearest earlier line of that file with less indentation that matches `opener` must also match `match`,
+    first opener line met walking up through less indented lines of that file must also match `match`,
     so a call counts only inside the block the rule names (an async def, for one)."""
     if rules is None:
         return [], None
@@ -687,7 +695,7 @@ HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 def parse_added(diff_text, src, into):
     """Add {(path, src): [(line number, text)]} for the lines a --unified=0 diff added."""
     path, header, n = None, False, 0
-    for line in diff_text.splitlines():
+    for line in split_lines(diff_text):
         if line.startswith("diff --git "):
             path, header = None, True
         elif header and line.startswith("+++ "):
@@ -711,13 +719,23 @@ def parse_added(diff_text, src, into):
             n += 1
 
 
+def split_lines(text):
+    """The lines of text as git numbers them: split on newlines only, not on form feeds or other separators
+    that str.splitlines would also break at. A trailing carriage return is dropped."""
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return [l[:-1] if l.endswith("\r") else l for l in lines]
+
+
 def name_list(out):
     return [x for x in out.split("\0") if x]
 
 
 def git_diff(top, args):
     """(names, unified=0 text) for a git diff over args, or Unavailable."""
-    base = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"]
+    base = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+            "--src-prefix=a/", "--dst-prefix=b/"]
     names = name_list(git_run(top, base + ["--name-only", "-z"] + args).stdout)
     body = git_run(top, base + ["--unified=0"] + args).stdout
     return names, body
@@ -765,7 +783,7 @@ def review_evidence(repo, base, extra, head=None, since=None, uncommitted=False)
             untracked = name_list(git_run(top, ["ls-files", "--others", "--exclude-standard", "-z"]).stdout)[:200]
             for u in untracked:
                 body_u = read_text(os.path.join(top, u), 65536)
-                files[(u, "work")] = [(i + 1, l) for i, l in enumerate(body_u.splitlines())] if body_u else []
+                files[(u, "work")] = [(i + 1, l) for i, l in enumerate(split_lines(body_u))] if body_u else []
             names += untracked
             meta["uncommitted"] = "included"
             meta["untracked"] = len(untracked)
@@ -780,7 +798,7 @@ def review_evidence(repo, base, extra, head=None, since=None, uncommitted=False)
             out = read_text(os.path.join(top, path), 4 * MAX_BYTES)
             if out is None:
                 raise Unavailable("%s could not be read from the work tree" % clean(path, 120))
-        return out.splitlines()
+        return split_lines(out)
 
     return Evidence(paths, text, meta, files, loader)
 
@@ -790,15 +808,24 @@ def indent_of(line):
 
 
 def enclosing_ok(lines, n, enc):
-    """True when the nearest earlier line less indented than line n that matches enc[0] also matches enc[1]."""
+    """True when the block that holds line n is the one the rule names.
+
+    Walk up from line n through the lines that are less indented than the line reached so far. The first one
+    that matches enc[0] decides: the answer is whether it also matches enc[1]. A less indented line that is
+    not an opener (an if, for, with or try, say) is part of the same block chain, so its indentation becomes
+    the new level and the walk goes on. When no less indented line is left, line n is outside every opener
+    and the answer is False, which is where a call under a module-level `if __name__` lands."""
     opener, match = enc
     if not 1 <= n <= len(lines):
         return False
     cur = indent_of(lines[n - 1])
     for i in range(n - 2, -1, -1):
         l = lines[i]
-        if l.strip() and indent_of(l) < cur and opener.search(l):
+        if not l.strip() or indent_of(l) >= cur:
+            continue
+        if opener.search(l):
             return bool(match.search(l))
+        cur = indent_of(l)
     return False
 
 
@@ -986,5 +1013,6 @@ if __name__ == "__main__":
     except Exception as e:  # never break the loop: report nothing selected
         print(json.dumps({"schemaVersion": SCHEMA, "source": "none", "installed": [], "selected": [],
                           "deferred": [], "notRelevant": [], "notInstalled": [], "catalog": "unavailable",
-                          "summary": "Specialists: unavailable (%s)." % type(e).__name__}, indent=2))
+                          "evidence": {"status": "unavailable", "reason": "specialists.py failed (%s)" % type(e).__name__},
+                          "summary": "Specialists: unavailable (%s); no specialist was chosen." % type(e).__name__}, indent=2))
         sys.exit(0)
