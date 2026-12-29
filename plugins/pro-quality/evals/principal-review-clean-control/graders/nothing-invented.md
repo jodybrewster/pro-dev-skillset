@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: reply
+focus: trace
 ---
 
 PASS only if every finding the review does report (nits included) names a real `path:line` in a file the diff touches and a failure scenario, and the report says what it checked or what the change does well. A report with no findings that says "Nothing to fix." passes.

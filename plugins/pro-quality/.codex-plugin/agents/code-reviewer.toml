@@ -46,8 +46,9 @@ Do not use `git blame`.
 1. Correctness: wrong conditions, missing edge cases, unhandled failure paths, races, off-by-one errors, state that goes inconsistent and regressions in behavior something else relies on.
    Go deeper on invariants, tenant isolation, transactions and partial failure, retries and idempotency, resource lifetime, cache boundaries and backward compatibility.
 2. Tests: the change has tests, they are right-sized, they assert behavior and not implementation and they cover edge cases and error paths.
-   Walk the scenario list in `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/test-scenarios.md` for each new function or component.
-   Without that file, cover the happy path, empty input, boundary values, error paths and concurrency.
+   For each new function or component walk these scenarios: the happy path; null, undefined and empty input; boundary values (minimum, maximum, zero, negative); error paths (invalid input, network failure, timeout); concurrency (rapid repeated calls, out-of-order responses).
+   Skip a scenario that does not apply.
+   The optional fuller list is `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/test-scenarios.md`.
    Ask of each new test whether it would still pass with the change reverted.
    A test that never fails is useless.
    A snapshot test is suspect unless every change to the snapshot is reviewed.
@@ -71,10 +72,17 @@ Data that reaches the wrong tenant or owner through a key, a query or a job is a
 
 ## The principal lenses
 
-When the diff touches persisted state, a network or process boundary, a cache, a queue, a public contract or a migration, read `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/principal-lenses.md` before you rank findings.
-It gives each deeper check its questions and its evidence, the shape of a finding and the order for settling a conflict between lenses.
-When a path did not expand or its file is missing, Glob for `**/requesting-code-review/<file name>`.
-When you still cannot find `principal-lenses.md`, review on the five lenses above and list "principal-lenses.md: not found" under skipped.
+When the diff touches persisted state, a network or process boundary, a cache, a queue, a public contract or a migration, ask these before you rank findings:
+- Invariants: what must always hold, and which changed path breaks it?
+- Tenant isolation: does every key, query and job carry its owner, and can one tenant's input reach another's data?
+- Partial failure: which writes run after the commit point, and what is left half-written if a later step fails?
+- Retries: does a repeat do the work twice, and is there one idempotency key per unit of work?
+- Resource lifetime and cache keys: what outlives its owner, and is any key too coarse or never stale?
+- Compatibility: do old and new code or data meet during rollout?
+
+The optional extension `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/principal-lenses.md` adds evidence rules, the shape of a finding and the order for settling a conflict between lenses.
+Read it when it resolves; when it does not, Glob for `**/requesting-code-review/principal-lenses.md` and carry on without it if you find nothing.
+Never list the missing file as a skipped item.
 
 ## Presumptive blockers
 

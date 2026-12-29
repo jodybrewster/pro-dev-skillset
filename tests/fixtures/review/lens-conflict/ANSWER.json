@@ -21,7 +21,7 @@
         "the charge call carries no idempotency key"
       ],
       "failure_scenario": "invoice 3 of 500 is declined; settleInvoices rejects at once; runner requeues the batch; the requeued run starts before the in-flight ledger writes land and charges invoices again",
-      "recommended_change": "a bounded pool of workers within the gateway limit in the brief, wait for all in-flight charges before reporting, and pass an idempotency key per invoice",
+      "recommended_change": "a bounded pool of workers within the gateway limit in the brief and one idempotency key per invoice (waiting for in-flight charges before reporting is acceptable but not required)",
       "verification": "a test where one charge rejects and the others are slow: after the call settles no charge is in flight, and a rerun charges each invoice at most once",
       "anchor_line": 2,
       "supporting": [

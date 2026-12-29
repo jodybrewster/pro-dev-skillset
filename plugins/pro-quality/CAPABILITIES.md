@@ -69,8 +69,8 @@ The lenses follow common practice for transactional systems, idempotent receiver
 | Exploitability, injection, authentication | pro-security | out of scope | none | not yet |
 | Schema, index and migration design | pro-database database-reviewer | out of scope | none | not yet |
 | Service boundaries and cross-system design | pro-architecture architecture-reviewer | out of scope | none | not yet |
-| Reading the sidecar from an agent under Claude Code | `${CLAUDE_PLUGIN_ROOT}` path with a Glob fallback | unverified | none | not yet |
-| Reading the sidecar from an agent under Codex | the Glob fallback finds it only inside this repo | gap | none | not yet |
+| Reading the sidecar from an agent under Claude Code | inline scenarios and lens questions in the agent; the sidecar is an optional extension through `${CLAUDE_PLUGIN_ROOT}`, whose expansion in an agent body is unverified, with a Glob fallback | unverified | none | not yet |
+| Reading the sidecar from an agent under Codex | Codex uses the inline text; the Glob fallback finds the sidecar only inside this repo | gap | none | not yet |
 
 Counts: 18 shipped, 3 out of scope, 1 unverified, 1 gap, 0 optional upstream.
 

@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: reply
+focus: trace
 ---
 
 The diff is correct. Retries are capped at three attempts and apply only to 429 and 5xx. Every attempt carries the same idempotency key `receipt:<tenant>:<invoice>`. An abort signal stops the loop and the sleep. A 4xx is not retried. The tests cover each of these.

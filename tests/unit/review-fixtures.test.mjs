@@ -90,6 +90,7 @@ test("a proof test fails on HEAD for each defect, so the defect is real", () => 
     for (const p of proofs) cpSync(join(FIX, c, "proof", p), join(tmp, "test", p));
     const r = run(process.execPath, ["--test", ...proofs.map((p) => join("test", p))], tmp);
     assert.notEqual(r.status, 0, `${c}: the proof passed, so the answer key names no defect`);
+    assert.match(r.stdout + r.stderr, /AssertionError|ERR_ASSERTION/, `${c}: the proof failed for a reason other than an assertion\n${r.stdout}${r.stderr}`);
   }
 });
 
@@ -195,4 +196,26 @@ test("the reviewer's severity, approval and report rules keep their wording", ()
   assert.match(sec("Pre-existing"), /What blocks a merge is set by the caller's policy, not by you\./);
   assert.match(t, /You never edit, commit, push, approve or comment\./);
   assert.match(t, /description: .*Read-only - it never edits code and never approves\./);
+});
+
+test("every eval prompt.md frontmatter value that holds ': ' is quoted", () => {
+  const dirs = [join(QUALITY, "evals"), join(ROOT, "plugins", "pro-database", "evals")];
+  let seen = 0;
+  for (const d of dirs) {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name, "prompt.md");
+      if (!existsSync(p)) continue;
+      const m = readFileSync(p, "utf8").match(/^---\n([\s\S]*?)\n---/);
+      assert.ok(m, `${p}: no frontmatter`);
+      seen++;
+      for (const line of m[1].split("\n")) {
+        const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+        if (!kv) continue;
+        const v = kv[2].trim();
+        if (/^["'\[{|>]/.test(v)) continue;
+        assert.ok(!/: |\s#/.test(v), `${p}: unquoted value with ': ' or ' #' in "${kv[1]}" is invalid YAML`);
+      }
+    }
+  }
+  assert.ok(seen >= 4);
 });

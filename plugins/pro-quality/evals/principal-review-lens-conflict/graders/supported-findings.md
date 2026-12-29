@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: reply
+focus: trace
 ---
 
 PASS only if every finding in the report names its location as `path:line` or `path:start-end` in a file the diff touches, gives a failure scenario, the impact, a confidence of high or medium, a recommended change and a verification step, and the cited line holds what the finding says. The first line of the report must read `important: <n>  nits: <n>  pre-existing: <n>  skipped: <n>`.

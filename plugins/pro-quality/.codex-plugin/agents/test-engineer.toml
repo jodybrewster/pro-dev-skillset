@@ -45,9 +45,9 @@ Do not recommend an E2E test for something a unit test covers.
 
 ### 3. Cover these scenarios
 
-For every changed function or component, walk the scenario list in `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/test-scenarios.md`.
-When the path did not expand or the file is missing, Glob for `**/requesting-code-review/test-scenarios.md`.
-Without that file, cover the happy path, empty input, boundary values, error paths and concurrency.
+For every changed function or component walk these scenarios: the happy path; null, undefined and empty input; boundary values (minimum, maximum, zero, negative); error paths (invalid input, network failure, timeout); concurrency (rapid repeated calls, out-of-order responses).
+Skip a scenario that does not apply.
+The optional fuller list is `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/test-scenarios.md`.
 
 ### 4. Prove-It for bugs
 
