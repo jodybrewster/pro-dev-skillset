@@ -24,7 +24,7 @@ It does not replace the stated constraints of the workload.
 
 | Pillar | Evidence to gather | Common findings |
 |---|---|---|
-| Reliability | Instance counts, zone settings, health probes, timeouts and retries, backup settings, restore evidence, dependency list with SLAs | Single instance on the critical path, zone redundancy off, retries without idempotency, backups never restored, a dependency outside Azure with no fallback |
+| Reliability | Instance counts, zone settings, health probes, timeouts and retries, backup settings, restore evidence, dependency list with SLAs and measured availability, failover time and who triggers it | Single instance on the critical path, zone redundancy off, retries without idempotency, backups never restored, a dependency outside Azure with no fallback, a target justified only by multiplying published SLAs |
 | Security | Identity type per workload, network exposure, secret locations, diagnostic settings, policy | Public network access on data services, keys in settings, broad roles, no private DNS for private endpoints |
 | Cost optimization | SKUs, scale rules, retention, log volume, environment copies, reservations | Production SKUs in dev, no scale-down, unbounded log retention, idle resources, no budget or alert |
 | Operational excellence | Pipelines, IaC coverage, drift handling, runbooks, alerts, who is on call | Manual portal changes, no alert on the user-facing signal, no rollback path, one person holds the knowledge |

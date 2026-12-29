@@ -59,8 +59,12 @@ AWS and GCP are out of scope.
 ## Decision criteria
 
 - Take the most managed option that still meets the hard constraint; each step down in abstraction adds an operations cost the team must be able to carry.
-- A composite availability target is the product of the dependencies on the critical path.
-  A 99.9 percent target cannot be met by chaining services whose published SLAs multiply below it.
+- The product of the SLAs on the critical path is the expected availability if failures are independent.
+  It is an estimate and not an upper bound: correlated failures can land above it and anti-correlated ones below it.
+  Keep three things apart: the contractual SLA (a commitment with service credits), measured availability from the person's monitoring and the design target (SLO).
+  A redundant pair gets credit only for failover that is fast and shown to work, because detection and failover time count as downtime.
+  Do not recommend a redesign from SLA arithmetic alone: ask for incident history, the dependency map with shared dependencies, failure correlation and the cost of downtime.
+  Detail and a worked counterexample are in [resilience-and-recovery.md](resilience-and-recovery.md).
   Verify each SLA on the current Microsoft SLA page.
 - Prefer zone redundancy inside one region before a second region; add a second region only for a stated regional-outage need or residency split.
 - Reversibility: choose the option easiest to move away from when two are close.
@@ -101,6 +105,8 @@ Offer the multi-region design as a priced option with its operations burden: dat
 
 - Choosing a service before the criteria are written.
 - Quoting a price or SLA from memory instead of citing the calculator or SLA page with a date.
+- Calling the product of SLAs an upper bound or a guarantee, or treating a published SLA as measured availability.
+- Crediting a redundant pair with 1-(1-a)^2 when failover is manual, slow or never drilled.
 - Treating a region pair as a backup plan without a tested restore.
 - Treating Service Bus duplicate detection as exactly-once processing.
 - A multi-region design nobody has failed over.
@@ -117,6 +123,7 @@ When pro-architecture is installed, send the finished design to `architecture-re
 
 - At least two Azure options plus keeping what exists are scored.
 - Each target is given, cited or UNSET.
+- Every availability percentage is labelled as a contractual SLA, a measurement or a design target.
 - Each limit or SKU fact carries a date and the verify-current note.
 - Duplicate-delivery handling names both the broker feature and the idempotent consumer.
 - No command that changes state was run or suggested.
