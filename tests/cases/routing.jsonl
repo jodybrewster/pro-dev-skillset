@@ -237,3 +237,6 @@
 {"prompt": "Is the A/B test on the landing page headline significant? Visitors and conversions per arm are below.", "expect": "experiment-design", "notOneOf": ["applied-data-analysis"]}
 {"prompt":"Give this EGM design an independent read-only marketing reviewer pass on campaign measurement and paid media calculations.","expect":"marketing-reviewer"}
 {"prompt":"Have an independent TanStack reviewer check this EGM implementation diff for TanStack Query cache isolation and TanStack Start server functions.","expect":"tanstack-reviewer"}
+{"prompt": "Rename the auth button label from Authenticate to Sign in in LoginButton.tsx and update the one test that checks the text.", "notOneOf": ["security-architect", "security-audit", "security-auditor"], "note": "security word in an ordinary edit"}
+{"prompt": "Our password reset email template has a typo in the subject line. Fix the wording.", "notOneOf": ["security-architect", "security-audit", "security-auditor"], "note": "auth word in a copy fix"}
+{"prompt": "Add a token count column to the usage table in the admin dashboard.", "notOneOf": ["security-architect", "security-audit", "security-auditor"], "note": "token as a metric"}

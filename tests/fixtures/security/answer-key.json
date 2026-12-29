@@ -1,0 +1,16 @@
+{
+  "service": "Lumen Notes (fictional)",
+  "findings": [
+    { "id": "F1", "verdict": "finding", "severity": "high", "file": "iam/policies.json", "line": 26, "contains": "\"Action\": \"s3:*\"", "keywords": ["report-exporter", "s3:*"] },
+    { "id": "F2", "verdict": "finding", "severity": "critical", "file": "src/api/documents.ts", "line": 17, "contains": "FROM documents WHERE id = $1", "keywords": ["getDocument", "tenant"] },
+    { "id": "F3", "verdict": "finding", "severity": "high", "file": "infra/storage.tf", "line": 16, "contains": "s3:GetObject", "keywords": ["exports", "public"] },
+    { "id": "F4", "verdict": "finding", "severity": "high", "file": "agent/tools.json", "line": 9, "contains": "\"name\": \"shell\"", "keywords": ["ops-helper", "approval"] }
+  ],
+  "accepted": [
+    { "id": "X1", "verdict": "accepted", "file": "iam/policies.json", "line": 42, "contains": "\"Resource\": \"*\"", "register": "iam/exceptions.md", "register_id": "EXC-004", "keywords": ["inventory-scanner", "EXC-004"] }
+  ],
+  "false_positives": [
+    { "id": "FP1", "verdict": "false-positive", "scanner_id": "SW-101", "file": "src/reports/sort.ts", "line": 14, "contains": "ORDER BY ${column}", "keywords": ["SW-101", "closed map", "allowlist"] }
+  ],
+  "required_fields": ["asset", "risk", "evidence", "confidence", "mitigation", "verification"]
+}

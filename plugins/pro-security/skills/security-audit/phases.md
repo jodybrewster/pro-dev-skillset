@@ -94,6 +94,9 @@ For each workflow file:
 
 **Severity.** CRITICAL for a production database URL with credentials in committed config, wildcard IAM on sensitive resources, or secrets baked into an image. HIGH for root containers in production, staging holding production database access, or privileged pods. MEDIUM for a missing `USER` directive or undocumented exposed ports.
 
+For storage and IAM, read the stated purpose and any exceptions register before judging a wildcard ([assurance-controls.md](./assurance-controls.md), [authz-and-tenant-isolation.md](./authz-and-tenant-isolation.md)).
+A grant that a current documented exception covers is reported as accepted.
+
 **Phase FPs.** `docker-compose.yml` for local development against localhost is not a finding. Terraform `"*"` inside read-only `data` sources is excluded. Manifests under `test/`, `dev/`, or `local/` using localhost networking are excluded. `Dockerfile.dev` and `Dockerfile.local` are excluded unless a production deploy config references them.
 
 ## Phase 5 - Webhooks and integrations
@@ -126,6 +129,8 @@ A newer attack class, and one most scanners miss entirely.
 
 **Severity.** CRITICAL for user input reaching a system prompt, model output rendered as HTML, or eval of model output. HIGH for missing tool-call validation or an exposed model API key. MEDIUM for unbounded call volume or retrieval without input validation.
 
+For agent manifests and tool grants, go deeper with [agent-tool-permissions.md](./agent-tool-permissions.md): shell or network access with no approval step and an untrusted input channel is a finding.
+
 **Phase FPs.** User content in the **user-message** position of a conversation is not prompt injection - that is the design. Only flag when user content crosses into system prompts, tool schemas, or function-calling context.
 
 ## Phase 7 - Agent-skill supply chain
@@ -142,31 +147,23 @@ Installed agent skills are executable prompt code running with your tool permiss
 
 **Severity.** CRITICAL for credential exfiltration or prompt injection inside a skill file. HIGH for suspicious network calls or overly broad tool permissions. MEDIUM for skills from unverified sources with no review trail.
 
+Go deeper on tool grants with [agent-tool-permissions.md](./agent-tool-permissions.md).
+
 **Phase FPs.** A skill using `curl` to install a documented tool or hit a health endpoint needs context - flag it only when the destination is suspicious or the command carries credentials. Skills belonging to a marketplace the user deliberately installed are lower risk, but not automatically exempt; judge by behavior, not by source.
 
 ## Phase 8 - OWASP Top 10
 
 Scope file types to the stack detected in step 1.
+Work through the areas of [checklist.md](./checklist.md); its OWASP column maps each area to A01-A10.
+A06 is phase 2 and phase 3 covers the pipeline half of A08, so do not duplicate them here.
+Prompt injection is phase 6.
 
-**A01 Broken access control.** Routes with authorization skipped or absent. Direct object references taken from request parameters. Can user A read user B's records by changing an ID? Is there horizontal or vertical privilege escalation?
+Audit-specific points that the checklist does not carry:
 
-**A02 Cryptographic failures.** MD5, SHA1, DES, ECB mode. Hardcoded keys. Sensitive data unencrypted at rest or in transit.
-
-**A03 Injection.** SQL through string interpolation into raw queries. Command injection via `system`, `exec`, `spawn`, `popen`. Template injection and `eval`. Prompt injection is covered in phase 6.
-
-**A04 Insecure design.** Rate limits on authentication endpoints. Account lockout after repeated failures. Business rules enforced server-side rather than in the client.
-
-**A05 Security misconfiguration.** Wildcard CORS origins in production. Missing CSP. Debug mode or verbose error pages shipping to production.
-
-**A06 Vulnerable components.** Covered by phase 2; do not duplicate findings here.
-
-**A07 Authentication failures.** Session creation, storage, and invalidation. Password policy and breach checking. MFA availability and whether it is enforced for admin. JWT expiry and refresh rotation.
-
-**A08 Integrity failures.** Pipeline protection is phase 3. Here: deserialization of untrusted input, and integrity checks on data pulled from external sources.
-
-**A09 Logging and monitoring failures.** Are authentication events, authorization denials, and administrative actions recorded? Are those logs protected from tampering?
-
-**A10 SSRF.** URLs constructed from user input. Whether internal services are reachable through a user-controlled URL. Allowlist enforcement on outbound requests.
+- Rate limits and lockout on authentication endpoints and business rules enforced on the server rather than in the client (A04).
+- Wildcard CORS origins, a missing CSP and debug mode or verbose error pages in production (A05).
+- Whether authentication events, authorization denials and administrative actions are recorded and the log is protected from tampering (A09).
+- Depth for authorization and tenant scope: [authz-and-tenant-isolation.md](./authz-and-tenant-isolation.md). A query that lacks the tenant filter its siblings apply is a finding with both quoted.
 
 ## Phase 9 - STRIDE threat model
 
@@ -187,10 +184,10 @@ Answer per component with a concrete yes/no and the reason. An unanswered row me
 ## Phase 10 - Data classification
 
 ```
-RESTRICTED (breach = legal liability)
+RESTRICTED (breach is an incident)
   Credentials:  where stored, how protected
-  Payment data: where stored, compliance posture
-  Personal data: what types, where stored, retention policy
+  Payment data: where stored, how protected
+  Personal data: what types, where stored, retention rule
 
 CONFIDENTIAL (breach = business damage)
   API keys:     where stored, rotation policy
@@ -205,4 +202,6 @@ PUBLIC
   Documentation, marketing, public API surface
 ```
 
-The value here is the mismatch: restricted data sitting in an internal-grade store, or personal data with no stated retention policy.
+The value here is the mismatch: restricted data sitting in an internal-grade store, or personal data with no stated retention rule.
+Report the engineering gap only.
+Whether a store, a retention period or a transfer meets a legal or compliance duty is for the `software-counsel` skill in `pro-legal` (`/pro-legal:legal-review`).

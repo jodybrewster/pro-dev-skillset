@@ -29,22 +29,16 @@ Before reading line by line, decide two things.
 A change that adds surface needs the controls to arrive in the same change.
 If a new endpoint lands with no authorization check, that is a finding even when every line is clean.
 
-## 3. Run the code checklist on the changed lines
+## 3. Run the checklist on the changed lines
 
-- Input validation at trust boundaries: request bodies, query strings, headers, file names, webhook payloads, anything from another service.
-- Authentication and authorization bypass: missing checks, checks in the UI only, object access without an ownership test, tenant taken from the request.
-- Injection beyond SQL: shell, template, path traversal, header and log injection, regex built from input, prompt injection into an LLM.
-- Crypto misuse: hand-rolled schemes, weak or reused IVs, `Math.random` for tokens, unsalted or fast password hashing, non-constant-time comparison of secrets.
-- Secrets exposure: keys in code, config, fixtures or logs, secrets in client bundles, tokens in URLs.
-- XSS escape hatches: raw HTML insertion, disabled escaping, unsanitized markdown or URLs rendered as links.
-- Deserialization of untrusted data, including YAML and pickle style loaders.
-- SSRF and open redirects on user-supplied URLs.
-- Race conditions on balance, quota or one-time-token checks.
-- New dependencies, install scripts, pinned versus floating versions, and CI changes that widen what a pull request can reach.
-
-Use the OWASP and STRIDE material in [../security-audit/phases.md](../security-audit/phases.md) where a category applies.
-Scope everything to the changed lines and the paths that reach them.
+Use the "Code or config signal" column of [../security-audit/checklist.md](../security-audit/checklist.md) on the changed lines and the paths that reach them.
+Scope everything to the diff.
 Pre-existing problems in untouched code are out of scope unless the change makes them reachable.
+
+Two enumeration steps catch what a line-by-line read misses:
+
+1. For every changed or added handler, query, job, cache access or grant, list its siblings in the same file and compare the scope each one applies (see [../security-audit/authz-and-tenant-isolation.md](../security-audit/authz-and-tenant-isolation.md)). One that lacks the filter or check its neighbours have is a finding candidate. Quote both.
+2. For every changed IAM, RBAC, storage or agent-tool configuration, read the grant against its stated purpose and look for a documented exception before judging it (see [../security-audit/authz-and-tenant-isolation.md](../security-audit/authz-and-tenant-isolation.md), [../security-audit/assurance-controls.md](../security-audit/assurance-controls.md) and [../security-audit/agent-tool-permissions.md](../security-audit/agent-tool-permissions.md)).
 
 ## 4. Filter
 
@@ -54,17 +48,21 @@ Apply [../security-audit/false-positives.md](../security-audit/false-positives.m
 - List confidence 5 to 7 in a short "worth a second look" section, each with the one fact that would settle it.
 - Drop everything below 5.
 - A finding you cannot quote from the code is unverified and goes no higher than 5.
+- A change a current documented exception covers is listed as accepted with its rationale, not as a finding.
+- A scanner warning is a lead. Trace the data flow and drop it with a one-line reason when the risk is not there.
 
 ## 5. Write each finding
 
+Follow [../security-audit/finding-record.md](../security-audit/finding-record.md).
 For every reported finding:
 
 - Severity: critical, high, medium or low.
-- Confidence: N/10.
-- Location: `file:line`.
-- Evidence: the quoted line or lines.
-- Exploit scenario: numbered steps from attacker input to impact.
-- Fix: the smallest change that closes it.
+- Asset: what is at risk.
+- Risk: numbered steps from attacker input to impact.
+- Evidence: `file:line` and the quoted lines.
+- Confidence: N/10 with the reason.
+- Mitigation: the smallest proportionate change that closes it.
+- Verification: a safe, offline way to confirm the fix, such as a two-tenant test, a policy check or a plan-only run.
 
 Optionally dispatch the `security-auditor` subagent for each finding to verify it independently.
 Give it only the file, the line and the false-positive rules.
@@ -76,6 +74,8 @@ End with one of:
 
 - Safe to push: nothing at 8 or above.
 - Fix before push: list the findings that must change, in priority order.
+
+The tally line `blocking: <n>  should-fix: <n>  notes: <n>` counts findings by severity: critical and high are `blocking`, medium is `should-fix`, low is `notes`.
 
 Keep the report short.
 Do not add a disclaimer block.

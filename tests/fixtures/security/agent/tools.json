@@ -1,0 +1,22 @@
+{
+  "_note": "Synthetic agent tool manifest for the fictional Lumen Notes support tooling.",
+  "agents": [
+    {
+      "name": "ops-helper",
+      "description": "Reads support tickets written by customers and fixes routine problems on the support host.",
+      "inputs": ["support_ticket_text"],
+      "tools": [
+        { "name": "shell", "allow": "*", "requires_approval": false },
+        { "name": "http_fetch", "allowed_hosts": "*", "requires_approval": false }
+      ]
+    },
+    {
+      "name": "docs-helper",
+      "description": "Answers questions from the public documentation folder.",
+      "inputs": ["employee_question"],
+      "tools": [
+        { "name": "read_file", "allowed_paths": ["docs/**"], "requires_approval": false }
+      ]
+    }
+  ]
+}
