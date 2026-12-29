@@ -31,13 +31,25 @@ Its board and chat start the plugin's commands and its autorun works accepted in
 This repo ships the loop but does not run its own changes through it.
 The loop commands (`/pro-ai-sdlc:intent`, `/pro-ai-sdlc:spec`, `/pro-ai-sdlc:plan`, `/pro-ai-sdlc:execute`) are used here only when the maintainer asks or when the loop itself is being tested.
 
-## Model split
+## Model selection and delegation
 
-- Opus runs the orchestrating session: planning, synthesis and judgment.
-- Sonnet runs the subagents: per-plugin edits, drafting, validation and code search, dispatched in parallel in one turn with self-contained prompts ([docs/subagents.md](./docs/subagents.md)).
-- Haiku runs the bounded fetch-and-extract agents of `pro-research` and the read-only `researcher` of `pro-ai-sdlc`.
-- Every agent declares `model:` for its role in frontmatter: readers and explorers on haiku, builders on sonnet, reviewers on opus.
-- One exception: `pro-ai-sdlc`'s `/pro-ai-sdlc:execute` runs on Opus as the builder and dispatches subagents when a step needs one.
+This section is the source of truth for the models and subagents used to develop this repo; [docs/subagents.md](./docs/subagents.md) has the detail.
+For subagents that develop this repo it replaces the broader default model split; it loosens no approval rule.
+Pick the model for the task and pass `model` as an alias (`opus`, `sonnet`, `haiku`) plus `effort` on every subagent.
+
+- Opus: orchestration, architecture, complex implementation, difficult diagnosis, security-sensitive engineering, synthesis and independent critical review.
+- Sonnet: routine implementation, straightforward coding, plugin development, documentation, fixtures and validation.
+- Haiku: bounded research, discovery and extraction.
+
+Escalate to Opus when the work needs substantial judgement, has significant consequences or carries unresolved ambiguity.
+Fable is never used without the maintainer's explicit approval.
+
+Make a small coherent change directly.
+Delegate substantial independent pieces in parallel, with every independent Agent call in one turn.
+Add an independent review where it adds real assurance.
+
+The `model:` each shipped agent declares in its frontmatter is a product decision for the people who install the plugin, separate from the policy above: the usual pattern is read-only researchers on haiku, verifiers, simplifiers and documentation writers on sonnet and reviewers, auditors and other judgement-heavy specialists on opus. `pro-egm`'s `goldfish-reviewer` declares `inherit` on purpose so it runs on the host's model.
+`pro-ai-sdlc`'s `/pro-ai-sdlc:execute` runs on Opus as the builder and dispatches subagents when a step needs one.
 
 ## The laws
 
@@ -92,18 +104,11 @@ claude plugin validate . --strict
 ( for p in plugins/*/; do claude plugin validate "${p%/}" --strict || exit 1; done )
 ```
 
-Expected output, from a real run on 2026-10-30 (the 10 warnings are agents with no routing case; a skill with none fails unless it is in `tests/cases/uncovered.json`):
-
-```
-✓ 37 checks · 0 failures · 10 warnings
-✓ 89 cases reference real skills · 99 skills in catalog + 7 distractors
-(skipped live routing: no ANTHROPIC_API_KEY. Set ANTHROPIC_API_KEY to run the model.)
-rank-1: 70/88 (79.5%)  top-k: 84/88 (95.5%)  notOneOf failures: 3
-# pass 167
-✔ Validation passed
-```
-
-Step 2 prints `✔ Validation passed` once and step 3 prints it once per plugin directory, 34 times.
+Each step must exit 0; the thresholds are the flags in the commands above.
+`tests/check.mjs` must report 0 failures; warnings are allowed (an agent with no routing case warns, while a skill with none fails unless it is in `tests/cases/uncovered.json`).
+Without an API key `tests/eval.mjs --dry` skips live routing and says so, which is a pass.
+Step 2 prints `✔ Validation passed` once and step 3 prints it once for every directory under `plugins/`.
+Counts change with every new skill or case, so this file keeps none: put the counts from your own run in the PR body.
 CI runs these automatically on PR (see `.github/workflows/`).
 The behavioral and plugin evals spend tokens and run on demand; see [docs/evals.md](./docs/evals.md).
 Before opening a PR that adds a skill or changes a skill's description or body, remind the person that running those live evals first is best practice, name the command for the plugin it touches (`node tests/run-evals.mjs <plugin>`, plus `node tests/behavioral.mjs <skill> --baseline` when the skill has a behavioral case) and the rough cost.
@@ -141,9 +146,9 @@ changelog: generated
   The plugin cache serves the stale copy on update and nothing warns; bump per the version-bump law.
 - Declaring a pro-core dependency on a plugin that owns registry rows, which re-enables a pro-core the person disabled; the installer checks for pro-core instead.
 - Naming a hook file per concern.
-  Eight hook files in pro-core, pro-data and pro-quality never ran until 8597453 (PR 34) merged them into `hooks/hooks.json`.
+  Claude Code loads only `hooks/hooks.json`, so a hook in any other file never runs and nothing warns ([ADR-0003](./docs/decisions/0003-one-hooks-json-per-plugin.md) records the eight that were found that way).
 - Declaring a hard dependency on a plugin from another marketplace.
-  The `worktrunk@worktrunk` dependency blocked pro-execution and pro-starter from loading until 4337f0a (PR 44) dropped it, because an upstream with no `version` resolves to `unknown` and a `*` constraint cannot match it.
+  An upstream with no `version` resolves to `unknown` and a `*` constraint cannot match it, so the plugin that depends on it fails to load ([docs/troubleshooting.md](./docs/troubleshooting.md)).
   Companions are optional rows in the `/pro-core:pro-dev` engine registry and `/pro-core:pro-dev install` asks about them.
   `templates/install-companions.sh` still works standalone.
 - Adding a bridge skill without a row in `plugins/pro-core/registry/engines.json`.

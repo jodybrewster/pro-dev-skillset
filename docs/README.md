@@ -9,7 +9,7 @@ The agent file is [CLAUDE.md](../CLAUDE.md); the review policy is [REVIEW.md](..
 - [overview.md](./overview.md): what the repo is, how it relates to Mieruka and the two use cases it is testing.
 - [spec-methods.md](./spec-methods.md): the five ways to work, from plan-driven development to spec-kit, compared, which to pick and how to use each, with a lane diagram ([spec-workflows.svg](./spec-workflows.svg)).
 - [evals.md](./evals.md): the three eval tiers (keyless routing in CI, behavioral, plugin), how to run each and how to add a case.
-- [subagents.md](./subagents.md): how to split work across parallel subagents and which model each runs on.
+- [subagents.md](./subagents.md): when to delegate to subagents, how to brief them and which model each task runs on.
 - [version-bump-law.md](./version-bump-law.md): the version-bump law in detail.
 - [hook-loading.md](./hook-loading.md): the hook-loading law in detail, including blocking on `Stop`.
 - [command-naming.md](./command-naming.md): the command-naming law in detail, every command's full name, what the check covers and how a block opts out.

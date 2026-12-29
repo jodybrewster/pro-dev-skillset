@@ -11,7 +11,7 @@ Moved from `CLAUDE.md`, whose "Things Claude gets wrong" list keeps the short fo
 - `failed to load ... Requires <dep> *, installed version unknown`, but the dependency is installed and enabled?
   The upstream `plugin.json` has no `version` field, so Claude Code uses the marketplace git commit SHA as the version string, and the resolver cannot match a SHA against any range - `*` included.
   Drop the hard dependency and install that plugin explicitly from `templates/install-companions.sh`.
-  `node tests/check.mjs versions` now fails on any `*` cross-marketplace dependency, which is how `worktrunk@worktrunk` silently broke `pro-execution` and `pro-starter`.
+  `node tests/check.mjs versions` now fails on any `*` cross-marketplace dependency, which is how `worktrunk@worktrunk` silently broke `pro-execution` and `pro-starter` until 4337f0a (PR 44) dropped it.
 - `claude plugin validate --strict` failing on a freshly-forked skill? Likely an unrecognized frontmatter key or a missing sidecar `@reference`.
 - A bridge says its engine is missing?
   Run `/pro-core:pro-dev install` to install it, or `/pro-core:pro-dev check` to see what is missing.

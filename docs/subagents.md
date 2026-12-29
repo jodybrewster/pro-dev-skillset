@@ -1,32 +1,42 @@
-# Use subagents to parallelize - aggressively
+# Subagents: when to delegate and which model runs them
 
-Moved from `CLAUDE.md`.
+The short policy is in `CLAUDE.md` under "Model selection and delegation", which is its source of truth.
+This page is the detail.
+It covers the models and subagents used to develop this repo, not the `model:` that shipped agents declare for the people who install them.
 
-This repo has many plugins.
-Almost any cross-plugin task (add a hook to N plugins, draft commands for M skills, audit drift, port an upstream change) is embarrassingly parallel.
-Default to subagents whenever the work splits cleanly:
+## When to delegate
 
-- Per-plugin edits: dispatch one subagent per plugin in a single message (multiple Agent tool calls in one assistant turn).
-  Don't serialize unless edits depend on each other.
-- Independent research: spawn `Explore` subagents in parallel - one per question - instead of grepping sequentially.
-- Drafting + validating: while one subagent drafts a hook, another can run `claude plugin validate --strict` on the rest of the marketplace.
+Make a small coherent change yourself.
+A handful of one-line edits across several plugins, a version bump or a doc fix costs more to brief, run and read back through subagents than to do directly.
 
-Concrete pattern:
+Delegate when the work splits into substantial independent pieces: drafting a new skill per plugin, porting an upstream change that needs reading and judgement in each plugin, auditing drift across the marketplace, or answering several research questions that each need many files read.
+Send every independent Agent call in one assistant turn so they run at the same time:
 
 ```
-# Good — one assistant turn, N concurrent subagents
-Agent(pro-core hook draft)  Agent(pro-data hook draft)  Agent(pro-quality hook draft)
+# Substantial and independent: one turn, concurrent subagents
+Agent(pro-data: draft the schema-format hook)  Agent(pro-quality: draft the lint hook)
 
-# Bad — serialized, 3× the wall clock
-Agent(pro-core hook draft) → wait → Agent(pro-data) → wait → Agent(pro-quality)
+# Serialized for no reason: same work, several times the wall clock
+Agent(pro-data hook) -> wait -> Agent(pro-quality hook)
+
+# Trivial: no subagents, edit the three manifests directly
 ```
 
-When dispatching, give each subagent self-contained context: it can't see your conversation.
-State the file path, the exact change, the schema/format to follow and what "done" looks like.
-Don't write "based on the discussion, add the hook" - write "add a `PostToolUse` entry to `plugins/pro-data/hooks/hooks.json` with a matcher on `Write|Edit`, running `python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/format-schema.py\"`."
+Serialize only when a later piece needs an earlier one's output.
+The same batching applies to independent reads, searches and validation runs.
+
+Add an independent review, such as `/pro-quality:review` or a fresh-context reviewer, when the change is hard to undo, security-sensitive or broad enough that a second reading is likely to catch something.
+Skip it for mechanical edits that the checks in `CLAUDE.md` already cover.
+
+## Briefing a subagent
+
+A subagent cannot see your conversation, so give it self-contained context and nothing it does not need.
+State the file path, the exact change, the schema or format to follow and what done looks like.
+Don't write "based on the discussion, add the hook".
+Write "add a `PostToolUse` entry to `plugins/pro-data/hooks/hooks.json` with a matcher on `Write|Edit`, running `python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/format-schema.py\"`".
+Don't paste whole files or the conversation into the prompt when a path will do.
 
 ## Model
 
-Dispatch these subagents on Sonnet (`claude-sonnet-4-6`) - it's the right cost/quality tier for repo edits, drafting, validation and code search.
-Reserve Opus for the orchestrating turn (planning, synthesis, judgment); use Haiku only for the `pro-research` skill's bounded fetch-and-extract research agents.
-Default to Sonnet subagents and parallelize whenever the work splits cleanly.
+The task-to-model table, the escalation rule and the Fable rule live only in `CLAUDE.md` under "Model selection and delegation", so there is one copy to change.
+Pass `model` as an alias (`opus`, `sonnet`, `haiku`) plus `effort` on every Agent call, so the choice follows the current model of each tier without a pinned version.
