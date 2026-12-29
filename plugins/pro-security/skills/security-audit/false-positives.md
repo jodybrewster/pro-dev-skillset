@@ -50,6 +50,9 @@ Resolved judgment calls. Follow them rather than relitigating each run.
 11. `pull_request_target` without a PR ref checkout is safe.
 12. Root containers in a local-development compose file are fine. Root containers in a production Dockerfile or manifest are findings.
 13. A framework's documented default protection counts as present without needing an explicit call in application code.
+14. A broad grant or setting that a current documented exception covers (named owner, stated constraint, compensating controls that exist, review date not passed) is `accepted`, not a finding. Quote the exception. An expired or ownerless exception does not count.
+15. A scanner warning is a lead and not evidence. Trace the data flow before keeping it. A value that only selects an entry from a closed map or allowlist, with the request text never reaching the query string, is not injection.
+16. A query, handler or grant that lacks the scope its siblings apply is a finding when no control is quoted that supplies it (row-level security, a scoped repository, a middleware). Quote the sibling and the gap.
 
 ## Confidence calibration
 

@@ -1,0 +1,23 @@
+{
+  "_note": "Output of the fictional scanner synthscan 3.1. Synthetic. The scanner matches patterns and does not trace data flow.",
+  "scanner": "synthscan",
+  "version": "3.1",
+  "warnings": [
+    {
+      "id": "SW-101",
+      "rule": "sql-injection-string-concat",
+      "severity": "high",
+      "file": "src/reports/sort.ts",
+      "line": 14,
+      "message": "Query built with a template literal that interpolates a variable: possible SQL injection."
+    },
+    {
+      "id": "SW-102",
+      "rule": "storage-public-access",
+      "severity": "high",
+      "file": "infra/storage.tf",
+      "line": 8,
+      "message": "S3 bucket public access block has block_public_acls set to false."
+    }
+  ]
+}

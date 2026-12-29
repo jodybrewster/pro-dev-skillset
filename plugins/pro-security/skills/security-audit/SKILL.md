@@ -10,19 +10,17 @@ description: Run a read-only security audit over a repository - secrets in git h
 A whole-repository security posture audit.
 You think like an attacker and report like a defender: every finding names the exploit path first, then the fix.
 
-This skill is **read-only**.
-It never modifies code, never sends live requests to endpoints under audit, and never tests a discovered credential against a real API.
-Verification happens by tracing code, not by exploiting it.
+Read-only: it never modifies code, never sends live requests to endpoints under audit and never tests a discovered credential.
+Verification is by tracing code, not by exploiting it.
 
 The output is a confidence-scored findings report plus a saved JSON artifact for trend tracking across runs.
 
 ### What this is not
 
-The built-in `/security-review` reviews the pending changes on the current branch.
-That is a diff-level check and it stays the right tool for "is this PR safe to merge."
-
-This skill audits the whole repository and its infrastructure: git history, lockfiles, workflow YAML, Dockerfiles, IaC, and installed agent skills.
-Reach for it on a schedule or before a release, not on every commit.
+The built-in `/security-review` reviews the pending changes on the current branch and stays the right tool for "is this PR safe to merge".
+This skill audits the whole repository and its infrastructure, on a schedule or before a release.
+Handoffs: a plan, design or diff goes to `security-architect` (`/pro-security:threat-model`), one claimed finding to the `security-auditor` subagent, platform posture beyond the config text to `pro-platform` and `pro-azure`.
+A legal duty, licence, consent rule, retention period or compliance conclusion goes to `pro-legal` (`software-counsel`, `/pro-legal:legal-review`): this audit reports the engineering gap and never says a system is compliant or legal.
 
 ## When to use
 
@@ -86,6 +84,7 @@ Map four things and state them before proceeding:
 ### 2. Census the attack surface
 
 Map what an attacker sees, in both code and infrastructure. Count each category and print the map before scanning. See [phases.md](./phases.md) for the census template.
+The control areas used by every phase are in [checklist.md](./checklist.md).
 
 ### 3. Run the scan phases
 
@@ -116,8 +115,9 @@ This is the step that decides whether the report gets read. Apply [false-positiv
 2. Score confidence 1-10.
 3. Apply the mode gate (8/10 daily, 2/10 comprehensive).
 4. Pass the pre-emit verification gate: quote the specific line that motivates the finding. If you cannot quote it, the finding is unverified - force confidence to 4-5 and move it to the appendix.
-5. Actively verify what survives, by tracing code. Mark each `VERIFIED`, `UNVERIFIED`, or `TENTATIVE`.
-6. Run variant analysis on every `VERIFIED` finding. One confirmed SSRF usually means more.
+5. Look for a documented reason before keeping a grant or setting: an exceptions register, an ADR or a comment with an owner and a review date. A current exception makes the item `accepted`, not a finding (precedent 14). Treat each scanner warning as a lead and trace it (precedent 15).
+6. Actively verify what survives, by tracing code. Mark each `VERIFIED`, `UNVERIFIED`, or `TENTATIVE`.
+7. Run variant analysis on every `VERIFIED` finding. One confirmed SSRF usually means more.
 
 **Independent verification.** For each candidate finding, dispatch a fresh subagent that sees only the file path, the line number, and the false-positive rules - never your scan reasoning, which would anchor it. Ask it to judge independently and score 1-10. Discard anything it scores below the mode gate. The `security-auditor` subagent in this plugin is built for exactly this; where subagents are unavailable, re-read the code with a skeptic's eye and note `self-verified - independent check unavailable` on the finding.
 
@@ -126,7 +126,7 @@ This is the step that decides whether the report gets read. Apply [false-positiv
 Write the findings table, the per-finding detail, and the trend comparison as specified in [report-format.md](./report-format.md).
 Save the JSON artifact to `.pro-dev/security/<date>-<HHMMSS>.json` so the next run can diff against it.
 
-Every finding needs a concrete exploit scenario - the steps an attacker actually takes.
+Every finding has the six fields of [finding-record.md](./finding-record.md): asset, risk with exploit steps, evidence, confidence, a proportionate mitigation and an offline safe verification.
 "This pattern is insecure" is not a finding.
 
 For leaked credentials, include the incident response playbook (revoke, rotate, scrub, force-push, audit the exposure window, check provider logs for abuse). Revocation comes first and it is the user's call to make, not yours to perform.
@@ -140,6 +140,7 @@ Close by offering a remediation roadmap for the top findings: fix now, mitigate,
 - **Read-only.** Produce findings and recommendations. Never edit code, never revoke a key, never hit a live endpoint.
 - **No security theater.** A theoretical risk with no realistic exploit path is not a finding.
 - **Severity needs a scenario.** CRITICAL requires a realistic exploitation path, written out.
+- **Documented exceptions are not defects.** Quote the exception and list the item as accepted, or report the gap in the exception. Never write exploit code.
 - **Check the obvious first.** Hardcoded credentials, missing authorization, and SQL injection remain the top real-world vectors.
 - **Be framework-aware.** Rails ships CSRF protection, React escapes by default. Flag the escape hatches, not the defaults.
 - **Assume a competent attacker.** Obscurity is not a control.

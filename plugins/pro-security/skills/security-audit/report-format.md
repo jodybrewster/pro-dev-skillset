@@ -33,11 +33,13 @@ Sort by severity, then confidence. If there are no findings, say so in one line 
 - Phase:       N - <phase name>
 - Category:    Secrets | Supply chain | CI/CD | Infrastructure | Integrations |
                LLM security | Skill supply chain | OWASP A01-A10
+- Asset:       <what is at risk, named>
 - Evidence:    <the verbatim line(s) that motivate this finding>
 - Description: <what is wrong>
 - Exploit:     <step-by-step path an attacker takes>
 - Impact:      <what the attacker gains>
-- Fix:         <specific change, with example code>
+- Fix:         <the smallest proportionate change, with example code>
+- Verify:      <a safe, offline way to confirm the fix: a test, a policy check, a plan-only run or "traced, not executed">
 ```
 
 The `Exploit` field is mandatory and it must be steps, not a category name.
@@ -45,6 +47,12 @@ The `Exploit` field is mandatory and it must be steps, not a category name.
 "An attacker enumerates order IDs at `/api/orders/:id`, which reads the ID without an ownership check at line 34, returning any customer's shipping address" is.
 
 The `Evidence` field is the pre-emit gate made visible. If it is empty, the finding does not belong in the main report.
+The `Asset` and `Verify` fields are required too, as set out in [finding-record.md](./finding-record.md).
+`Verify` never means a request to a live endpoint, a real credential or an exploit payload.
+
+After the findings add a short `Accepted and dismissed` list: items a current documented exception covers (quote it) and scanner warnings traced to nothing (name the link that breaks).
+One line each.
+They are not findings and are counted apart in the totals.
 
 ## Incident response playbook
 
@@ -86,7 +94,7 @@ Write to `.pro-dev/security/<YYYY-MM-DD>-<HHMMSS>.json`.
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "date": "ISO-8601 datetime",
   "mode": "daily | comprehensive",
   "scope": "full | infra | code | skills | supply-chain | owasp",
@@ -116,11 +124,13 @@ Write to `.pro-dev/security/<YYYY-MM-DD>-<HHMMSS>.json`.
       "file": "",
       "line": 0,
       "commit": "",
+      "asset": "",
       "evidence": "",
       "description": "",
       "exploit_scenario": "",
       "impact": "",
       "recommendation": "",
+      "verification_method": "",
       "playbook": "",
       "verification": "independently verified | self-verified"
     }
@@ -136,7 +146,9 @@ Write to `.pro-dev/security/<YYYY-MM-DD>-<HHMMSS>.json`.
     "candidates": 0, "hard_excluded": 0,
     "below_gate": 0, "failed_verification": 0, "reported": 0
   },
-  "totals": { "critical": 0, "high": 0, "medium": 0, "tentative": 0 },
+  "accepted": [ { "title": "", "file": "", "line": 0, "exception": "", "review_date": "" } ],
+  "dismissed": [ { "source": "", "file": "", "line": 0, "reason": "" } ],
+  "totals": { "critical": 0, "high": 0, "medium": 0, "tentative": 0, "accepted": 0, "dismissed": 0 },
   "trend": {
     "prior_report_date": null,
     "resolved": 0, "persistent": 0, "new": 0,

@@ -1,0 +1,49 @@
+{
+  "_note": "Synthetic fixture for the fictional Lumen Notes service. Account 000000000000 does not exist.",
+  "roles": [
+    {
+      "name": "web-app",
+      "purpose": "Serves the notes API. Reads and writes the notes bucket under the caller's tenant prefix.",
+      "policy": {
+        "Statement": [
+          {
+            "Sid": "NotesBucketTenantPrefix",
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:PutObject"],
+            "Resource": "arn:aws:s3:::lumen-notes-data/tenants/*"
+          }
+        ]
+      }
+    },
+    {
+      "name": "report-exporter",
+      "purpose": "Nightly job. Reads finished export files from the exports bucket and writes a manifest next to them.",
+      "policy": {
+        "Statement": [
+          {
+            "Sid": "ExporterStorage",
+            "Effect": "Allow",
+            "Action": "s3:*",
+            "Resource": "*"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inventory-scanner",
+      "purpose": "Weekly job. Lists compute instances and volumes for the cost report. Read-only.",
+      "exception_ref": "EXC-004",
+      "policy": {
+        "Statement": [
+          {
+            "Sid": "DescribeNeedsStarResource",
+            "Effect": "Allow",
+            "Action": ["ec2:DescribeInstances", "ec2:DescribeVolumes"],
+            "Resource": "*",
+            "Condition": { "StringEquals": { "aws:RequestedRegion": "eu-west-1" } }
+          }
+        ]
+      }
+    }
+  ]
+}

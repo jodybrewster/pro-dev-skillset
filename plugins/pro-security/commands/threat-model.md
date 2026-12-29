@@ -14,8 +14,10 @@ When subagents are available, dispatch the `security-architect` subagent with th
 When they are not, run the challenge procedure yourself and say it was not independent.
 
 Return the `## Security challenge` section: a verdict, then Blocking, Required changes, Open questions and Accepted risks.
+Each item carries its asset, risk, evidence, mitigation and a safe offline verification.
 Then offer to fold the section into the plan file.
 
 This is read-only.
 Report findings and required changes; do not edit code.
 For a whole-repo posture check use `/pro-security:security-audit` instead.
+Legal and compliance questions go to `/pro-legal:legal-review`.

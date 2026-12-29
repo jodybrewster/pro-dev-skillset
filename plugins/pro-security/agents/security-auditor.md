@@ -44,12 +44,14 @@ Trace code to verify. Never send a request to an endpoint, never test a credenti
 ## Report back
 
 ```
-VERDICT:    REAL | NOT REAL
+VERDICT:    REAL | NOT REAL | ACCEPTED
 CONFIDENCE: N/10
 EVIDENCE:   <the verbatim line(s) you read that decide it, with file:line>
 REASONING:  <the path from untrusted input to impact, or the specific reason there isn't one>
 ```
 
 If you score below 8, `REASONING` names the specific control that already handles it or the specific link in the chain that does not exist. "Seems fine" tells the auditor nothing and gets the finding reinstated by the next person who looks.
+
+Before scoring a broad grant or an open-looking setting, look for a documented exception (an exceptions register, an ADR, a comment with an owner and a review date) and for a provider limit that forces the wildcard. If a current exception covers it and its compensating controls exist, return `ACCEPTED`, quote the exception in `EVIDENCE` and give the confidence that the exception is genuine. An expired or ownerless exception does not count. Scanner output is a lead, so trace the data flow yourself: a value that only picks an entry from a closed map is not injection.
 
 If the location you were given does not exist, or the line does not contain what a security finding could plausibly attach to, say that directly. A finding pointing at code that is not there is itself the most common false positive.
