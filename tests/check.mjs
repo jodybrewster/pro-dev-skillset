@@ -2148,7 +2148,8 @@ checks.commandNamespace = (m) => {
   // longer word. The ) and > on the left keep `$(git rev-parse --show-toplevel)/intent` and the
   // `<id>/plan` branch name out, and the guard in the loop below keeps a regex literal out. Those
   // are path segments that happen to be spelled like a command and they must stay bare.
-  const pat = new RegExp(`(?<![a-zA-Z0-9_./:)>-])/(${alt})(?![a-zA-Z0-9_/.-])`, "g");
+  // A leading < is an XML or HTML closing tag such as </frame>, not a command.
+  const pat = new RegExp(`(?<![a-zA-Z0-9_./:)><-])/(${alt})(?![a-zA-Z0-9_/.-])`, "g");
 
   const res = spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", timeout: 10_000, maxBuffer: 32 << 20 });
   if (res.error || res.signal || res.status !== 0) {

@@ -61,6 +61,9 @@ Where a limit matters, say "check current documentation" and name the service.
 | Replication and HA | Sync or async, failover path, region model | [replication-and-ha.md](replication-and-ha.md) |
 | Monitoring and maintenance | Alerts, growth, vacuum and statistics | [monitoring-and-maintenance.md](monitoring-and-maintenance.md) |
 | Ownership and retention | Owner, lineage, deletion, archival, holds | [ownership-lineage-retention.md](ownership-lineage-retention.md) |
+| Capacity | Growth, headroom, first constraint, lead time | [capacity-planning.md](capacity-planning.md) |
+| Security and audit | Least privilege, encryption, audit scope | [security-and-auditing.md](security-and-auditing.md) |
+| Drills | Restore and failover drill protocol and reporting | [failover-and-restore-drills.md](failover-and-restore-drills.md) |
 | Whole review | Checklist with evidence per line | [review-checklist.md](review-checklist.md) |
 
 Rules that hold across areas:
