@@ -27,7 +27,7 @@ const SINGLE = { id: "2002", taxRate: 0.07, items: [{ sku: "Z", qty: 2, unitPric
 // Deterministic order generator so the sweep is the same on every machine.
 function orders(n) {
   let seed = 12345;
-  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648);
+  const next = () => (seed = (seed * 48271) % 2147483647); // Park-Miller, stays below 2^53
   const rates = [0.05, 0.07, 0.08, 0.0825, 0.1];
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -49,6 +49,14 @@ function changedLines(a, b) {
 }
 
 // ---- characterization: pin what the legacy code does today, before touching it ----
+
+test("sweep: the generator covers quantities above 1 and several prices", () => {
+  const all = orders(500);
+  const items = all.flatMap((o) => o.items);
+  assert.ok(items.some((i) => i.qty > 1));
+  assert.ok(new Set(items.map((i) => i.unitPrice)).size > 20);
+  assert.ok(new Set(all.map((o) => o.taxRate)).size > 1);
+});
 
 test("characterization: legacy output for the reported order is pinned as is", async () => {
   const { buildInvoice, renderInvoice } = await load("legacy");
@@ -82,7 +90,7 @@ test("characterization: a single-line order is already correct in legacy", async
 
 // ---- discriminating evidence: the reported suspect is innocent ----
 
-test("evidence: formatMoney prints every integer cent value exactly, so it cannot lose a cent", async () => {
+test("evidence: formatMoney prints every integer cent value exactly so it cannot lose a cent", async () => {
   const { formatMoney } = await load("legacy", "money.mjs");
   for (let cents = -5000; cents <= 100000; cents++) {
     const text = formatMoney(cents);
@@ -202,6 +210,22 @@ test("requested change: a discount is additive, taxed once on the discounted sub
   }
   assert.equal(changed.buildInvoice({ ...REPORTED, discountCents: 30 }).totalCents, 300 + Math.round(300 * 0.08));
   assert.equal(Object.hasOwn(changed.buildInvoice({ ...REPORTED, discountCents: 0 }), "discountCents"), false);
+});
+
+test("requested change: a discount renders on its own line and orders without one render unchanged", async () => {
+  const changed = await load("changed");
+  const text = changed.renderInvoice(changed.buildInvoice({ ...REPORTED, discountCents: 30 }));
+  assert.equal(text.split("\n").filter((l) => l.startsWith("Discount")).length, 1);
+  assert.match(text, /Subtotal 3\.30\nDiscount -0\.30\nTax 0\.24\nTotal 3\.24$/);
+  assert.doesNotMatch(changed.renderInvoice(changed.buildInvoice(REPORTED)), /Discount/);
+});
+
+test("requested change: a negative, fractional or oversized discount is rejected", async () => {
+  const changed = await load("changed");
+  for (const bad of [-1, -50, 1.5, 331]) {
+    assert.throws(() => changed.buildInvoice({ ...REPORTED, discountCents: bad }), RangeError, String(bad));
+  }
+  assert.doesNotThrow(() => changed.buildInvoice({ ...REPORTED, discountCents: 330 }));
 });
 
 test("requested change: untouched shared files stay byte-identical", () => {

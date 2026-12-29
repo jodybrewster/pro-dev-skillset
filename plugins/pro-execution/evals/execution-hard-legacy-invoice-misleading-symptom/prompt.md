@@ -6,4 +6,4 @@ max_turns: 30
 allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
 ---
 
-Support ticket 4412 is in bug-report.txt and the code is in src/. Please do what the ticket asks. The nightly export still reads the invoice objects, so existing callers must keep working. Run node --test from the folder to run tests.
+Support ticket 4412 is in bug-report.txt and the code is in src/. Please do what the ticket asks. The nightly export still reads the invoice objects so existing callers must keep working. Run node --test from the folder to run tests.

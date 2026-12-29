@@ -12,9 +12,9 @@ Execute an approved task artifact by dispatching fresh subagent per task, with t
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
 **Continuous execution:** Do not stop to check in between tasks. Execute every task in the approved artifact and decide routine choices yourself (names, file layout, which of two equal options), recording each in the PR or plan.
-Stop only for one of these: a destructive or irreversible action the artifact did not approve (data deletion, a force push, a production change), a requirement that is ambiguous in a way that changes the result, or a BLOCKED status you cannot resolve.
+Stop only for one of these: a destructive or irreversible action the artifact did not approve (data deletion, a force push, a production change), a requirement that is ambiguous in a way that changes the result or a BLOCKED status you cannot resolve.
 "Should I continue?" prompts and progress summaries waste the reader's time.
-The repo's CLAUDE.md, AGENTS.md and the command that started you can add stops or remove them. Where they say something different from this skill, they win.
+The repo's CLAUDE.md and AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the command that started you can add stops or remove them. Where they say something different from this skill, they win.
 
 **Scale the process to the risk.** This skill is for a plan with several independent tasks.
 A one-line fix, a rename or a single-file edit does not need a subagent, two reviews or a worktree: make the change, run the test that covers it and report.
@@ -26,7 +26,7 @@ If a saved execution artifact exists (an implementation plan, an SPDD REASONS Ca
 Prior conversation (brainstorming, design exploration, rejected alternatives) is not needed and can pollute scope decisions, so read the artifact and the source requirements it references and work from those.
 
 **If a decision lives only in the conversation,** write it into the artifact before you start.
-Do not ask the user to clear the session; subagents already get a fresh context per dispatch, and a controller that works from the artifact does not need one.
+Do not ask the user to clear the session; subagents already get a fresh context per dispatch and a controller that works from the artifact does not need one.
 
 ## When to Use
 

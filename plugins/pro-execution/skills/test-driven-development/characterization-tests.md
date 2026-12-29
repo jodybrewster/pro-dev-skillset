@@ -2,7 +2,7 @@
 
 Read this before refactoring or changing code that has no tests.
 A characterization test records what the code does today.
-It is not a statement of what the code should do, so it is written against the unchanged code and it passes on the first run.
+It is not a statement of what the code should do so it is written against the unchanged code and it passes on the first run.
 
 ## When to write them
 

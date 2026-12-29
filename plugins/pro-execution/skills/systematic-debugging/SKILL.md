@@ -25,13 +25,13 @@ If you haven't completed Phase 1, you cannot propose fixes.
 
 | Situation | Process |
 |-----------|---------|
-| The cause is on the line you were asked to change (a typo, a wrong constant, a misspelt name) | Read the line, make the change, run the test that covers it, report. No phases, no new test, no worktree, no subagent. |
+| The cause is on the line you were asked to change and the change has no runtime effect (a typo in a comment or a message shown nowhere critical, a misspelt name) | Read the line, make the change, run the test that covers it, report. No phases, no new test, no worktree, no subagent. A wrong constant that changes behaviour (`TAX_RATE` 0.07 instead of 0.08) is not in this row: it needs a failing test first. |
 | A failing test or error with a clear local cause | Phase 1 in a few minutes, a failing test, one fix. |
-| The symptom is far from the cause, the money or data is real, or two fixes have failed | All four phases, written hypotheses and discriminating evidence. |
+| The symptom is far from the cause, the money or data is real or two fixes have failed | All four phases, written hypotheses and discriminating evidence. |
 
 **When to stop and ask.** Decide routine choices yourself, record them in the PR or plan and keep going.
 Stop only before a destructive or irreversible action (deleting data, a force push, a production change) or when the requirement is ambiguous in a way that changes the fix.
-The repo's CLAUDE.md, AGENTS.md and the calling command override this skill where they differ.
+The repo's CLAUDE.md and AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the calling command override this skill where they differ.
 
 ## When to Use
 
@@ -196,7 +196,7 @@ You MUST complete each phase before proceeding to the next.
    - One-off test script if no framework
    - MUST have before fixing
    - Use the test-driven-development skill for writing proper failing tests
-   - If the bug cannot be pinned by a plain test (a race, an environment fault, a one-off), write the nearest deterministic proof, such as a seeded stress loop, an injected delay or a fake clock, and say why
+   - If the bug cannot be pinned by a plain test (a race, an environment fault, a one-off), write the nearest deterministic proof, such as a seeded stress loop, an injected delay or a fake clock and say why
 
 2. **Implement Single Fix**
    - Address the root cause identified
@@ -207,7 +207,7 @@ You MUST complete each phase before proceeding to the next.
 3. **Verify Fix**
    - The reproducing test passes now and failed before?
    - The original failure signal is gone (the ledger reconciles, the log line stops, the metric returns), not just the test?
-   - No other tests broken, and the public API and output shape unchanged unless the change was asked for?
+   - No other tests broken and the public API and output shape unchanged unless the change was asked for?
 
 4. **If Fix Doesn't Work**
    - STOP

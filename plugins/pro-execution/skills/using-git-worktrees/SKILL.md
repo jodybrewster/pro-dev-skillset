@@ -13,13 +13,13 @@ Ensure work happens in an isolated workspace. Prefer your platform's native work
 
 **Announce at start:** "I'm using the using-git-worktrees skill to set up an isolated workspace."
 
-**Binding policy wins.** If the repo's CLAUDE.md, AGENTS.md or a command that owns the build (for example `/pro-ai-sdlc:execute`, which makes its own worktree) says where or whether to isolate, follow it and skip the rest of this skill that it covers.
+**Binding policy wins.** If the repo's CLAUDE.md or AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) or a command that owns the build (for example `/pro-ai-sdlc:execute`, which makes its own worktree) says where or whether to isolate, follow it and skip the rest of this skill that it covers.
 
 **Scale the process to the risk.** A one-line fix, a typo or a read-only task is done in place on a branch: no worktree, no baseline run beyond the test that covers the line.
 Isolate when the work is a multi-step feature, touches many files, runs next to other sessions or could leave the checkout in a state you would not want to share.
 
 **When to stop and ask.** Decide routine choices yourself (where the worktree goes, what to name the branch), record them in the PR or plan and keep going.
-Stop only before a destructive or irreversible action, such as removing a worktree with uncommitted work, or when the requirement is ambiguous in a way that changes the result.
+Stop only before a destructive or irreversible action, such as removing a worktree with uncommitted work or when the requirement is ambiguous in a way that changes the result.
 
 ## Step 0: Detect Existing Isolation
 
@@ -70,7 +70,7 @@ Only proceed to Step 1b if you have no native worktree tool available.
 
 Follow this priority order. Explicit instructions beat observed filesystem state.
 
-1. **A declared worktree location** in the repo's CLAUDE.md or AGENTS.md or in the command that called you. Use it without asking.
+1. **A declared worktree location.** Check your instructions first: the repo's CLAUDE.md or AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the command that called you. Use it without asking.
 
 2. **An existing project-local worktree directory:**
    ```bash
@@ -79,9 +79,11 @@ Follow this priority order. Explicit instructions beat observed filesystem state
    ```
    If found, use it. If both exist, `.worktrees` wins.
 
-3. **Default: a sibling of the repo**, `../<repo>.<branch-slug>`, where `<repo>` is the repo root's folder name.
-   It sits outside the checkout, so nothing needs to be ignored or committed.
+3. **Default: a sibling of the repo**, `<repo root>/../<repo>.<branch-slug>`, where `<repo>` is the repo root's folder name.
+   It sits outside the checkout so nothing needs to be ignored or committed.
    `/pro-ai-sdlc:execute` uses the same layout.
+   If the sibling location is not writable (sandboxed hosts such as Codex workspace-write allow writes only inside the workspace), fall back to `<repo root>/.worktrees/<branch-slug>` with the ignore check below.
+   Do not work in place instead.
 
 #### Safety Verification (project-local directories only)
 
@@ -100,17 +102,19 @@ A sibling directory outside the repo needs no verification.
 #### Create the Worktree
 
 ```bash
-project=$(basename "$(git rev-parse --show-toplevel)")
+root=$(git rev-parse --show-toplevel)
+project=$(basename "$root")
 
 # Determine path based on chosen location
-# For project-local: path="$LOCATION/$BRANCH_NAME"
-# For the default sibling: path="../$project.$BRANCH_SLUG"
+# For project-local: path="$root/.worktrees/$BRANCH_SLUG"
+# For the default sibling: path="$root/../$project.$BRANCH_SLUG"
+# If the sibling is not writable, use the project-local path after the ignore check
 
 git worktree add "$path" -b "$BRANCH_NAME"
 cd "$path"
 ```
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), say in your report that the sandbox blocked worktree creation and you worked in the current directory instead. Then run setup and baseline tests in place.
+**Sandbox fallback:** If `git worktree add` fails at the sibling path with a permission error, retry at `$root/.worktrees/$BRANCH_SLUG` after the ignore check. Only if that fails too, say in your report that the sandbox blocked worktree creation and you worked in the current directory instead. Then run setup and baseline tests in place.
 
 ## Step 2: Project Setup
 
@@ -169,7 +173,7 @@ Ready to implement <feature-name>
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default to the sibling `../<repo>.<slug>` |
 | Project-local directory not ignored | Add to .gitignore + commit |
-| Permission error on create | Sandbox fallback, work in place |
+| Permission error on create | Retry under `.worktrees/` (ignored), then work in place only if that fails too |
 | Tests fail during baseline | Record them as the baseline, continue |
 | No package.json/Cargo.toml | Skip dependency install |
 

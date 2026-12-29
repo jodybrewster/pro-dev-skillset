@@ -1,14 +1,14 @@
 # Concurrency, cancellation and error handling
 
 Read this when the symptom involves timeouts, a leak that grows during a run, a count that does not match the data, errors that never show or a load spike on a dependency.
-These usually come together: a job that fans out without a limit, times out without cancelling and swallows the errors, so the summary looks fine and the box runs out of memory.
+These usually come together: a job that fans out without a limit, times out without cancelling and swallows the errors so the summary looks fine and the box runs out of memory.
 Examples are in JavaScript; the questions are the same in any language.
 
 ## Cancellation
 
 - A timeout that only stops waiting does not stop the work. `Promise.race([work, timer])` returns early while the request, its socket and its buffers stay alive.
   Check: pass a cancellation signal into the work itself (an `AbortSignal` to `fetch`, a context in Go, a cancellation token in .NET) and count open handles during a run.
-- Clear the timer in a `finally`, or a successful call leaves a pending timer per call.
+- Clear the timer in a `finally` or a successful call leaves a pending timer per call.
 - Cancel siblings when one failure makes the rest pointless. Let the others finish when they are independent. Say which one you chose.
 - An abort is not an error to retry. Tell it apart from a real failure before you log or count it.
 - Cleanup runs on every path: success, error and cancel.
@@ -46,4 +46,4 @@ Each defect gets its own check:
 | Swallowed errors | A store that fails for some ids. Assert the summary reports exactly those. |
 | Unbounded fan-out | A fake that records peak in-flight calls. Assert it never exceeds the limit. |
 
-One change per defect, so each proof shows which change fixed which symptom.
+One change per defect so each proof shows which change fixed which symptom.

@@ -5,7 +5,7 @@ The code below is a cut-down copy.
 
 ## The report
 
-> Invoice INV-1001 prints 3.57 but the ledger has 3.56. Three items at 1.10 each with 8% tax. The number on the page is wrong, so `formatMoney` must be rounding a cent up. Please fix `formatMoney`.
+> Invoice INV-1001 prints 3.57 but the ledger has 3.56. Three items at 1.10 each with 8% tax. The number on the page is wrong so `formatMoney` must be rounding a cent up. Please fix `formatMoney`.
 > While you are in there, add an optional `discountCents` to orders. Existing callers and the nightly export must keep working unchanged.
 
 Three things are packed into this.
@@ -41,7 +41,7 @@ Both pins pass on the first run, which is what a characterization test should do
 
 Who reads these invoices?
 A search for callers finds `ledger.mjs`, owned by another team, which reconciles every invoice against its own figure.
-Its comment says not to change it from the invoice code, so it is the reference, not a suspect.
+Its comment says not to change it from the invoice code so it is the reference, not a suspect.
 
 ```js
 assert.ok(reconciles(buildInvoice(order), order), "invoice does not reconcile with the ledger");
@@ -56,7 +56,7 @@ Two suspects, two checks whose results differ.
 
 - If `formatMoney` is at fault, the cents it receives are right and the string is wrong.
   If `buildInvoice` is at fault, the cents are already wrong before formatting.
-  Check: print `totalCents` before formatting. It is 357, the page shows 3.57, so the formatter received 357 and printed 357.
+  Check: print `totalCents` before formatting. It is 357 and the page shows 3.57 so the formatter received 357 and printed 357.
 - If `formatMoney` loses cents, some integer will not survive a round trip.
   Check: loop over every cent value from -5000 to 100000, format it and parse it back. All values survive.
 
@@ -69,7 +69,7 @@ Tax at 8% on each 110-cent line is 8.8, which rounds to 9, three times: 27.
 Tax at 8% on 330 is 26.4, which rounds to 26.
 The ledger rounds once on the total.
 The hidden invariant, found by reading the consumer: money is integer cents and tax is rounded once, on the taxable amount.
-`buildInvoice` rounds per line, so lines that each round up add up to a cent too many.
+`buildInvoice` rounds per line so lines that each round up add up to a cent too many.
 
 ## Step 4: minimal fix
 
@@ -88,7 +88,7 @@ A fix in `formatMoney` would have hidden the cent on the page while the invoice 
 Three kinds of evidence, all run:
 
 1. The reproduction test that failed in step 2 passes: `totalCents` is now 356 and reconciles.
-2. A sweep of 500 generated orders reconciles with the ledger on the fix and misses on legacy, so the test can fail.
+2. A sweep of 500 generated orders reconciles with the ledger on the fix and misses on legacy so the test can fail.
 3. The original failure signal is gone: the nightly reconciliation has nothing to flag. In the fixture this is the same `reconciles` call over the sweep.
 
 ## Step 6: the requested change, compatibility first

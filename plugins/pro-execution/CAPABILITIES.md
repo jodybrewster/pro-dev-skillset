@@ -80,7 +80,7 @@ This is one data point, not a conclusion.
 The cases were short prompts with a clear clue, which a model fixes with or without a skill. The sample was one run per case.
 It says those six prompts could not tell the plugin apart from the bare model.
 It does not say the skills add nothing.
-The new `execution-hard-*` cases are built so that the obvious answer is wrong (a blamed function that is innocent, a typo that must not get ceremony, a timeout that does not cancel), so a difference can show if one exists.
+The new `execution-hard-*` cases are built so that the obvious answer is wrong (a blamed function that is innocent, a typo that must not get ceremony, a timeout that does not cancel) so a difference can show if one exists.
 They have not been run.
 
 ## Ranked gaps and what closing each takes

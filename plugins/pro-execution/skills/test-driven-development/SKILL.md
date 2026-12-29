@@ -20,12 +20,12 @@ Write the test first. Watch it fail. Write minimal code to pass.
 - Bug fixes
 - Behavior changes
 
-**Refactoring** keeps behaviour fixed, so there is no failing test to write first.
+**Refactoring** keeps behaviour fixed so there is no failing test to write first.
 Code with tests: keep them green after every step.
 Code without tests (legacy): write characterization tests first, run them against the unchanged code and commit them before moving anything.
 See [characterization-tests.md](characterization-tests.md).
 
-**Exceptions** (decide yourself and name the choice in the PR; the repo's CLAUDE.md or AGENTS.md overrides this list in either direction):
+**Exceptions** (decide yourself and name the choice in the PR; the repo's CLAUDE.md or AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the calling command override this list in either direction):
 - Throwaway prototypes
 - Generated code
 - Configuration files
@@ -35,7 +35,7 @@ See [characterization-tests.md](characterization-tests.md).
 
 | Change | Process |
 |--------|---------|
-| Typo, comment, formatting, one-line constant | Make the edit, run the test that covers it if one exists, report. No new test, no worktree, no subagent. |
+| A change with no runtime effect (a typo in a comment or a message shown nowhere critical, formatting, docs) | Make the edit, run the test that covers it if one exists, report. No new test, no worktree, no subagent. A constant that changes behaviour (`TAX_RATE` 0.07 to 0.08) is not in this row: it needs a failing test first. |
 | Ordinary behaviour change | Red, green, refactor with one test per behaviour. |
 | Money, auth, data migration, public API, concurrency | Red, green, refactor plus edge and failure cases, a compatibility check on the public shape and a mutation check that the test fails when the logic is wrong. |
 
@@ -385,7 +385,7 @@ Behaviour that is new or changed → test exists and failed first
 Otherwise → not TDD
 ```
 
-The exceptions listed under "When to Use" are the only ones, and the repo's own policy can change that list.
+The exceptions listed under "When to Use" are the only ones and the repo's own policy can change that list.
 
 ---
 

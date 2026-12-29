@@ -15,7 +15,13 @@ export function buildInvoice(order) {
   }));
   const subtotalCents = lines.reduce((sum, line) => sum + line.lineCents, 0);
   // Money stays in integer cents and is rounded once, on the taxable amount, as the ledger does.
-  const discountCents = order.discountCents > 0 ? order.discountCents : 0;
+  const discountCents = order.discountCents ?? 0;
+  if (!Number.isInteger(discountCents) || discountCents < 0) {
+    throw new RangeError(`discountCents must be a non-negative integer, got ${discountCents}`);
+  }
+  if (discountCents > subtotalCents) {
+    throw new RangeError(`discountCents ${discountCents} exceeds the subtotal ${subtotalCents}`);
+  }
   const taxable = subtotalCents - discountCents;
   const taxCents = Math.round(taxable * order.taxRate);
   const totalCents = taxable + taxCents;
