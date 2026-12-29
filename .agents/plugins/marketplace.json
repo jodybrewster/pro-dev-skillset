@@ -218,6 +218,18 @@
       "category": "Development"
     },
     {
+      "name": "pro-data-engineering",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pro-data-engineering"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
       "name": "pro-azure",
       "source": {
         "source": "local",
