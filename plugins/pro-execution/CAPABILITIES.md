@@ -41,7 +41,7 @@ The repo's own CLAUDE.md and AGENTS.md rules are binding and override the skills
 - Michael Feathers, Working Effectively with Legacy Code (characterization tests, seams).
 - Martin Fowler, Refactoring (small behaviour-preserving steps).
 - Node.js documentation for `AbortSignal` and `AbortController` (cancellation).
-- The upstream skills this plugin forks: obra/superpowers and addyosmani/agent-skills (MIT), listed in `docs/licenses.md`.
+- The upstream skills this plugin forks: [obra/superpowers](https://github.com/obra/superpowers) and [agent-skills](https://github.com/addyosmani/agent-skills) (MIT), listed in `docs/licenses.md`.
 - Not verified: no vendor or standards document was needed for the rules here and none was fetched.
 
 ## Coverage
