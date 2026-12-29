@@ -138,24 +138,24 @@ const TARGETS = [
     bridge: "vercel-skills-bridge",
     engine: "vercel-skills",
     // Pinned tree URL from the registry row; -s filters on the frontmatter name.
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["vercel-react-best-practices", "vercel-optimize"],
   },
   {
     bridge: "vercel-deploy-bridge",
     engine: "vercel-deploy",
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["deploy-to-vercel"],
-    // R28: the installed folder must match the reviewed one (4.0.0 at 1a2c79d,
+    // R28: the installed folder must match the reviewed one (4.0.0 at 18e8440f8e9eebe072fe1617bf19af957e942a97,
     // read 2026-10-28). Moving the pin means rereading it and updating this.
     digest: { "deploy-to-vercel": "9e0944ebe282cc1d398899a47a9767d97a7f22cdbeb475ae45e0583e44cb055a" },
   },
   {
     bridge: "react-patterns-bridge",
     engine: "vercel-react",
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["vercel-composition-patterns", "vercel-react-view-transitions"],
   },

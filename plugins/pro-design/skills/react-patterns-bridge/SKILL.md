@@ -6,7 +6,7 @@ description: Bridge to Vercel's React composition and view-transition agent skil
 # react-patterns-bridge
 
 This is a bridge, not a vendored skill.
-The engine is two agent skills that Vercel publishes in [vercel-labs/agent-skills `skills/`](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills).
+The engine is two agent skills that Vercel publishes in [vercel-labs/agent-skills `skills/`](https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills).
 They are installed with the [`npx skills add`](https://github.com/vercel-labs/skills) CLI from one pinned commit and are not copied into this marketplace.
 The guidance here is for any React app and names no framework.
 
@@ -36,7 +36,7 @@ The upstream folder `composition-patterns` installs as `vercel-composition-patte
    - If present: follow that skill's `SKILL.md`.
    - If absent: tell the user this is a bridge and the skill is not installed, then run `/pro-core:pro-dev install`.
 
-     The underlying command is `npx -y skills add https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills -a claude-code -y -s vercel-composition-patterns vercel-react-view-transitions`, with `-a codex` in place of `-a claude-code` for Codex.
+     The underlying command is `npx -y skills add https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills -a claude-code -y -s vercel-composition-patterns vercel-react-view-transitions`, with `-a codex` in place of `-a claude-code` for Codex.
      Keep `-s` and the install names last.
 2. Defer to the upstream skill for the work.
    Do not reimplement its steps here; the point of the bridge is that the skills keep their own guidance.

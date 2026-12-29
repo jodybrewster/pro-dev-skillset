@@ -59,7 +59,7 @@ Report the preview URL and say which deploy type it was.
 ## Install
 
 Run `/pro-core:pro-dev install` and answer yes on the `vercel-deploy` row.
-For Codex run `npx -y skills add https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills -a codex -g -y -s deploy-to-vercel`, at user scope so the skill never sits in the repo.
+For Codex run `npx -y skills add https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills -a codex -g -y -s deploy-to-vercel`, at user scope so the skill never sits in the repo.
 Do not commit `.claude/skills/deploy-to-vercel/`.
 A committed copy loads for anyone who opens the repo, with or without pro-ship.
 `/pro-core:pro-dev` keeps the folder out of commits through `.git/info/exclude`; this line is the second layer.
