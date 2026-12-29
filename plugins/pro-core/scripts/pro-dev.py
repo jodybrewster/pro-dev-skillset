@@ -16,7 +16,14 @@ Subcommands:
   profiles [--json]                the project profiles and the optional engines each one turns on
   profile <id> [--force]           save a whole profile's answers instead of asking row by row
   plugins update                   refresh the marketplace, update covering installs
+  plugins install <plugin>         install one plugin of this marketplace for this project (no engine setup)
+  plugins update <plugin|project>  update one plugin, or every project-scope plugin of this project, only
   plugins swap-starter             replace pro-starter with pro-dev-starter
+  state [plugin|project|all]       catalog age and latest, installed version and scope, activation state
+  plan install|update <plugin>     print what plugins install or update would run; changes nothing
+  verify <plugin>                  read-only check of the install on disk; cannot see inside the session
+  pending [--clear a,b]            the one activation instruction for installs and updates not yet loaded
+  task set|show|clear [text]       a one-line confirmed task kept in the private state folder
   stale [--remove]                 list (or remove) installs whose folder is gone
   surface <id>                     print the computed surface of an installed claude-plugin row
 
@@ -62,6 +69,16 @@ Rules this script keeps:
     only the argv the registry holds for this platform, never a line it was handed
   - `profile` writes the answers file and nothing else: one answer per optional row of an
     active owner, never for a default row and never for a row in the registry's `alwaysAsk`
+  - the one-plugin paths (`plugins install|update <target>`, `state`, `plan`, `verify`) touch only
+    installs that apply to this project: user scope, or a project or local entry whose projectPath is
+    this repo or the checkout the worktree belongs to. They never run engine setup, a profile or the
+    starter swap, never enable a disabled install, never uninstall and never write into plugin files.
+    The catalog is read from the local checkout and counts as stale after seven days; it is refreshed
+    only inside an `update` the person accepted, never by `state`, `plan` or `status`
+  - an install or update ends with ONE activation line. Claude Code: type /reload-plugins (the host
+    documents it as enough for skills, agents, hooks and MCP and LSP servers; only a background monitor
+    needs a new session). Codex: a new session. This script never runs the reload, never says it
+    happened and records the change as pending in the private state folder until the host shows it loaded
   - only python3 and the standard library
 """
 from __future__ import annotations
@@ -1446,6 +1463,8 @@ def run_engine(row: dict, action: str, repo: str, installs: list[dict], answers:
             return "failed", f"{eid}: {action} left a surface beyond the pin, " + " | ".join(states)
     for line in apply_git_exclude(row, repo):
         say(line)
+    if row.get("kind") == "claude-plugin" and row_plugin(row):
+        record_pending(repo, "@".join(row_plugin(row)), action, None, False)
     return "done", f"{eid}: {action} ok"
 
 
@@ -1974,6 +1993,7 @@ def cmd_status(args, repo: str) -> int:
     installs, source = read_installs()
     data, malformed = read_answers(repo)
     latest = latest_versions()
+    cat = catalog_info()
     plugins = []
     for i in pro_dev_installs(installs):
         name = name_of(i["id"])
@@ -2009,6 +2029,8 @@ def cmd_status(args, repo: str) -> int:
         "prerequisites": prereqs, "prerequisiteProblems": prereq_problems,
         "profiles": profiles, "alwaysAsk": asked, "profileProblems": profile_problems,
         "profile": saved_profile,
+        "catalog": {k: cat[k] for k in ("found", "version", "lastUpdated", "ageDays", "stale")},
+        "pending": sorted(read_pending(repo)),
         "shortcode": {"projectFile": os.path.exists(os.path.join(repo, "intent", "project.json")),
                       "default": shortcode_default(repo)},
     }
@@ -2026,6 +2048,7 @@ def cmd_status(args, repo: str) -> int:
             say(f"  {p['id']}: missing" + (f" ({p['probe']})" if p.get("probe") else ""))
             say(f"    {self_line('prereq-install ' + p['id']) if p['installLine'] else p['docs']}")
     say(f"profile: {saved_profile or 'not set'}")
+    say(catalog_line(cat))
     say("plugins:")
     for p in plugins:
         mark = "" if p["covers"] else " (other repo, left alone)"
@@ -2232,8 +2255,9 @@ def cmd_prereq_install(args, repo: str) -> int:
     else:
         say(f"{args.id}: installed but it does not verify yet"
             + (f" ({now['probe']})" if now and now.get("probe") else ""))
-    say(f"{args.id}: a tool installed just now is usually not on this session's PATH yet, so restart Claude Code "
-        f"and the terminal before the engine installs are retried.")
+    say(f"{args.id}: a tool installed just now is usually not on this session's PATH yet. The PATH is read when a "
+        f"process starts, so /reload-plugins does not help; open a new terminal and start Claude Code again before "
+        f"the engine installs are retried.")
     if not verified:
         for line in found["manual"]:
             say(f"  {line}")
@@ -2364,10 +2388,19 @@ def cmd_plugins_update(args, repo: str) -> int:
             say(f"{i['id']} {i['scope']}: update failed ({detail}). Retry from {cwd}: claude plugin update {i['id']} --scope {i['scope']}")
     after_installs, _ = read_installs()
     after = {(i["id"], i.get("scope"), i.get("projectPath")): i.get("version") for i in pro_dev_installs(after_installs)}
+    changed = []
     for key, old in before.items():
         new = after.get(key, old)
         note = "unchanged" if new == old else f"{old} -> {new}"
         say(f"{key[0]} {key[1]}: {note}")
+        if new != old:
+            path = next((i.get("installPath") for i in after_installs
+                         if (i.get("id"), i.get("scope"), i.get("projectPath")) == key), None)
+            changed.append({"pid": key[0], "action": "update", "version": new, "installPath": path})
+    if changed:
+        finish_batch(repo, changed)
+    else:
+        say("no plugin changed; nothing to reload")
     if failures:
         say(f"{len(failures)} step(s) failed.")
         return 1
@@ -2382,6 +2415,7 @@ def cmd_swap_starter(args, repo: str) -> int:
         say("pro-starter is not installed for this repo, nothing to swap")
         return 0
     failed = False
+    swapped: list[dict] = []
     for s in shims:
         if s.get("enabled") is False:
             say(f"pro-starter {s['scope']}: disabled, skipped")
@@ -2406,6 +2440,10 @@ def cmd_swap_starter(args, repo: str) -> int:
                 failed = True
                 break
             say(f"ok: {' '.join(argv)}")
+            if argv[2] == "install":
+                swapped.append({"pid": argv[3], "action": "install", "version": None, "installPath": None})
+    if swapped:
+        finish_batch(repo, swapped)
     return 1 if failed else 0
 
 
@@ -2488,11 +2526,750 @@ def cmd_stale(args, repo: str) -> int:
     return 0
 
 
+# --- one plugin at a time: state, plan, install, update and activation ---------------------
+#
+# A request such as "help with this SQL query" can end in `plugins install pro-database` and a
+# later "update the plugins in this project" in `plugins update project`. These paths touch only
+# the plugin named and only installs that apply to this project: user scope, or a project or
+# local entry whose projectPath is this repo (or the checkout this worktree belongs to). They
+# never run engine setup, a profile, the loop setup or a starter swap, never enable a disabled
+# install, never uninstall, never touch another project's entry and never write into a plugin's
+# files. The one question the person answers is the plan this script prints.
+
+STALE_DAYS = 7
+PENDING_TTL = 24 * 3600
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+TASK_CAP = 160
+HOST = None  # claude or codex, set once in main
+AUTH_HINTS = ("authentication", "permission denied", "could not read", "repository not found", "403", "401",
+              "denied", "credential", "not authorized", "unauthorized", "auth failed")
+
+
+def host_name() -> str:
+    if HOST in ("claude", "codex"):
+        return HOST
+    h = (os.environ.get("PRO_DEV_HOST") or "").strip().lower()
+    if h in ("claude", "codex"):
+        return h
+    if os.environ.get("CLAUDE_PLUGIN_ROOT") or os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_PROJECT_DIR"):
+        return "claude"
+    if os.sep + ".codex" + os.sep in os.path.abspath(__file__):
+        return "codex"
+    return "claude"  # Codex callers pass --host codex: a CODEX_ variable alone proves nothing
+
+
+def parse_time(text) -> float | None:
+    if not isinstance(text, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(text.strip().replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def read_json_file(path: str):
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def codex_home() -> str:
+    return os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+
+
+def codex_marketplace_base() -> str | None:
+    """The marketplace folder Codex reads, from config.toml (a local source) or the usual clone."""
+    try:
+        with open(os.path.join(codex_home(), "config.toml"), "r", encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        lines = []
+    inside = False
+    for line in lines:
+        t = line.strip()
+        if t.startswith("["):
+            inside = t == f"[marketplaces.{MARKETPLACE}]" or t == f'[marketplaces."{MARKETPLACE}"]'
+        elif inside and t.startswith("source") and "=" in t and not t.startswith("source_type"):
+            val = t.split("=", 1)[1].strip().strip('"')
+            if val and os.path.isdir(val):
+                return val
+    for cand in (os.path.join(codex_home(), "marketplaces", MARKETPLACE),):
+        if os.path.isdir(cand):
+            return cand
+    return None
+
+
+def dir_age_days(path: str) -> float | None:
+    stamps = []
+    for rel in (".git/FETCH_HEAD", ".git/HEAD"):
+        try:
+            stamps.append(os.path.getmtime(os.path.join(path, rel)))
+        except OSError:
+            pass
+    return round((datetime.datetime.now().timestamp() - max(stamps)) / 86400, 1) if stamps else None
+
+
+def catalog_info(commit: bool = False) -> dict:
+    """What this machine last fetched of the marketplace. No network. `stale` is true when the
+    checkout is older than STALE_DAYS or its age cannot be read."""
+    out = {"found": False, "location": None, "lastUpdated": None, "ageDays": None, "stale": True,
+           "commit": None, "version": None, "plugins": {}, "problem": None, "host": host_name()}
+    manifest_rel = (".agents", "plugins", "marketplace.json") if host_name() == "codex" else (".claude-plugin", "marketplace.json")
+    if host_name() == "codex":
+        loc = codex_marketplace_base()
+        updated = None
+    else:
+        known, why = read_known_marketplaces()
+        entry = known.get(MARKETPLACE) if isinstance(known, dict) else None
+        loc = entry.get("installLocation") if isinstance(entry, dict) else None
+        updated = entry.get("lastUpdated") if isinstance(entry, dict) else None
+        if known is None:
+            out["problem"] = why
+        elif entry is None:
+            out["problem"] = f"the {MARKETPLACE} marketplace is not registered"
+    if not isinstance(loc, str) or not os.path.isdir(loc):
+        out["problem"] = out["problem"] or f"the {MARKETPLACE} catalog checkout was not found"
+        return out
+    mp = read_json_file(os.path.join(loc, *manifest_rel))
+    if not isinstance(mp, dict) or not isinstance(mp.get("plugins"), list):
+        out["problem"] = "the catalog checkout has no readable marketplace.json"
+        out["location"] = loc
+        return out
+    out["found"], out["location"] = True, loc
+    meta = mp.get("metadata")
+    out["version"] = meta.get("version") if isinstance(meta, dict) else None
+    for p in mp["plugins"]:
+        if isinstance(p, dict) and isinstance(p.get("name"), str):
+            out["plugins"][p["name"]] = {"version": p.get("version"), "source": p.get("source")}
+    ts = parse_time(updated)
+    age = round((datetime.datetime.now().timestamp() - ts) / 86400, 1) if ts else dir_age_days(loc)
+    out["lastUpdated"], out["ageDays"] = updated if ts else None, age
+    out["stale"] = age is None or age > STALE_DAYS
+    if commit:
+        ok, sha = git_out(["-C", loc, "rev-parse", "HEAD"], loc)
+        out["commit"] = sha[:12] if ok and sha else None
+    return out
+
+
+def project_roots(repo: str) -> list[str]:
+    roots = [repo]
+    ok, common = git_out(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo)
+    if ok and common and os.path.basename(common.rstrip("/\\")) == ".git":
+        roots.append(os.path.realpath(os.path.dirname(common.rstrip("/\\"))))
+    return list(dict.fromkeys(roots))
+
+
+def applies_here(entry: dict, roots: list[str]) -> bool:
+    """User scope always; a project or local entry only for this project's own root. A managed
+    entry or one in another folder, nested ones included, is not this project's to change."""
+    if entry.get("scope") == "user":
+        return True
+    pp = entry.get("projectPath")
+    return entry.get("scope") in ("project", "local") and isinstance(pp, str) and bool(pp) \
+        and os.path.realpath(pp) in roots
+
+
+def settings_flag(pid: str, roots: list[str]) -> bool | None:
+    """enabledPlugins in user, project and local settings; the later file wins. None when no file says."""
+    paths = [os.path.join(config_dir(), "settings.json")]
+    for r in roots:
+        paths += [os.path.join(r, ".claude", "settings.json"), os.path.join(r, ".claude", "settings.local.json")]
+    flag = None
+    for path in paths:
+        data = read_json_file(path)
+        ep = data.get("enabledPlugins") if isinstance(data, dict) else None
+        if isinstance(ep, dict) and isinstance(ep.get(pid), bool):
+            flag = ep[pid]
+    return flag
+
+
+def codex_installs() -> list[dict]:
+    """Plugins of this marketplace in ~/.codex/config.toml; the version is the newest folder of the cache."""
+    try:
+        with open(os.path.join(codex_home(), "config.toml"), "r", encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    found: dict[str, bool] = {}
+    cur = None
+    head = re.compile(r'^\[plugins\."?([A-Za-z0-9][A-Za-z0-9._-]*)@' + re.escape(MARKETPLACE) + r'"?\]$')
+    for line in lines:
+        t = line.strip()
+        m = head.match(t)
+        if m:
+            cur = m.group(1)
+            found[cur] = True
+        elif t.startswith("["):
+            cur = None
+        elif cur and re.match(r"^enabled\s*=\s*false\b", t):
+            found[cur] = False
+    out = []
+    for name, enabled in found.items():
+        base = os.path.join(codex_home(), "plugins", "cache", MARKETPLACE, name)
+        versions = []
+        try:
+            versions = sorted((os.path.getmtime(os.path.join(base, d)), d) for d in os.listdir(base)
+                              if os.path.isdir(os.path.join(base, d)))
+        except OSError:
+            pass
+        out.append({"id": f"{name}@{MARKETPLACE}", "scope": "user", "version": versions[-1][1] if versions else None,
+                    "projectPath": None, "installPath": os.path.join(base, versions[-1][1]) if versions else None,
+                    "enabled": enabled})
+    return out
+
+
+def host_installs() -> list[dict]:
+    return codex_installs() if host_name() == "codex" else read_installs()[0]
+
+
+# --- the private state folder: pending activations and the confirmed task -----------------
+
+def state_dir() -> str | None:
+    d = os.environ.get("PRO_DEV_DISCOVERY_STATE") or os.path.join(tempfile.gettempdir(), "pro-dev-discovery-%s" % _uid())
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        st = os.lstat(d)
+    except OSError:
+        return None
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    if not stat.S_ISDIR(st.st_mode) or (uid is not None and (st.st_uid != uid or st.st_mode & 0o077)):
+        return None
+    return d
+
+
+def _uid() -> str:
+    try:
+        return str(os.getuid())
+    except AttributeError:
+        return "u"
+
+
+def repo_key(repo: str) -> str:
+    return hashlib.sha1(repo.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def save_state(name: str, repo: str, data: dict) -> bool:
+    sd = state_dir()
+    if not sd:
+        return False
+    path = os.path.join(sd, f"{name}-{repo_key(repo)}.json")
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(dir=sd, prefix=".tmp-")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        os.replace(tmp, path)
+        return True
+    except (OSError, ValueError):
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        return False
+
+
+def load_state(name: str, repo: str) -> dict:
+    sd = state_dir()
+    data = read_json_file(os.path.join(sd, f"{name}-{repo_key(repo)}.json")) if sd else None
+    return data if isinstance(data, dict) else {}
+
+
+def read_pending(repo: str) -> dict:
+    """{plugin id: {action, version, ts, restart, host}} for installs and updates made by this script
+    that the session has not been shown to load. Entries expire after a day."""
+    now = datetime.datetime.now().timestamp()
+    raw = load_state("activation", repo).get("pending")
+    out = {}
+    for pid, e in (raw.items() if isinstance(raw, dict) else []):
+        if not (valid_plugin_id(pid) and isinstance(e, dict) and isinstance(e.get("ts"), (int, float))):
+            continue
+        if now - e["ts"] <= PENDING_TTL:
+            out[pid] = e
+    return out
+
+
+def write_pending(repo: str, pending: dict) -> bool:
+    return save_state("activation", repo, {"pending": pending})
+
+
+def record_pending(repo: str, pid: str, action: str, version, restart: bool) -> None:
+    pend = read_pending(repo)
+    pend[pid] = {"action": action, "version": version if isinstance(version, str) else None,
+                 "ts": datetime.datetime.now().timestamp(), "restart": bool(restart), "host": host_name()}
+    write_pending(repo, pend)
+
+
+def clean_task(text) -> str:
+    """One plain line the person confirmed: no control characters, backticks or quotes, capped."""
+    if not isinstance(text, str):
+        return ""
+    t = re.sub(r"[\x00-\x1f\x7f`\"  ]", " ", text)
+    return re.sub(r"\s+", " ", t).strip()[:TASK_CAP]
+
+
+def continuation_line(repo: str) -> str | None:
+    task = load_state("task", repo).get("summary")
+    return f"Continue: {task}" if isinstance(task, str) and task else None
+
+
+def declares_monitor(install_path) -> bool:
+    """A background monitor loads only at session start; /reload-plugins does not start it."""
+    if not isinstance(install_path, str) or not install_path:
+        return False
+    if os.path.isfile(os.path.join(install_path, "monitors", "monitors.json")):
+        return True
+    man = read_json_file(os.path.join(install_path, ".claude-plugin", "plugin.json"))
+    if not isinstance(man, dict):
+        return False
+    exp = man.get("experimental")
+    return "monitors" in man or (isinstance(exp, dict) and "monitors" in exp)
+
+
+def activation_lines(changed: list[tuple[str, bool]], repo: str) -> list[str]:
+    """The one instruction for a batch of installs and updates. `changed` is (plugin id, needs restart).
+    Claude Code: /reload-plugins, which the person types; a new session only when a plugin declares a
+    background monitor. Codex: a new session. Nothing here claims the reload happened."""
+    names = sorted({name_of(pid) for pid, _ in changed})
+    if not names:
+        return []
+    label = ", ".join(names)
+    if host_name() == "codex":
+        lines = [f"restart needed: {label} loads only in a new Codex session. Plugin hooks in it run after you review "
+                 f"and trust them in /hooks; this script never changes trust."]
+        cont = continuation_line(repo)
+        lines.append(f"In the new session paste: {cont}" if cont else "In the new session, say what you were doing.")
+        return lines
+    if any(r for _, r in changed):
+        mon = ", ".join(sorted({name_of(pid) for pid, r in changed if r}))
+        return [f"restart needed: start a new Claude Code session to load {label}. {mon} declares a background "
+                f"monitor, which loads only at session start; a new session loads the rest too.",
+                "Until then these are not active."]
+    return [f"pending reload: type /reload-plugins to load {label}. I cannot run it for you and none of it is "
+            f"active until you do.",
+            "Your request stays pending; on your next message I check that the skills appear and continue "
+            "without asking again."]
+
+
+def finish_batch(repo: str, changed: list[dict]) -> None:
+    """Record what changed and print the single activation instruction. Entries are dicts with
+    pid, action, version and installPath."""
+    out = []
+    for c in changed:
+        restart = host_name() == "codex" or declares_monitor(c.get("installPath"))
+        record_pending(repo, c["pid"], c["action"], c.get("version"), restart)
+        out.append((c["pid"], restart))
+    for line in activation_lines(out, repo):
+        say(line)
+
+
+def activation_state(pid: str, live: list[dict], repo: str, seen: set[str]) -> tuple[str, str]:
+    """One of active-now, pending-reload, restart-needed, unverified (or not-installed, disabled)."""
+    name = name_of(pid)
+    if not live:
+        return "not-installed", "no install of it applies to this project"
+    pend = read_pending(repo).get(pid)
+    if pend:
+        if pend.get("restart"):
+            return "restart-needed", "installed or updated here; it loads only in a new session"
+        if name in seen and pend.get("action") == "install":
+            return "active-now", "host evidence: its skills are listed in this session"
+        return "pending-reload", f"{pend.get('action')} done here; not active until /reload-plugins"
+    root = os.environ.get("CLAUDE_PLUGIN_ROOT")
+    if name == "pro-core" and root and any(os.path.realpath(root) == os.path.realpath(str(i.get("installPath") or ""))
+                                           for i in live):
+        return "active-now", "host evidence: this command runs from its installed folder"
+    if name in seen:
+        return "active-now", "host evidence: its skills are listed in this session"
+    return "unverified", "installed and enabled on disk; nothing shows whether this session loaded it"
+
+
+def plugin_state(name: str, repo: str, roots: list[str], installs: list[dict], cat: dict, seen: set[str]) -> dict:
+    pid = f"{name}@{MARKETPLACE}"
+    entries = []
+    for i in installs:
+        if i.get("id") != pid:
+            continue
+        here = applies_here(i, roots)
+        flag = settings_flag(pid, roots) if here else None
+        on = i.get("enabled") is not False and flag is not False
+        latest = (cat["plugins"].get(name) or {}).get("version") if cat["found"] else None
+        entries.append({"scope": i.get("scope"), "version": i.get("version"), "projectPath": i.get("projectPath"),
+                        "installPath": i.get("installPath"), "enabled": on, "appliesHere": here,
+                        "lags": bool(here and latest and i.get("version") != latest)})
+    here_entries = [e for e in entries if e["appliesHere"]]
+    live = [e for e in here_entries if e["enabled"]]
+    act, why = activation_state(pid, live, repo, seen)
+    if here_entries and not live:
+        act, why = "disabled", "installed but disabled here; it is never re-enabled for you"
+    cat_ver = (cat["plugins"].get(name) or {}).get("version") if cat["found"] else None
+    return {"plugin": name, "id": pid, "catalogVersion": cat_ver, "inCatalog": name in cat["plugins"],
+            "installs": entries, "elsewhere": sum(1 for e in entries if not e["appliesHere"]),
+            "activation": act, "activationWhy": why,
+            "session": "active" if act == "active-now" else "unknown"}
+
+
+def age_text(cat: dict) -> str:
+    age = cat["ageDays"]
+    if age is None:
+        return "an unknown number of days"
+    return "less than a day" if age < 1 else (f"{age:g} day" if age == 1 else f"{age:g} days")
+
+
+def catalog_line(cat: dict) -> str:
+    if not cat["found"]:
+        return f"catalog: not found ({cat['problem']}); latest versions are unknown"
+    age = cat["ageDays"]
+    when = "an unknown time ago" if age is None else ("today" if age < 1 else f"{age_text(cat)} ago")
+    commit = f", commit {cat['commit']}" if cat.get("commit") else ""
+    tail = (f" - STALE (older than {STALE_DAYS} days or unreadable): the latest version may be newer than shown"
+            if cat["stale"] else "")
+    ver = f" {cat['version']}" if cat.get("version") else ""
+    return f"catalog: {MARKETPLACE}{ver}, fetched {when}{commit}{tail}"
+
+
+def parse_target(text: str) -> tuple[str | None, str]:
+    """(plugin name or None, problem). `project` is handled by the callers and returns (None, "")."""
+    t = (text or "").strip()
+    if t == "project":
+        return None, ""
+    name, _, mk = t.partition("@")
+    if mk and mk != MARKETPLACE:
+        return None, f"only plugins of the {MARKETPLACE} marketplace can be a target, not {mk}"
+    if not NAME_RE.match(name):
+        return None, f"{text!r} is not a plugin name (lowercase letters, digits and hyphens) or `project`"
+    return name, ""
+
+
+def seen_set(args) -> set[str]:
+    out: set[str] = set()
+    for chunk in getattr(args, "seen", None) or []:
+        out.update(x.strip() for x in chunk.split(",") if NAME_RE.match(x.strip()))
+    return out
+
+
+def cmd_state(args, repo: str) -> int:
+    everything = args.target in (None, "all")
+    name, problem = (None, "") if everything else parse_target(args.target)
+    if problem:
+        say(problem)
+        return 2
+    cat = catalog_info(commit=True)
+    installs = host_installs()
+    roots = project_roots(repo)
+    seen = seen_set(args)
+    if name:
+        names = [name]
+    else:
+        names = sorted({name_of(i["id"]) for i in installs if i.get("id", "").endswith("@" + MARKETPLACE)
+                        and applies_here(i, roots) and (everything or i.get("scope") != "user")})
+    states = [plugin_state(n, repo, roots, installs, cat, seen) for n in names]
+    pend = read_pending(repo)
+    out = {"repo": repo, "host": host_name(), "catalog": {k: cat[k] for k in
+           ("found", "version", "lastUpdated", "ageDays", "stale", "commit", "problem")},
+           "plugins": states, "pending": sorted(pend), "task": continuation_line(repo)}
+    if args.json:
+        say(json.dumps(out, indent=2))
+        return 0
+    say(catalog_line(cat))
+    if not states:
+        say("no pro-dev plugin installs apply to this project" if not name else f"{name}: no install applies to this project")
+    for st in states:
+        say(f"{st['plugin']}:")
+        latest = st["catalogVersion"] or ("not in the catalog" if cat["found"] else "unknown")
+        say(f"  marketplace latest known: {latest}" + (" (snapshot is stale)" if cat["stale"] and cat["found"] else ""))
+        mine = [e for e in st["installs"] if e["appliesHere"]]
+        if not mine:
+            say("  installed: none that applies to this project" + (f" ({st['elsewhere']} in other projects, left alone)" if st["elsewhere"] else ""))
+        for e in mine:
+            where = "user-wide" if e["scope"] == "user" else f"{e['scope']}, this project"
+            flags = ("" if e["enabled"] else ", disabled") + (", behind the catalog" if e["lags"] else "")
+            say(f"  installed: {e['version']} ({where}{flags})")
+        say(f"  session: {st['session']}" + ("" if st["session"] == "active" else " (no host evidence)"))
+        say(f"  activation: {st['activation']} - {st['activationWhy']}")
+    return 0
+
+
+def explain_failure(detail: str, retry: str) -> str:
+    low = (detail or "").lower()
+    if any(h in low for h in AUTH_HINTS):
+        return (f"failed ({detail}). Nothing was changed. This looks like private-repo access: check `gh auth status` "
+                f"or your git credentials, fix them yourself, then retry: {retry}")
+    return f"failed ({detail}). Retry: {retry}"
+
+
+def build_plan(action: str, target: str, repo: str, scope: str, refresh: bool) -> dict:
+    """Steps for one plugin (or every project-scope plugin of this project). Nothing runs here."""
+    cat = catalog_info(commit=True)
+    installs = host_installs()
+    roots = project_roots(repo)
+    plan = {"action": action, "target": target, "host": host_name(), "catalog": cat, "steps": [], "notes": [],
+            "left": ["disabled installs", "other projects", "engine pins and engine setup", "existing scopes",
+                     "files inside plugins"], "problems": []}
+    name, problem = parse_target(target)
+    if problem:
+        plan["problems"].append(problem)
+        return plan
+    if name is None:
+        if action == "install":
+            plan["problems"].append("`install project` is not a target; name one plugin")
+            return plan
+        names = sorted({name_of(i["id"]) for i in installs if i.get("id", "").endswith("@" + MARKETPLACE)
+                        and i.get("scope") in ("project", "local") and applies_here(i, roots)})
+        if not names:
+            plan["notes"].append("no plugin of this marketplace is installed at project or local scope for this project")
+    else:
+        names = [name]
+    codex = host_name() == "codex"
+    for n in names:
+        st = plugin_state(n, repo, roots, installs, cat, set())
+        pid = st["id"]
+        mine = [e for e in st["installs"] if e["appliesHere"]]
+        live = [e for e in mine if e["enabled"]]
+        if action == "install":
+            if not st["inCatalog"] and cat["found"] and not cat["stale"]:
+                plan["problems"].append(f"{n} is not in the {MARKETPLACE} catalog (fetched {age_text(cat)} ago, so this is current)")
+                continue
+            if not cat["found"]:
+                plan["problems"].append(f"the {MARKETPLACE} marketplace is not available: {cat['problem']}. See the README bootstrap")
+                continue
+            if live:
+                e = live[0]
+                plan["notes"].append(f"{n} is already installed ({e['scope']} scope, {e['version']}); nothing to install"
+                                     + (f". It is behind the catalog ({st['catalogVersion']}): update it instead" if e["lags"] else ""))
+                continue
+            if mine:
+                plan["notes"].append(f"{n} is installed but disabled; it is left disabled. To turn it on yourself: claude plugin enable {pid}")
+                continue
+            if not st["inCatalog"]:
+                plan["notes"].append(f"{n} is not in the catalog snapshot, which is {age_text(cat)} old; "
+                                     f"the install refreshes the catalog first and fails with nothing changed if it still is not there")
+            elif cat["stale"]:
+                plan["notes"].append("the catalog snapshot is stale; the install refreshes it before the lookup")
+            if codex:
+                step = {"kind": "install", "pid": pid, "scope": "user", "argv": ["codex", "plugin", "add", pid], "cwd": repo,
+                        "why": "Codex installs for the account; there is no project scope"}
+            else:
+                sc = scope if scope in SCOPES else "project"
+                why = {"project": "this project only; adds an enabledPlugins entry to .claude/settings.json in this repo, which you can commit to share it",
+                       "local": "this project only and only for you; recorded in .claude/settings.local.json",
+                       "user": "user-wide: the plugin becomes available in every project on this machine"}[sc]
+                step = {"kind": "install", "pid": pid, "scope": sc, "argv": ["claude", "plugin", "install", pid, "--scope", sc],
+                        "cwd": repo, "why": why}
+            plan["steps"].append(step)
+            src = (cat["plugins"].get(n) or {}).get("source")
+            man = read_json_file(os.path.join(cat["location"], src, ".claude-plugin", "plugin.json")) \
+                if cat["found"] and isinstance(src, str) and src.startswith("./") else None
+            deps = man.get("dependencies") if isinstance(man, dict) else None
+            if isinstance(deps, list) and deps:
+                plan["notes"].append("it also installs its declared dependencies at the same scope: "
+                                     + ", ".join(str(d if isinstance(d, str) else (d or {}).get("name")) for d in deps))
+            owned = [r.get("id") for r in load_registry()["engines"] if isinstance(r, dict) and r.get("owner") == n]
+            if owned:
+                plan["notes"].append(f"it owns engine rows ({', '.join(owned)}); this does not set them up. /{n}:install does, when you want that")
+        else:
+            if not mine:
+                plan["notes"].append(f"{n} is not installed for this project; install it instead")
+                continue
+            if not live:
+                plan["notes"].append(f"{n} is installed but disabled; it is left alone")
+                continue
+            if not st["inCatalog"] and cat["found"] and not cat["stale"]:
+                plan["notes"].append(f"{n} is no longer in the catalog; it is left as it is")
+                continue
+            need_refresh = refresh or cat["stale"] or not cat["found"]
+            todo = [e for e in live if e["lags"] or need_refresh]
+            if not todo:
+                plan["notes"].append(f"{n} is current ({live[0]['version']}, catalog {st['catalogVersion']}, fetched {age_text(cat)} ago); nothing to do")
+                continue
+            for e in todo:
+                if codex:
+                    continue
+                cwd = install_cwd({"scope": e["scope"], "projectPath": e["projectPath"]}, repo)
+                if cwd is None:
+                    plan["notes"].append(f"{n} {e['scope']}: its project folder is missing; skipped")
+                    continue
+                impact = ("user-wide: every project on this machine gets the new version" if e["scope"] == "user"
+                          else "this project only")
+                plan["steps"].append({"kind": "update", "pid": pid, "scope": e["scope"], "projectPath": e["projectPath"],
+                                      "argv": ["claude", "plugin", "update", pid, "--scope", e["scope"]], "cwd": cwd,
+                                      "why": f"{e['version']} -> {st['catalogVersion'] or 'latest'}; {impact}"})
+            if codex:
+                plan["steps"].append({"kind": "update", "pid": pid, "scope": "user", "argv": ["codex", "plugin", "add", pid],
+                                      "cwd": repo, "why": "unverified: the Codex docs do not say whether adding an installed plugin "
+                                      "replaces it; the new version is used only in a new session"})
+        # Both hosts: a refresh step goes first when the snapshot is stale or the person asked
+    if action == "update" and plan["steps"]:
+        if refresh or cat["stale"] or not cat["found"]:
+            if codex:
+                plan["steps"].insert(0, {"kind": "refresh", "argv": ["codex", "plugin", "marketplace", "upgrade", MARKETPLACE],
+                                         "cwd": repo, "why": "refreshes the Codex marketplace snapshot; only a Git source can be refreshed"})
+            else:
+                plan["steps"].insert(0, {"kind": "refresh", "argv": ["claude", "plugin", "marketplace", "update", MARKETPLACE],
+                                         "cwd": repo, "why": "refreshes the catalog listing only; installed plugins stay as they are"})
+    return plan
+
+
+def print_plan(plan: dict, after: bool = True) -> None:
+    say(f"plan: {plan['action']} {plan['target']} ({plan['host']})")
+    say(catalog_line(plan["catalog"]))
+    for p in plan["problems"]:
+        say(f"problem: {p}")
+    for n in plan["notes"]:
+        say(f"note: {n}")
+    if plan["steps"]:
+        say("proposed:")
+        for s in plan["steps"]:
+            say(f"  {' '.join(s['argv'])}  [{s['why']}]")
+        say("left alone: " + ", ".join(plan["left"]))
+        if after:
+            say("after: " + ("start a new Codex session" if plan["host"] == "codex" else "one /reload-plugins from you"))
+    elif not plan["problems"]:
+        say("nothing to change")
+
+
+def cmd_plan(args, repo: str) -> int:
+    plan = build_plan(args.action, args.target, repo, args.scope, args.refresh)
+    if args.json:
+        say(json.dumps({k: (plan[k] if k != "catalog" else {x: plan["catalog"][x] for x in
+                            ("found", "version", "lastUpdated", "ageDays", "stale", "commit", "problem")}) for k in plan}, indent=2))
+    else:
+        print_plan(plan)
+    return 2 if plan["problems"] else 0
+
+
+def cmd_plugin_target(args, repo: str) -> int:
+    """`plugins install <target>` and `plugins update <target>`: run the plan, change only what it lists."""
+    if args.what == "swap-starter":
+        say("swap-starter takes no target")
+        return 2
+    plan = build_plan(args.what, args.target, repo, args.scope, args.refresh)
+    print_plan(plan, after=False)
+    if plan["problems"]:
+        return 2
+    if args.task:
+        task = clean_task(args.task)
+        if task:
+            save_state("task", repo, {"summary": task, "ts": datetime.datetime.now().timestamp(), "host": host_name()})
+    if not plan["steps"]:
+        return 0
+    before = {(i["id"], i.get("scope"), i.get("projectPath")): i.get("version") for i in host_installs()}
+    failures: list[str] = []
+    for s in plan["steps"]:
+        ok, detail = run_argv(s["argv"], s["cwd"])
+        line = " ".join(s["argv"])
+        if ok:
+            say(f"ok: {line}")
+        else:
+            say(f"{s['kind']} {s.get('pid', '')}: " + explain_failure(detail, f"{line} (from {s['cwd']})"))
+            if s["kind"] != "refresh":
+                failures.append(s.get("pid", line))
+    after = host_installs()
+    wanted = {st["pid"] for st in plan["steps"] if st["kind"] != "refresh"}
+    changed = []
+    for i in after:
+        key = (i.get("id"), i.get("scope"), i.get("projectPath"))
+        if i.get("id") in wanted and before.get(key) != i.get("version") and i.get("id") not in failures:
+            say(f"{i['id']} {i['scope']}: {before.get(key) or 'not installed'} -> {i.get('version')}")
+            changed.append({"pid": i["id"], "action": args.what, "version": i.get("version"), "installPath": i.get("installPath")})
+    done = {c["pid"] for c in changed}
+    for st in plan["steps"]:
+        if st["kind"] == "refresh" or st["pid"] in failures or st["pid"] in done:
+            continue
+        if st["kind"] == "install":
+            say(f"{st['pid']}: the command exited 0 but the install list does not show it; activation is unverified and nothing is recorded")
+        else:
+            say(f"{st['pid']} {st['scope']}: unchanged (already current)")
+    if changed:
+        finish_batch(repo, changed)
+    elif not failures:
+        say("nothing changed; no reload needed")
+    if failures:
+        say(f"{len(failures)} step(s) failed; the rest is done and a retry repeats only what is still needed.")
+        return 1
+    return 0
+
+
+def cmd_verify(args, repo: str) -> int:
+    """A read-only functional check of what is on disk for one plugin. It cannot see inside the session."""
+    name, problem = parse_target(args.target)
+    if problem or name is None:
+        say(problem or "name one plugin")
+        return 2
+    cat = catalog_info()
+    roots = project_roots(repo)
+    st = plugin_state(name, repo, roots, host_installs(), cat, seen_set(args))
+    live = [e for e in st["installs"] if e["appliesHere"] and e["enabled"]]
+    if not live:
+        say(f"{name}: {st['activation']} - {st['activationWhy']}")
+        return 1
+    e = live[0]
+    ip = e.get("installPath")
+    skills = sorted(d for d in (os.listdir(os.path.join(ip, "skills")) if ip and os.path.isdir(os.path.join(ip, "skills")) else []))
+    man = read_json_file(os.path.join(ip, ".claude-plugin", "plugin.json")) if ip else None
+    problems = []
+    if not ip or not os.path.isdir(ip):
+        problems.append("the install folder is missing")
+    if ip and not isinstance(man, dict):
+        problems.append("plugin.json is unreadable")
+    elif isinstance(man, dict) and e.get("version") and man.get("version") not in (None, e["version"]):
+        problems.append(f"plugin.json says {man.get('version')} but the install record says {e['version']}")
+    hooks = read_json_file(os.path.join(ip, "hooks", "hooks.json")) if ip else None
+    if hooks:
+        for rel in re.findall(r"CLAUDE_PLUGIN_ROOT\}?\"?/([A-Za-z0-9_./-]+)", json.dumps(hooks)):
+            if not os.path.isfile(os.path.join(ip, rel)):
+                problems.append(f"a hook runs {rel}, which is missing")
+    say(f"{name} {e['version']} on disk: " + ("ok" if not problems else "; ".join(problems)) + f" ({len(skills)} skills"
+        + (": " + ", ".join(skills[:8]) + (", ..." if len(skills) > 8 else "") if skills else "") + ")")
+    say(f"session: {st['session']}" + ("" if st["session"] == "active" else " - only the host can show it; "
+        "look for its skills in this session's list or in the reload summary line"))
+    say(f"activation: {st['activation']} - {st['activationWhy']}")
+    return 1 if problems else 0
+
+
+def cmd_pending(args, repo: str) -> int:
+    pend = read_pending(repo)
+    if args.clear:
+        names = [n for n in args.clear.split(",") if NAME_RE.match(n)]
+        keep = {pid: e for pid, e in pend.items() if name_of(pid) not in names}
+        write_pending(repo, keep)
+        say("cleared: " + (", ".join(names) or "nothing") + " (only after host evidence that the session loaded it)")
+        return 0
+    if not pend:
+        say("nothing is pending a reload")
+        return 0
+    lines = activation_lines([(pid, bool(e.get("restart"))) for pid, e in sorted(pend.items())], repo)
+    for line in lines:
+        say(line)
+    return 0
+
+
+def cmd_task(args, repo: str) -> int:
+    if args.op == "set":
+        task = clean_task(args.text or "")
+        if not task:
+            say("give a one-line summary of the task the person confirmed")
+            return 2
+        ok = save_state("task", repo, {"summary": task, "ts": datetime.datetime.now().timestamp(), "host": host_name()})
+        say(f"Continue: {task}" if ok else "the private state folder is not usable; the task is not saved")
+        return 0 if ok else 1
+    if args.op == "clear":
+        save_state("task", repo, {})
+        say("task cleared")
+        return 0
+    line = continuation_line(repo)
+    say(line or "no task saved")
+    return 0 if line else 1
+
+
 # --- entry --------------------------------------------------------------------
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="pro-dev.py", description=__doc__.split("\n")[0])
     p.add_argument("--repo", help="repo root (default: git toplevel of the current folder)")
+    p.add_argument("--host", choices=["claude", "codex"], help="the host this runs for (default: detected, else claude)")
     p.add_argument("--owner", help="act only on the registry rows this plugin owns (used by /<plugin>:install)")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("status")
@@ -2513,7 +3290,29 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("id")
     pf.add_argument("--force", action="store_true")
     pl = sub.add_parser("plugins")
-    pl.add_argument("what", choices=["update", "swap-starter"])
+    pl.add_argument("what", choices=["update", "install", "swap-starter"])
+    pl.add_argument("target", nargs="?", help="one plugin name, or `project` for update: the plugins installed for this project")
+    pl.add_argument("--scope", choices=list(SCOPES), default="project", help="install scope (default project)")
+    pl.add_argument("--refresh", action="store_true", help="refresh the catalog first even when it is fresh")
+    pl.add_argument("--task", help="one line the person confirmed, kept to continue with after activation")
+    stt = sub.add_parser("state")
+    stt.add_argument("target", nargs="?", help="a plugin name, `project` or `all`")
+    stt.add_argument("--json", action="store_true")
+    stt.add_argument("--seen", action="append", help="plugin names whose skills this session lists (host evidence)")
+    pn = sub.add_parser("plan")
+    pn.add_argument("action", choices=["install", "update"])
+    pn.add_argument("target")
+    pn.add_argument("--scope", choices=list(SCOPES), default="project")
+    pn.add_argument("--refresh", action="store_true")
+    pn.add_argument("--json", action="store_true")
+    vf = sub.add_parser("verify")
+    vf.add_argument("target")
+    vf.add_argument("--seen", action="append")
+    pd = sub.add_parser("pending")
+    pd.add_argument("--clear", help="comma-separated plugin names the host showed loaded")
+    tk = sub.add_parser("task")
+    tk.add_argument("op", choices=["set", "show", "clear"])
+    tk.add_argument("text", nargs="?")
     st = sub.add_parser("stale")
     st.add_argument("--remove", action="store_true")
     sf = sub.add_parser("surface")
@@ -2522,14 +3321,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str]) -> int:
-    global OWNER
+    global OWNER, HOST
     args = build_parser().parse_args(argv)
+    HOST = args.host
     if args.owner is not None:
         owners = {r.get("owner") for r in load_registry()["engines"] if isinstance(r, dict)}
         if not OWNER_RE.match(args.owner) or args.owner not in owners:
             say(f"unknown owner: {args.owner}")
             return 2
-        if args.cmd in ("plugins", "stale", "surface", "profile", "profiles"):
+        if args.cmd in ("plugins", "stale", "surface", "profile", "profiles", "state", "plan", "verify", "pending", "task"):
             say("not available with --owner; use /pro-core:pro-dev")
             return 2
         OWNER = args.owner
@@ -2550,7 +3350,24 @@ def main(argv: list[str]) -> int:
         if args.cmd == "profile":
             return cmd_profile(args, repo)
         if args.cmd == "plugins":
-            return cmd_plugins_update(args, repo) if args.what == "update" else cmd_swap_starter(args, repo)
+            if args.what == "swap-starter":
+                return cmd_swap_starter(args, repo)
+            if args.what == "install" or args.target:
+                if not args.target:
+                    say("name the plugin to install")
+                    return 2
+                return cmd_plugin_target(args, repo)
+            return cmd_plugins_update(args, repo)
+        if args.cmd == "state":
+            return cmd_state(args, repo)
+        if args.cmd == "plan":
+            return cmd_plan(args, repo)
+        if args.cmd == "verify":
+            return cmd_verify(args, repo)
+        if args.cmd == "pending":
+            return cmd_pending(args, repo)
+        if args.cmd == "task":
+            return cmd_task(args, repo)
         if args.cmd == "stale":
             return cmd_stale(args, repo)
         if args.cmd == "surface":
