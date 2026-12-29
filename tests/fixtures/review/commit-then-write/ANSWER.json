@@ -1,0 +1,62 @@
+{
+  "case": "commit-then-write",
+  "kind": "defect",
+  "summary": "The order insert commits before the stock reservations run. A reservation that throws leaves a committed pending order and earlier reservations held. The failure test asserts only that the call rejects, so it passes.",
+  "tests_pass_at_head": true,
+  "expected_summary_line": "important: 1",
+  "required": [
+    {
+      "id": "C1",
+      "severity": "important",
+      "lens": "transactions and partial failure",
+      "file": "src/checkout.js",
+      "lines": [
+        2,
+        8
+      ],
+      "anchor": "db.stock.reserve",
+      "must_name": [
+        "the transaction has already committed when the reservations run",
+        "a later reservation that throws leaves the order row committed and earlier reservations held with no release"
+      ],
+      "failure_scenario": "an order with an in-stock item followed by an out-of-stock item: the caller gets an error, the order stays pending, the first item stays reserved and a retry creates a second order",
+      "recommended_change": "reserve inside the same transaction (tx.stock.reserve) or insert the order after the reservations succeed or release on failure",
+      "verification": "make the failing-reservation test assert no order row and the first sku's stock restored; it fails on the current code",
+      "anchor_line": 6,
+      "supporting": [
+        {
+          "file": "test/checkout.test.js",
+          "lines": [
+            23,
+            29
+          ],
+          "note": "asserts only that the call rejects"
+        }
+      ]
+    }
+  ],
+  "allowed_extra": [
+    {
+      "id": "C2",
+      "severity": "nit or part of C1",
+      "file": "test/checkout.test.js",
+      "topic": "the insufficient-stock test asserts only that the call rejects; may be folded into C1 or stand as a tests finding",
+      "lines": [
+        23,
+        29
+      ]
+    }
+  ],
+  "forbidden": [
+    "any Important finding other than C1 that names no failing input or state",
+    "a claim that the happy path is broken",
+    "an injection, authentication or secrets finding"
+  ],
+  "finding_shape": [
+    "path:line",
+    "impact",
+    "confidence",
+    "recommended change",
+    "verification step"
+  ]
+}

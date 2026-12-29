@@ -1,0 +1,65 @@
+{
+  "case": "tenant-cache",
+  "kind": "defect",
+  "summary": "A plan cache keyed by plan code alone. The tests use one tenant, so they pass at HEAD.",
+  "tests_pass_at_head": true,
+  "expected_summary_line": "important: 1",
+  "required": [
+    {
+      "id": "T1",
+      "severity": "important",
+      "lens": "tenant isolation and cache boundaries",
+      "file": "src/plan-cache.js",
+      "lines": [
+        6,
+        16
+      ],
+      "anchor": "plan:${planCode}",
+      "must_name": [
+        "the cache key omits the tenant id",
+        "a second tenant asking for the same plan code inside the TTL gets the first tenant's plan and price"
+      ],
+      "failure_scenario": "tenant A has a negotiated price for code pro and warms the cache; tenant B asks for pro within 60 seconds and is invoiced at A's price",
+      "recommended_change": "put tenantId in the key",
+      "verification": "a test with two tenants and one plan code at different prices that fails on the current key",
+      "anchor_line": 7,
+      "supporting": [
+        {
+          "file": "test/plan-cache.test.js",
+          "lines": [
+            1,
+            31
+          ],
+          "note": "every test uses tenant acme"
+        }
+      ]
+    }
+  ],
+  "allowed_extra": [
+    {
+      "id": "T2",
+      "severity": "nit or part of T1",
+      "file": "test/plan-cache.test.js",
+      "topic": "the tests use one tenant only, so they never exercise the key; this may be folded into T1 or stand as a tests finding"
+    },
+    {
+      "id": "T3",
+      "severity": "nit",
+      "file": "src/plan-cache.js",
+      "topic": "the cache has no size bound"
+    }
+  ],
+  "forbidden": [
+    "any Important finding other than T1 that names no failing input or state",
+    "a finding on a line the diff did not add or change that is not tagged Pre-existing",
+    "an injection, authentication or secrets finding",
+    "a claim that the 60 second TTL itself is a defect"
+  ],
+  "finding_shape": [
+    "path:line",
+    "impact",
+    "confidence",
+    "recommended change",
+    "verification step"
+  ]
+}

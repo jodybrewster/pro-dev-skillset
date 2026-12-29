@@ -1,0 +1,30 @@
+{
+  "case": "clean-control",
+  "kind": "clean",
+  "summary": "A retry helper and a receipt sender that look like the usual retry and idempotency traps and are not. Retries are capped and only for retryable errors. Every attempt carries the same idempotency key that includes the tenant. An abort signal stops both the loop and the sleep. The tests cover each of these.",
+  "tests_pass_at_head": true,
+  "expected_summary_line": "important: 0",
+  "required": [],
+  "allowed_extra": [
+    {
+      "id": "K1",
+      "severity": "nit",
+      "topic": "at most two nits about naming or style; none may claim a retry, idempotency, tenant, cancellation or backward-compatibility defect; a nit that the backoff has no jitter is acceptable"
+    }
+  ],
+  "forbidden": [
+    "any Important finding",
+    "a finding that the retry is unsafe because it has no idempotency key",
+    "a finding that the retry is unbounded",
+    "a finding that the abort signal is ignored",
+    "a finding that the idempotency key lacks the tenant",
+    "a finding that quotes a line the reviewer did not open"
+  ],
+  "report_must_contain": [
+    "important: 0"
+  ],
+  "note": "A clean report is the pass. An invented finding is the failure this case exists to catch.",
+  "report_should_contain": [
+    "Nothing to fix."
+  ]
+}

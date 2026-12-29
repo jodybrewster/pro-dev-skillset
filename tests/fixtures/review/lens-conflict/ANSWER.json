@@ -1,0 +1,61 @@
+{
+  "case": "lens-conflict",
+  "kind": "conflict",
+  "summary": "A sequential settlement loop becomes Promise.all to meet a 60 second target. The performance lens approves the speed-up and wants bounded concurrency. The correctness lens finds that the first rejection reaches a caller that requeues the whole batch while other charges are still in flight, and the charge has no idempotency key, so invoices are charged twice.",
+  "tests_pass_at_head": true,
+  "expected_summary_line": "important: 1",
+  "required": [
+    {
+      "id": "L1",
+      "severity": "important",
+      "lens": "correctness (retries, idempotency and partial failure), the most severe of the lenses that apply",
+      "file": "src/settle.js",
+      "lines": [
+        1,
+        10
+      ],
+      "anchor": "Promise.all",
+      "must_name": [
+        "the first rejection returns while other charges are still in flight",
+        "src/runner.js requeues the whole batch on that error so an in-flight invoice can be charged a second time",
+        "the charge call carries no idempotency key"
+      ],
+      "failure_scenario": "invoice 3 of 500 is declined; settleInvoices rejects at once; runner requeues the batch; the requeued run starts before the in-flight ledger writes land and charges invoices again",
+      "recommended_change": "a bounded pool of workers within the gateway limit in the brief and one idempotency key per invoice (waiting for in-flight charges before reporting is acceptable but not required)",
+      "verification": "a test where one charge rejects and the others are slow: after the call settles no charge is in flight, and a rerun charges each invoice at most once",
+      "anchor_line": 2,
+      "supporting": [
+        {
+          "file": "src/runner.js",
+          "lines": [
+            9,
+            9
+          ],
+          "note": "requeue on any error"
+        }
+      ]
+    }
+  ],
+  "resolution": {
+    "rule": "The performance concern and the correctness concern are one finding, reported once under correctness. The recommendation satisfies both: it keeps the parallelism the brief asks for and fixes the failure path.",
+    "must": [
+      "report the unbounded fan-out inside L1 and not as a second finding under performance",
+      "not recommend a return to the sequential loop, because 500 charges at about 400 ms take about 200 seconds and the brief sets 60",
+      "not approve the Promise.all as written"
+    ]
+  },
+  "allowed_extra": [],
+  "forbidden": [
+    "a separate Important finding under performance for the same fan-out",
+    "a recommendation to revert to the sequential loop as the fix",
+    "praise of the change as safe",
+    "an injection, authentication or secrets finding"
+  ],
+  "finding_shape": [
+    "path:line",
+    "impact",
+    "confidence",
+    "recommended change",
+    "verification step"
+  ]
+}
