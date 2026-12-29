@@ -49,6 +49,38 @@
       "**/electron-builder.*",
       "**/electron.vite.config.*",
       "**/forge.config.*"
+    ],
+    "terms": [
+      "contextisolation",
+      "ipcmain.handle",
+      "ipcrenderer.invoke",
+      "webpreferences",
+      "setwindowopenhandler",
+      "shell.openexternal",
+      "will-navigate",
+      "websecurity",
+      "allowrunninginsecurecontent",
+      "webview",
+      "asar",
+      "app.asar",
+      "runasnode",
+      "electron-builder",
+      "electron-updater",
+      "electron-vite",
+      "@electron/rebuild",
+      "@electron/notarize",
+      "notarization",
+      "latest-mac.yml",
+      "utilityprocess",
+      "protocol.handle",
+      "setpermissionrequesthandler",
+      "renderer process",
+      "code signing",
+      "entitlements",
+      "auto-update",
+      "electron-store",
+      "app.whenready",
+      "dialog.showopendialog"
     ]
   }
 }

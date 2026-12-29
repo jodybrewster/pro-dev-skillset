@@ -7,6 +7,8 @@
 //   node tests/discovery-eval.mjs --min-precision 0.9 --min-recall 0.7 --max-fpr 0.05
 //   node tests/discovery-eval.mjs --min-precision=0.9             # --flag=value works too
 //   node tests/discovery-eval.mjs --verbose                       # list every miss
+//   node tests/discovery-eval.mjs --holdout                       # the blind set the blocks were never tuned on
+//   node tests/discovery-eval.mjs --frozen                        # the frozen copy of that set (a fixed benchmark)
 // A gate flag with a missing or non-numeric value exits 2. A conversation turn that differs from its
 // expectation fails the run whether or not a gate is set. PRO_DEV_DISCOVERY_* variables of the caller are
 // not passed on, so a developer's own settings cannot change the result.
@@ -21,7 +23,8 @@
 //   for a plugin that was active when the session started). resume names the plugin whose "now active"
 //   line the turn must carry; wait names the plugin whose "installed, active after a reload or in a new
 //   session" line the turn must carry.
-//   events run before the turn: install, decline, disable, enable, newSession.
+//   events run before the turn: install, decline (the project file), dismiss (a personal "not now", private
+//   state), disable, enable, newSession. env sets PRO_DEV_DISCOVERY_* variables for that one turn.
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -33,15 +36,17 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPTS = join(ROOT, "plugins", "pro-core", "scripts");
 
 const argv = process.argv.slice(2);
-const usage = (msg) => { console.error(`discovery-eval: ${msg}\nusage: node tests/discovery-eval.mjs [--verbose] [--holdout] [--min-precision N] [--min-recall N] [--max-fpr N]`); process.exit(2); };
+const usage = (msg) => { console.error(`discovery-eval: ${msg}\nusage: node tests/discovery-eval.mjs [--verbose] [--holdout | --frozen] [--min-precision N] [--min-recall N] [--max-fpr N]`); process.exit(2); };
 const GATES = { "--min-precision": "precision", "--min-recall": "recall", "--max-fpr": "fpr" };
 const gates = { precision: null, recall: null, fpr: null };
 let verbose = false;
 let holdout = false;
+let frozen = false;
 for (let i = 0; i < argv.length; i++) {
   const [name, inline] = argv[i].startsWith("--") && argv[i].includes("=") ? [argv[i].slice(0, argv[i].indexOf("=")), argv[i].slice(argv[i].indexOf("=") + 1)] : [argv[i], undefined];
   if (name === "--verbose" && inline === undefined) { verbose = true; continue; }
   if (name === "--holdout" && inline === undefined) { holdout = true; continue; }
+  if (name === "--frozen" && inline === undefined) { frozen = true; continue; }
   if (!(name in GATES)) usage(`unknown argument ${argv[i]}`);
   const raw = inline !== undefined ? inline : argv[++i];
   if (raw === undefined || raw.trim() === "" || raw.startsWith("--") || !Number.isFinite(Number(raw))) usage(`${name} needs a number, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
@@ -51,9 +56,13 @@ for (let i = 0; i < argv.length; i++) {
 const jsonl = (p) => readFileSync(p, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 // --holdout scores the blind set, written without seeing the discovery metadata. It is
 // reported, never gated and never used for tuning, so it stays an honest estimate.
-const singles = jsonl(join(ROOT, "tests", "cases", holdout ? "discovery-holdout.jsonl" : "discovery.jsonl"));
-const convs = holdout ? [] : jsonl(join(ROOT, "tests", "cases", "discovery-conversations.jsonl"));
-if (holdout && Object.values(gates).some((g) => g !== null)) usage("--holdout reports only; it takes no gates");
+// --frozen scores the copy of the first blind set that was frozen before the matcher was reworked, so a
+// number from before and after a change compares like with like. Neither is ever used for tuning.
+if (holdout && frozen) usage("--holdout and --frozen are separate sets");
+const blind = holdout || frozen;
+const singles = jsonl(join(ROOT, "tests", "cases", frozen ? "discovery-holdout-frozen.jsonl" : holdout ? "discovery-holdout.jsonl" : "discovery.jsonl"));
+const convs = blind ? [] : jsonl(join(ROOT, "tests", "cases", "discovery-conversations.jsonl"));
+if (blind && Object.values(gates).some((g) => g !== null)) usage("--holdout and --frozen report only; they take no gates");
 
 // A fake marketplace: only the files that carry discovery metadata, copied from the real plugins.
 const work = mkdtempSync(join(tmpdir(), "discovery-eval-"));
@@ -139,8 +148,15 @@ def world(tag, files, installed, disabled, config):
             json.dump(config, fh)
     return repo, add, flags, write_flags
 
-def hook(repo, sid, prompt):
-    return parse(nudge.run({"prompt": prompt, "cwd": repo, "session_id": sid}))
+def hook(repo, sid, prompt, env=None):
+    env = env or {}
+    for k, v in env.items():
+        os.environ["PRO_DEV_DISCOVERY_" + k] = str(v)
+    try:
+        return parse(nudge.run({"prompt": prompt, "cwd": repo, "session_id": sid}))
+    finally:
+        for k in env:
+            os.environ.pop("PRO_DEV_DISCOVERY_" + k, None)
 
 out = {"singles": [], "convs": []}
 for i, c in enumerate(payload["singles"]):
@@ -157,12 +173,13 @@ for ci, c in enumerate(payload["convs"]):
         for ev in t.get("events", []):
             if "install" in ev: add(ev["install"])
             if "decline" in ev: cm.set_declined(repo, ev["decline"])
+            if "dismiss" in ev: cm.dismiss(repo, ev["dismiss"], cm.session_key(cm.find_repo(repo), "conv-%d-%d" % (ci, sess)))
             if "disable" in ev:
                 flags["%s@pro-dev-skillset" % ev["disable"]] = False; write_flags()
             if "enable" in ev:
                 flags.pop("%s@pro-dev-skillset" % ev["enable"], None); write_flags()
             if ev.get("newSession"): sess += 1
-        res.append(hook(repo, "conv-%d-%d" % (ci, sess), t["prompt"]))
+        res.append(hook(repo, "conv-%d-%d" % (ci, sess), t["prompt"], t.get("env")))
     out["convs"].append(res)
 print(json.dumps(out))
 `;

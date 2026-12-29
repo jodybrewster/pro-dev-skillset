@@ -1,6 +1,6 @@
 {
   "name": "pro-database",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Opt-in database architecture, engineering and administration across engines. /pro-database:design chooses a store and models data from access patterns: relational, document and graph in depth, then key-value, search, vector, time-series and analytical stores, with partition and shard keys, hot partitions, consistency, tenant isolation and the case where one relational store beats adding another. /pro-database:engineering drafts indexes, reads query plans, untangles locking, isolation and deadlocks, sizes connection pools and plans safe expand-and-contract migrations and batched backfills with rollback. /pro-database:operations reviews backups and restore drills against RTO and RPO, replication and failover, monitoring, maintenance, least privilege, ownership and retention. Engine notes cover SQL Server and Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. The read-only database-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Drafts only: nothing here runs DDL or changes a database. Prisma and Drizzle schema work stays in pro-data.",
   "author": {
     "name": "pro-dev-skillset"

@@ -120,6 +120,61 @@
       "**/local.settings.json",
       "**/azure.yaml",
       "**/.azure/**"
+    ],
+    "patterns": [
+      {
+        "re": "\\bAADSTS\\d{4,7}\\b",
+        "why": "a Microsoft Entra error code"
+      },
+      {
+        "re": "\\b(?:AuthorizationFailed|InvalidTemplateDeployment|MissingSubscriptionRegistration)\\b",
+        "why": "an Azure Resource Manager error"
+      }
+    ],
+    "terms": [
+      "arm template",
+      "az deployment",
+      "azd up",
+      "azd",
+      "what-if",
+      "azurerm",
+      "azapi",
+      "defaultazurecredential",
+      "privatelink",
+      "private dns zone",
+      "application gateway",
+      "apim",
+      "api management",
+      "key vault reference",
+      "log analytics",
+      "application insights",
+      "host.json",
+      "event hub",
+      "cosmos db",
+      "entra",
+      "rbac",
+      "role assignment",
+      "roleassignmentexists",
+      "azure policy",
+      "management group",
+      "az login",
+      "az containerapp",
+      "nsg",
+      "expressroute",
+      "availability zone",
+      "paired region",
+      "az cli",
+      "resource provider",
+      "managed environment",
+      "workload identity",
+      "federated credential",
+      "app registration",
+      "service principal",
+      "diagnostic settings",
+      "blob storage",
+      "storage account",
+      "waf policy",
+      "private link"
     ]
   }
 }

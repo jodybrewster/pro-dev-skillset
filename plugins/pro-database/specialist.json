@@ -118,7 +118,16 @@
       "add column",
       "unique constraint",
       "sharding",
-      "slow sql"
+      "slow sql",
+      "seq scan",
+      "sequential scan",
+      "index scan",
+      "bitmap heap scan",
+      "index only scan",
+      "hash join",
+      "merge join",
+      "query planner",
+      "explain output"
     ],
     "weak": [
       "index",
@@ -142,6 +151,96 @@
       "**/drizzle/**",
       "**/*.cypher",
       "**/alembic/**"
+    ],
+    "patterns": [
+      {
+        "re": "\\b(?:seq|index|bitmap heap|index only) scan on\\b",
+        "why": "a query plan node"
+      },
+      {
+        "re": "\\bcost=\\d{1,9}\\.\\d{1,9}\\.\\.\\d{1,9}",
+        "why": "EXPLAIN cost output"
+      },
+      {
+        "re": "\\brows=\\d{1,9} width=\\d{1,9}",
+        "why": "EXPLAIN row estimates"
+      },
+      {
+        "re": "\\bactual time=\\d",
+        "why": "EXPLAIN ANALYZE timings"
+      },
+      {
+        "re": "\\bnested loop (?:left |inner |)join\\b",
+        "why": "a query plan join"
+      }
+    ],
+    "terms": [
+      "pg_stat_statements",
+      "auto_explain",
+      "lock_timeout",
+      "pg_stat_user_tables",
+      "pg_stat_user_indexes",
+      "search_path",
+      "hypopg",
+      "autovacuum",
+      "pg_repack",
+      "fillfactor",
+      "brin",
+      "gin index",
+      "gist index",
+      "btree",
+      "bloat",
+      "replication slot",
+      "replication lag",
+      "logical replication",
+      "logical replica",
+      "pgbouncer",
+      "max_connections",
+      "work_mem",
+      "shared_buffers",
+      "actual rows",
+      "estimated rows",
+      "create index concurrently",
+      "validate constraint",
+      "lock=none",
+      "algorithm=inplace",
+      "row level security",
+      "bypassrls",
+      "serializable",
+      "read committed",
+      "snapshot isolation",
+      "deadlock graph",
+      "xml_deadlock_report",
+      "sys.dm_db_index_usage_stats",
+      "nolock",
+      "nowait",
+      "skip locked",
+      "upsert",
+      "on conflict",
+      "materialized view",
+      "partition pruning",
+      "range partition",
+      "hash partition",
+      "pitr",
+      "point-in-time",
+      "binlog",
+      "innodb",
+      "mvcc",
+      "dead tuples",
+      "cardinality",
+      "selectivity",
+      "wal",
+      "mean_exec_time",
+      "append-only",
+      "tablespace",
+      "query hint",
+      "plan cache",
+      "parameter sniffing",
+      "index usage",
+      "connection pooling",
+      "extended statistics",
+      "vacuum full",
+      "vacuum analyze"
     ]
   }
 }

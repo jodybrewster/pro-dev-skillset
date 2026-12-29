@@ -1,6 +1,6 @@
 {
   "name": "pro-platform",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
   "skills": "./skills/"
 }
