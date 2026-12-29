@@ -1,6 +1,6 @@
 ---
 name: database-engineering
-description: Use for implementation-level database work - "add an index", "why is this query slow", "read this query plan", "EXPLAIN ANALYZE", "execution plan", "deadlock", "lock escalation", "isolation level", "snapshot isolation", "connection pool", "PgBouncer", "N+1", "add a NOT NULL column", "safe migration", "backfill", "CREATE INDEX CONCURRENTLY", "rename a column without downtime", "migration rollback", "RU charge" - on SQL Server, Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. Drafts changes for review and never runs DDL against a real database. Not for choosing a database, data models or partition keys (database-design), not for backups, restore, failover or monitoring (database-operations), not for Prisma or Drizzle schema syntax (the pro-data ORM skills) and not for system-wide design (pro-architecture).
+description: Use for implementation-level database work - "add an index", "why is this query slow", "read this query plan", "EXPLAIN ANALYZE", "execution plan", "deadlock", "lock escalation", "isolation level", "snapshot isolation", "connection pool", "PgBouncer", "the plan and index for a query an N+1 produces", "add a NOT NULL column", "safe migration", "backfill", "CREATE INDEX CONCURRENTLY", "rename a column without downtime", "migration rollback", "RU charge" - on SQL Server, Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. Drafts changes for review and never runs DDL against a real database. Not for choosing a database, data models or partition keys (database-design), not for backups, restore, failover or monitoring (database-operations), not for Prisma or Drizzle schema syntax or ORM-level N+1 such as lazy loading, eager loading and dataloader batching (the pro-data ORM skills) and not for system-wide design (pro-architecture).
 ---
 
 # Database engineering
@@ -29,6 +29,9 @@ It drafts files and commands for a person to run.
   Use `database-operations`.
 - The task is Prisma or Drizzle schema syntax, relations or client calls.
   Use the pro-data skills by name and come back only for the migration risk.
+- The task is an ORM-level N+1: finding it in ORM query logs, eager loading, batching or selecting fewer columns.
+  That is application persistence and belongs to pro-data.
+  Come back here for the plan and the index of the queries it produces.
 - The request is a plain query with no performance or safety question, a UI change or a regex.
 - The request is general system design.
   Use pro-architecture.

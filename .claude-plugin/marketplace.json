@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.140.0"
+    "version": "1.141.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -96,9 +96,25 @@
       "name": "pro-database",
       "source": "./plugins/pro-database",
       "description": "Opt-in database architecture, engineering and administration across engines. /pro-database:design chooses a store and models data from access patterns: relational, document and graph in depth, then key-value, search, vector, time-series and analytical stores, with partition and shard keys, hot partitions, consistency, tenant isolation and the case where one relational store beats adding another. /pro-database:engineering drafts indexes, reads query plans, untangles locking, isolation and deadlocks, sizes connection pools and plans safe expand-and-contract migrations and batched backfills with rollback. /pro-database:operations reviews backups and restore drills against RTO and RPO, replication and failover, monitoring, maintenance, least privilege, ownership and retention. Engine notes cover SQL Server and Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. The read-only database-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Drafts only: nothing here runs DDL or changes a database. Prisma and Drizzle schema work stays in pro-data.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "development",
       "strict": true
+    },
+    {
+      "name": "pro-data-engineering",
+      "source": "./plugins/pro-data-engineering",
+      "description": "Opt-in data engineering, analytics engineering and applied data analysis for people who build and trust data products. /pro-data-engineering:pipeline reviews or designs ingestion and transformation: batch versus streaming, CDC, idempotent replay and backfill, dedup, late events and watermarks, schema evolution, data contracts, lineage, freshness, reconciliation to source and data quality checks. /pro-data-engineering:model designs and reviews analytical models: grain, star schemas and bridges, slowly changing dimensions, semantic models and measures, Power BI relationships, refresh and row-level security, with an optional vendor-depth reference for Azure Data Factory, Fabric and Synapse. /pro-data-engineering:analyze checks an analysis before anyone acts on it: profiling, missingness, sampling bias, distributions, uncertainty, experiment design and the limits of causal claims. It is the canonical owner of general statistics. Predictive models and leakage stay in pro-ml, campaign economics and marketing tests in pro-marketing, engine internals and migrations in pro-database and ORM persistence in pro-data. The read-only data-engineering-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Drafts and reviews only: nothing here connects to a warehouse, a pipeline service or a workspace.",
+      "version": "0.1.0",
+      "category": "development",
+      "strict": true,
+      "author": {
+        "name": "pro-dev-skillset"
+      },
+      "keywords": [
+        "specialist",
+        "data-engineering",
+        "analytics"
+      ]
     },
     {
       "name": "pro-dotnet",
@@ -152,7 +168,7 @@
       "name": "pro-ml",
       "source": "./plugins/pro-ml",
       "description": "Opt-in predictive machine learning engineering, kept apart from generative AI application work (pro-ai). /pro-ml:frame decides whether ML is needed, sets a rules baseline and the cost of each error, checks data quality and prevents leakage with time-based and group splits, preprocessing fitted on training data only and features shared between training and serving. /pro-ml:validate makes experiments reproducible (seeds, data and environment versions, tracking), ties metrics to the decision and the operating threshold, analyses errors by slice, checks fairness across groups and writes model cards. /pro-ml:deploy covers batch or online serving, registry and promotion, shadow and canary releases, rollback, data and concept drift with delayed labels, retraining triggers and runbooks. The read-only ml-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "development",
       "strict": true
     },
@@ -184,7 +200,7 @@
       "name": "pro-data",
       "source": "./plugins/pro-data",
       "description": "Data & auth skills: Drizzle ORM (architecture + schema), Prisma schema patterns, NextAuth/Auth.js patterns",
-      "version": "0.4.6",
+      "version": "0.5.0",
       "category": "development",
       "strict": true
     },
@@ -272,7 +288,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.7.0",
+      "version": "3.8.0",
       "category": "development",
       "strict": true
     },
@@ -280,7 +296,7 @@
       "name": "pro-marketing",
       "source": "./plugins/pro-marketing",
       "description": "Opt-in marketing analytics for exported or pasted ad data, with no connector, account or developer stack. /pro-marketing:report writes a weekly campaign report (spend, impressions, clicks, conversions, revenue, CTR, CPC, CPA, ROAS) from summed raw counts with an equivalent-period comparison and a disclosure block, keeping platform claims apart from deduplicated business results. /pro-marketing:ads-audit diagnoses changes in spend, efficiency and creative performance with evidence, confidence, confounders and one prioritised test, and never changes spend or campaign state. /pro-marketing:tracking checks event naming, duplicate ids and overlapping attribution across an events export. /pro-marketing:utm builds and validates a batch of tagged links that keeps query strings and fragments and refuses personal data. /pro-marketing:bulk-check preflights an ad sheet against a supplied spec with row numbers and labels platform compatibility unverified without one; it never uploads or publishes. A zero-dependency local script does the arithmetic and validation, escapes spreadsheet formulas on export and never modifies the input. Adapted in part from Insightful-Pipe/marketing-skills and coreyhaines31/marketingskills (MIT). /pro-marketing:experiment designs and reads tests (power, sample ratio, peeking), /pro-marketing:economics computes break-even and contribution from owner-supplied margins and /pro-marketing:measurement plans attribution and incrementality work.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "productivity",
       "strict": true
     }

@@ -1,0 +1,74 @@
+{
+  "id": "dbt-agent-skills",
+  "owner": "pro-data-engineering",
+  "bridges": [
+    "data-pipelines",
+    "analytical-modelling"
+  ],
+  "kind": "skills-cli",
+  "default": false,
+  "detect": {
+    "all": [
+      {
+        "file": "skills/using-dbt-for-analytics-engineering/SKILL.md",
+        "scopes": [
+          "project",
+          "user"
+        ]
+      },
+      {
+        "file": "skills/building-dbt-semantic-layer/SKILL.md",
+        "scopes": [
+          "project",
+          "user"
+        ]
+      },
+      {
+        "file": "skills/adding-dbt-unit-test/SKILL.md",
+        "scopes": [
+          "project",
+          "user"
+        ]
+      },
+      {
+        "file": "skills/working-with-dbt-mesh/SKILL.md",
+        "scopes": [
+          "project",
+          "user"
+        ]
+      }
+    ]
+  },
+  "install": [
+    "npx",
+    "-y",
+    "skills@1.9.0",
+    "add",
+    "https://github.com/dbt-labs/dbt-agent-skills/tree/b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+    "-y",
+    "--agent",
+    "claude-code",
+    "--skill",
+    "using-dbt-for-analytics-engineering",
+    "building-dbt-semantic-layer",
+    "adding-dbt-unit-test",
+    "working-with-dbt-mesh"
+  ],
+  "update": [
+    "npx",
+    "-y",
+    "skills@1.9.0",
+    "add",
+    "https://github.com/dbt-labs/dbt-agent-skills/tree/b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+    "-y",
+    "--agent",
+    "claude-code",
+    "--skill",
+    "using-dbt-for-analytics-engineering",
+    "building-dbt-semantic-layer",
+    "adding-dbt-unit-test",
+    "working-with-dbt-mesh"
+  ],
+  "why": "dbt Labs' own agent skills for dbt project mechanics: modelling with ref and source, unit tests, the semantic layer and model versions with mesh. pro-data-engineering supplies the judgement about idempotency, late data, grain and reconciliation and defers to these for dbt syntax and commands.",
+  "note": "Proposed, not applied: the integrator adds this row and bumps pro-core under ADR-0006. Pinned to commit b8facde so /pro-core:pro-dev update never pulls upstream changes unreviewed. Skill names verified on 2026-12-29 against the git tree at that commit (skills/dbt/skills/<name>/SKILL.md, each frontmatter name equal to its folder). Apache-2.0 upstream. Only four of the repo's skills are named: the others cover running dbt commands, the dbt MCP server, documentation upkeep and migrations, which this plugin does not route to. Needs dbt in the project to be useful: the integrator should name the id in alwaysAsk (or a profile's yes list) rather than make it default: check.mjs warns that an optional row nothing decides is never installed."
+}
