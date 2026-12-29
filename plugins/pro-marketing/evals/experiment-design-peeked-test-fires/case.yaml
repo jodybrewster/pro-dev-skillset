@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: experiment-design-peeked-test-fires
+context:
+  scaffold_script: scaffold.sh

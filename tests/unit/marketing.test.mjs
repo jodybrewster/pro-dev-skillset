@@ -507,3 +507,391 @@ test("report: a scope where no row reports a business figure shows n/a, not zero
 });
 
 function usd0(d) { return d.current.currencies[0].total; }
+
+// ---------------------------------------------------------------- depth: decompose, economics, pacing, power, ab-test, bulk-diff
+
+test("decompose: a conversion-rate step with flat traffic reads as a tracking-shaped cause, with the shares adding to 100 percent", () => {
+  // cpa-break fixtures: prior 14 days spend 7000, clicks 11200, conv 560, business 532 -> CPA 12.5
+  // current: spend 7280, clicks 11480, conv 7*41 + 7*16 = 399, business 546 -> CPA 18.245614
+  const d = json(["decompose", "--input", fx("cpa-break-current.csv"), "--compare", fx("cpa-break-prior.csv"), "--group", "none"]);
+  const t = d.currencies[0].total;
+  assert.equal(t.cpa.previous, 12.5);
+  assert.equal(t.cpa.current, 18.245614);
+  assert.equal(t.dominant, "cvr");
+  const shares = t.factors.reduce((s, f) => s + f.share_of_change, 0);
+  assert.ok(Math.abs(shares - 1) < 1e-5, `shares ${shares}`);
+  const amt = t.factors.reduce((s, f) => s + f.cpa_contribution, 0);
+  assert.ok(Math.abs(amt - t.cpa.abs_change) < 1e-4);
+  const cvr = t.factors.find((f) => f.factor === "cvr");
+  assert.ok(cvr.share_of_change > 0.9);
+  assert.equal(d.currencies[0].cvr_step.split_date, "2026-11-23");
+  assert.equal(d.currencies[0].cvr_step.cvr_before, 0.05);
+  assert.ok(d.flags.some((f) => f.code === "platform_business_divergence"));
+  assert.ok(d.flags.some((f) => f.code === "cvr_step_change"));
+});
+
+test("decompose: every campaign improves while the total CPA rises (mix shift), flagged as a reversal", () => {
+  // prior: Brand 4200 spend 420 conv (CPA 10), Prospecting 2800 spend 70 conv (CPA 40) -> total 7000 / 490 = 14.285714
+  // current: Brand 2800 / 294 (9.52381), Prospecting 4200 / 112 (37.5) -> 7000 / 406 = 17.241379
+  const d = json(["decompose", "--input", fx("mix-shift-current.csv"), "--compare", fx("mix-shift-prior.csv")]);
+  const m = d.currencies[0].mix_rate;
+  assert.equal(m.simpsons_paradox, true);
+  assert.equal(m.cpa_previous, 14.285714);
+  assert.equal(m.cpa_current, 17.241379);
+  assert.ok(m.mix_share_of_change > 1 && m.rate_share_of_change < 0);
+  assert.ok(Math.abs(m.mix_share_of_change + m.rate_share_of_change - 1) < 1e-5);
+  assert.ok(d.flags.some((f) => f.code === "mix_dominates"));
+});
+
+test("decompose: needs --compare and never edits an input", () => {
+  const r = run(["decompose", "--input", fx("mix-shift-current.csv")]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--compare/);
+  const before = sha(fx("mix-shift-current.csv"));
+  json(["decompose", "--input", fx("mix-shift-current.csv"), "--compare", fx("mix-shift-prior.csv")]);
+  assert.equal(sha(fx("mix-shift-current.csv")), before);
+});
+
+test("economics: break-even CPA and ROAS from owner inputs and the misleading platform ROAS flag", () => {
+  // aov 80, returns 12% -> net 70.4; contribution = 70.4 * (0.55 - 0.08) - 6 = 27.088; break-even ROAS = 80 / 27.088 = 2.953337
+  // platform ROAS 3.2 / over-claim 1.4 * incrementality 0.7 = 1.6; per unit spend 1.6 * (27.088 / 80) - 1 = -0.45824
+  const d = json(["economics", "--aov", "80", "--gross-margin", "55%", "--variable-cost-pct", "8%", "--variable-cost-per-order", "6", "--return-rate", "12%", "--platform-roas", "3.2", "--over-claim", "1.4", "--incrementality", "70%", "--spend", "10000"]);
+  assert.equal(d.contribution.contribution_before_ads_per_order, 27.088);
+  assert.equal(d.break_even.cpa, 27.088);
+  assert.equal(d.break_even.roas, 2.953337);
+  assert.equal(d.platform.adjusted_roas, 1.6);
+  assert.equal(d.platform.contribution_per_unit_spend_adjusted, -0.45824);
+  assert.equal(d.platform.contribution_after_ads_adjusted, -4582.4);
+  assert.ok(d.platform.contribution_per_unit_spend_platform_view > 0);
+  assert.ok(d.flags.some((f) => f.code === "platform_roas_misleading"));
+});
+
+test("economics: with no over-claim or incrementality given the notes say the figure is the optimistic case", () => {
+  const d = json(["economics", "--aov", "100", "--gross-margin", "0.5", "--platform-roas", "3"]);
+  assert.equal(d.break_even.roas, 2);
+  assert.equal(d.flags.length, 0);
+  assert.equal(d.notes.filter((n) => /optimistic/.test(n)).length, 2);
+});
+
+test("economics: LTV, CAC and payback plus a loss-making unit", () => {
+  // contribution 40 on aov 100; CAC 5000 / 100 = 50; ltv 120 -> 2.4; payback 50 / 10 = 5 months
+  const d = json(["economics", "--aov", "100", "--gross-margin", "40%", "--spend", "5000", "--new-customers", "100", "--ltv", "120", "--monthly-contribution", "10"]);
+  assert.equal(d.unit.cac, 50);
+  assert.equal(d.unit.ltv_to_cac, 2.4);
+  assert.equal(d.unit.payback_months, 5);
+  const bad = json(["economics", "--aov", "100", "--gross-margin", "10%", "--variable-cost-per-order", "15"]);
+  assert.equal(bad.break_even.status, "n/a");
+  assert.ok(bad.flags.some((f) => f.code === "no_contribution"));
+});
+
+test("economics: refuses an ambiguous margin and a missing margin, never assumes one", () => {
+  const a = run(["economics", "--aov", "100", "--gross-margin", "55"]);
+  assert.equal(a.status, 2);
+  assert.match(a.stderr, /fraction between 0 and 1 or a percent/);
+  const b = run(["economics", "--aov", "100"]);
+  assert.equal(b.status, 2);
+  assert.match(b.stderr, /--gross-margin is required/);
+  const c = run(["economics", "--aov", "100", "--gross-margin", "50%", "--ltv", "5", "--ltv-revenue", "9"]);
+  assert.equal(c.status, 2);
+});
+
+test("pacing: straight line, required daily and the projection from the recent run rate", () => {
+  // budget 30000 over 30 days, 12 elapsed, spent 14400: expected 12000, ratio 1.2, required (30000-14400)/18 = 866.666667
+  // recent 1200,1250,1300 averages 1250; projected 14400 + 1250 * 18 = 36900
+  const d = json(["pacing", "--budget", "30000", "--days-total", "30", "--days-elapsed", "12", "--spend-to-date", "14400", "--recent", "1200,1250,1300"]);
+  assert.equal(d.expected_to_date, 12000);
+  assert.equal(d.pace_ratio, 1.2);
+  assert.equal(d.required_daily, 866.666667);
+  assert.equal(d.projected_at_average, 36000);
+  assert.equal(d.projected_at_recent, 36900);
+  assert.equal(d.status, "over_pacing");
+  const on = json(["pacing", "--budget", "3000", "--days-total", "30", "--days-elapsed", "15", "--spend-to-date", "1500"]);
+  assert.equal(on.status, "on_pace");
+  const under = json(["pacing", "--budget", "3000", "--days-total", "30", "--days-elapsed", "10", "--spend-to-date", "500"]);
+  assert.equal(under.status, "under_pacing");
+  assert.equal(run(["pacing", "--budget", "100", "--days-total", "10", "--days-elapsed", "11", "--spend-to-date", "5"]).status, 2);
+});
+
+test("power: sample size per arm matches the hand calculation and duration follows traffic", () => {
+  // p1 0.03, p2 0.033, alpha 0.05, power 0.8 -> 53211 per arm (hand: 0.692024^2 / 0.003^2 = 53210.8)
+  const d = json(["power", "--baseline", "3%", "--mde-relative", "10%", "--daily-visitors", "2000"]);
+  assert.equal(d.n_per_arm, 53211);
+  assert.equal(d.n_total, 106422);
+  assert.equal(d.days_needed, 54);
+  assert.equal(d.full_weeks, 8);
+  // four comparisons use alpha 0.0125 and need more visitors
+  const four = json(["power", "--baseline", "3%", "--mde-relative", "10%", "--comparisons", "4"]);
+  assert.ok(four.n_per_arm > d.n_per_arm);
+  assert.equal(four.alpha_after_bonferroni, 0.0125);
+});
+
+test("power: the detectable lift for a given sample round-trips with the sample size", () => {
+  const d = json(["power", "--baseline", "3%", "--n-per-arm", "5000"]);
+  const back = json(["power", "--baseline", "3%", "--mde-absolute", String(d.mde.absolute)]);
+  assert.ok(Math.abs(back.n_per_arm - 5000) <= 2, `got ${back.n_per_arm}`);
+  assert.equal(run(["power", "--baseline", "3%"]).status, 2);
+  assert.equal(run(["power", "--baseline", "3%", "--mde-relative", "10%", "--mde-absolute", "1%"]).status, 2);
+});
+
+test("ab-test: z, p and interval match the hand calculation for a single planned look", () => {
+  // 120/4000 vs 154/4000: pooled 0.03425, se0 0.0040671, z = 0.0085 / 0.0040671 = 2.0900, p = 0.0366
+  const d = json(["ab-test", "--control-n", "4000", "--control-conversions", "120", "--treatment-n", "4000", "--treatment-conversions", "154", "--planned-n-per-arm", "4000"]);
+  assert.ok(Math.abs(d.z - 2.09) < 0.001, String(d.z));
+  assert.ok(Math.abs(d.p_value - 0.0366) < 0.0005, String(d.p_value));
+  assert.equal(d.verdict, "significant");
+  assert.equal(d.flags.length, 0);
+  assert.ok(d.ci_abs[0] > 0 && d.ci_abs[1] < 0.02);
+});
+
+test("ab-test: the same numbers read five times and stopped early are not a win", () => {
+  const d = json(["ab-test", "--control-n", "4000", "--control-conversions", "120", "--treatment-n", "4000", "--treatment-conversions", "154", "--looks", "5", "--planned-n-per-arm", "20000", "--days", "4"]);
+  assert.equal(d.verdict, "keep_running");
+  assert.ok(d.p_value < 0.05);
+  assert.equal(d.peeking.approx_false_positive_rate_if_each_look_used_alpha_0_05, 0.142);
+  assert.ok(d.threshold < 0.02);
+  const codes = d.flags.map((f) => f.code);
+  for (const c of ["peeked", "below_planned_sample", "short_duration"]) assert.ok(codes.includes(c), c);
+});
+
+test("ab-test: a sample ratio mismatch blocks the read and a small split difference does not", () => {
+  // 5000 vs 4600 against 50/50: chi-square = 2 * 200^2 / 4800 = 16.667
+  const bad = json(["ab-test", "--control-n", "5000", "--control-conversions", "150", "--treatment-n", "4600", "--treatment-conversions", "200"]);
+  assert.equal(bad.verdict, "do_not_read");
+  assert.equal(bad.srm.chi_square, 16.666667);
+  assert.ok(bad.flags.some((f) => f.code === "sample_ratio_mismatch"));
+  const fine = json(["ab-test", "--control-n", "5000", "--control-conversions", "150", "--treatment-n", "4950", "--treatment-conversions", "151"]);
+  assert.ok(!fine.flags.some((f) => f.code === "sample_ratio_mismatch"));
+  assert.equal(fine.verdict, "not_significant");
+  assert.ok(fine.detectable_at_this_size.relative > 0.1);
+});
+
+test("ab-test: several comparisons tighten the bar and a degraded guardrail is flagged", () => {
+  const args = ["ab-test", "--control-n", "10000", "--control-conversions", "300", "--treatment-n", "10000", "--treatment-conversions", "360"];
+  const one = json(args);
+  assert.ok(one.p_value < 0.05 && one.verdict === "significant");
+  const many = json([...args, "--comparisons", "5"]);
+  assert.equal(many.alpha_per_comparison, 0.01);
+  assert.equal(many.verdict, "not_significant");
+  const g = json([...args, "--guardrail-control", "100", "--guardrail-treatment", "130"]);
+  assert.ok(g.flags.some((f) => f.code === "guardrail_degraded"));
+  assert.equal(run([...args, "--guardrail-control", "100"]).status, 2);
+  assert.equal(run(["ab-test", "--control-n", "10", "--control-conversions", "11", "--treatment-n", "10", "--treatment-conversions", "1"]).status, 2);
+});
+
+test("bulk-diff: lists adds, removes and changed cells and flags the 10x budget, the bid strategy, the status and the URL", () => {
+  const d = json(["bulk-diff", "--input", fx("sheet-new.csv"), "--compare", fx("sheet-old.csv"), "--key", "campaign,ad_group"]);
+  assert.equal(d.summary.adds, 1);
+  assert.equal(d.summary.removes, 1);
+  assert.equal(d.summary.changed, 3);
+  const codes = d.flags.map((f) => f.code);
+  for (const c of ["large_budget_change", "learning_reset_risk", "bid_change", "status_change", "url_change", "rows_removed", "large_change_set"]) assert.ok(codes.includes(c), c);
+  const big = d.flags.find((f) => f.code === "large_budget_change");
+  assert.equal(big.row, 2);
+  assert.ok(!d.flags.some((f) => f.code === "large_budget_change" && f.row === 3), "a 10 percent budget move is under the limit");
+});
+
+test("bulk-diff: an unchanged sheet has an empty change set and a missing key is a usage error", () => {
+  const d = json(["bulk-diff", "--input", fx("sheet-old.csv"), "--compare", fx("sheet-old.csv"), "--key", "campaign,ad_group"]);
+  assert.equal(d.summary.changed + d.summary.adds + d.summary.removes, 0);
+  assert.equal(d.flags.length, 0);
+  assert.equal(run(["bulk-diff", "--input", fx("sheet-old.csv"), "--compare", fx("sheet-old.csv"), "--key", "nope"]).status, 2);
+  assert.equal(run(["bulk-diff", "--input", fx("sheet-old.csv"), "--compare", fx("sheet-old.csv")]).status, 2);
+});
+
+// ---------------------------------------------------------------- depth review fixes
+
+function csv(rows) { const p = join(tmp(), "f.csv"); writeFileSync(p, rows.join("\n") + "\n"); return p; }
+function daily(conv, { start = 1, business = (c) => c, extra = "" } = {}) {
+  return [
+    "date,campaign,spend,impressions,clicks,conversions,business_conversions,currency",
+    ...conv.map((c, i) => `2026-11-${String(start + i).padStart(2, "0")},Search,200,10000,200,${c},${business(c, i) ?? ""},USD`),
+    ...(extra ? [extra] : []),
+  ];
+}
+
+test("economics eval fixture: the owner inputs agree with each other and contribution after ads is negative", () => {
+  const scaffold = readFileSync(join(ROOT, "plugins", "pro-marketing", "evals", "unit-economics-roas-above-breakeven-fires", "scaffold.sh"), "utf8");
+  const num = (label) => Number(new RegExp(`${label}[^\\n]*?: ([\\d,.]+)`).exec(scaffold)[1].replace(/,/g, ""));
+  const aov = num("Average order value"), spend = num("Spend"), purchases = num("Platform purchases"), orders = num("Store orders");
+  const roas = Number(/Platform ROAS: ([\d.]+)/.exec(scaffold)[1]);
+  // platform revenue / platform purchases must equal the order value, or the inputs contradict each other
+  assert.equal(roas * spend / purchases, aov);
+  const d = json(["economics", "--aov", String(aov), "--gross-margin", "60%", "--variable-cost-pct", "3%", "--variable-cost-per-order", "7", "--return-rate", "15%", "--platform-roas", String(roas), "--over-claim", String(purchases / orders), "--spend", String(spend)]);
+  // net 85, contribution 85 * 0.57 - 7 = 41.45, break-even ROAS 100 / 41.45 = 2.412545, adjusted ROAS 3.4 / 1.6 = 2.125
+  assert.equal(d.contribution.contribution_before_ads_per_order, 41.45);
+  assert.equal(d.break_even.roas, 2.412545);
+  assert.equal(d.platform.adjusted_roas, 2.125);
+  assert.equal(d.platform.contribution_after_ads_adjusted, -4767.5);
+  // the same figure from the business side: 850 orders * 41.45 - 40000
+  assert.equal(orders * d.contribution.contribution_before_ads_per_order - spend, -4767.5);
+});
+
+test("economics: a margin of safety inside the band is flagged as break-even and the band is a flag", () => {
+  const base = ["economics", "--aov", "100", "--gross-margin", "50%", "--platform-roas", "2.05"];
+  const d = json(base);
+  assert.equal(d.platform.margin_of_safety_adjusted, 0.025);
+  assert.ok(d.flags.some((f) => f.code === "near_break_even"));
+  assert.match(d.flags.find((f) => f.code === "near_break_even").message, /working default/);
+  assert.ok(!json([...base, "--break-even-band", "2%"]).flags.some((f) => f.code === "near_break_even"));
+  assert.ok(!json(["economics", "--aov", "100", "--gross-margin", "50%", "--platform-roas", "3"]).flags.some((f) => f.code === "near_break_even"));
+});
+
+test("bulk-diff: keys and cells are compared as written and a key that differs by whitespace or case is its own issue", () => {
+  const head = "campaign,ad_group,final_url";
+  const oldS = csv([head, "Spring,Boots,https://a.example/x", "Summer,Hats,https://a.example/h", "Autumn,Coats,https://a.example/c", "Winter,Gloves,https://a.example/g"]);
+  const newS = csv([head, "Spring,Boots ,https://a.example/x", "SUMMER,Hats,https://a.example/h", "Autumn,Coats ,https://a.example/c", "Winter,Gloves,https://a.example/g"]);
+  const d = json(["bulk-diff", "--input", newS, "--compare", oldS, "--key", "campaign,ad_group"]);
+  // the non-breaking space and the case change are different keys: added plus missing, never matched
+  assert.equal(d.summary.adds, 3);
+  assert.equal(d.summary.removes, 3);
+  assert.equal(d.summary.unchanged, 1);
+  const k = d.flags.filter((f) => f.code === "key_whitespace_or_case");
+  assert.equal(k.length, 3);
+  assert.ok(k.every((f) => f.severity === "issue"));
+  assert.ok(k.some((f) => f.message.includes("\\u00a0")), "the non-breaking space is shown, not hidden");
+  assert.ok(k.some((f) => /SUMMER/.test(f.message) && /Summer/.test(f.message)));
+  // a cell that differs only by a trailing space is a change, not an unchanged row
+  const cellOld = csv([head, "Spring,Boots,https://a.example/x"]);
+  const cellNew = csv([head, "Spring,Boots,https://a.example/x "]);
+  const c = json(["bulk-diff", "--input", cellNew, "--compare", cellOld, "--key", "campaign,ad_group"]);
+  assert.equal(c.summary.changed, 1);
+  assert.equal(c.changes[0].columns[0].whitespace_only, true);
+  assert.ok(c.flags.some((f) => f.code === "url_change"));
+  assert.ok(!c.flags.some((f) => f.code === "key_whitespace_or_case"));
+  // two keys in one sheet that differ only by case
+  const dup = json(["bulk-diff", "--input", csv([head, "Spring,Boots,u", "spring,Boots,u"]), "--compare", csv([head, "Spring,Boots,u"]), "--key", "campaign,ad_group"]);
+  assert.ok(dup.flags.some((f) => f.code === "key_whitespace_or_case"));
+});
+
+test("bulk-diff: only numeric budget columns can be unreadable and criterion type, tracking template and budget type changes are flagged", () => {
+  const head = "campaign,daily_budget,budget_type,budget_name,criterion_type,tracking_template";
+  const oldS = csv([head, "A,50,standard,Main,Keyword,{lpurl}?a=1", "B,50,standard,Main,Keyword,{lpurl}?a=1"]);
+  const newS = csv([head, "A,50,shared,Renamed,Negative Keyword,{lpurl}?a=2", "B,n/a,standard,Main,Keyword,{lpurl}?a=1"]);
+  const d = json(["bulk-diff", "--input", newS, "--compare", oldS, "--key", "campaign"]);
+  const unreadable = d.flags.filter((f) => f.code === "budget_unreadable");
+  assert.equal(unreadable.length, 1);
+  assert.equal(unreadable[0].column, "daily_budget");
+  const codes = d.flags.map((f) => f.code);
+  for (const c of ["budget_type_change", "criterion_type_change", "tracking_template_change"]) assert.ok(codes.includes(c), c);
+  assert.ok(!d.flags.some((f) => f.code === "budget_unreadable" && f.row === 2));
+});
+
+test("bulk-diff: the learning-reset share is a documented flag with a working default of 20 percent", () => {
+  const head = "campaign,daily_budget";
+  const args = ["bulk-diff", "--input", csv([head, "A,130"]), "--compare", csv([head, "A,100"]), "--key", "campaign"];
+  const d = json(args);
+  assert.equal(d.thresholds.learning_reset_change, 0.2);
+  const flag = d.flags.find((f) => f.code === "learning_reset_risk");
+  assert.match(flag.message, /working default/);
+  assert.match(flag.message, /not a platform rule/);
+  assert.ok(!json([...args, "--learning-reset-change", "40%"]).flags.some((f) => f.code === "learning_reset_risk"));
+  assert.ok(!json(["bulk-diff", "--input", csv([head, "A,115"]), "--compare", csv([head, "A,100"]), "--key", "campaign"]).flags.some((f) => f.code === "learning_reset_risk"));
+});
+
+test("bulk-diff: the rows_removed message has no clause comma", () => {
+  const d = json(["bulk-diff", "--input", fx("sheet-new.csv"), "--compare", fx("sheet-old.csv"), "--key", "campaign,ad_group"]);
+  assert.doesNotMatch(d.flags.find((f) => f.code === "rows_removed").message, /, but|, and|, so/);
+});
+
+test("decompose: 14 days of 200 clicks with 3 to 7 conversions a day is noise and no step is flagged", () => {
+  const conv = [7, 6, 6, 4, 3, 4, 5, 3, 4, 4, 3, 4, 4, 3];
+  const cur = csv(daily(conv, { start: 15 })), prev = csv(daily(conv, { start: 1 }));
+  const d = json(["decompose", "--input", cur, "--compare", prev, "--group", "none"]);
+  const e = d.currencies[0];
+  assert.ok(!d.flags.some((f) => f.code === "cvr_step_change"));
+  assert.equal(e.cvr_step, undefined);
+  assert.equal(e.cvr_step_check.status, "not_significant");
+  assert.equal(e.cvr_step_check.min_conversions_per_side, 30);
+  // only the split after day 6 leaves 30 conversions on both sides
+  assert.equal(e.cvr_step_check.splits_searched, 1);
+  assert.ok(e.cvr_step_check.best_p_value > 0.05);
+  // with the minimum lifted to 1 every split is tried and the Bonferroni bar (0.05 / 9) still holds the line
+  const loose = json(["decompose", "--input", cur, "--compare", prev, "--group", "none", "--min-step-conversions", "1"]);
+  assert.equal(loose.currencies[0].cvr_step_check.splits_searched, 9);
+  assert.ok(!loose.flags.some((f) => f.code === "cvr_step_change"));
+  assert.ok(loose.currencies[0].cvr_step_check.best_p_value > loose.currencies[0].cvr_step_check.alpha_corrected);
+});
+
+test("decompose: the cpa-break step is still flagged, with its test statistics and the number of splits tried", () => {
+  const d = json(["decompose", "--input", fx("cpa-break-current.csv"), "--compare", fx("cpa-break-prior.csv"), "--group", "none"]);
+  const s = d.currencies[0].cvr_step;
+  assert.equal(s.split_date, "2026-11-23");
+  assert.equal(s.splits_searched, 9);
+  assert.ok(s.p_value < s.alpha_corrected);
+  assert.ok(d.flags.some((f) => f.code === "cvr_step_change"));
+  assert.equal(d.currencies[0].cvr_step_check.status, "significant");
+});
+
+test("decompose: too few conversions on a side means the step is not tested", () => {
+  const few = [2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 0, 0];
+  const d = json(["decompose", "--input", csv(daily(few, { start: 15 })), "--compare", csv(daily(few, { start: 1 })), "--group", "none"]);
+  assert.equal(d.currencies[0].cvr_step_check.status, "not_tested");
+  assert.ok(!d.flags.some((f) => f.code === "cvr_step_change"));
+});
+
+test("decompose: warnings, skipped rows and rows without a business count are carried through", () => {
+  // no campaign column in either file, so the default --group campaign cannot be honoured
+  const noCampaign = (rows) => rows.map((r) => r.split(",").filter((_, i) => i !== 1).join(","));
+  const cur = csv(noCampaign(daily([40, 41, 40, 41, 40, 41, 40], { start: 15, extra: "2026-11-22,Search,,10000,200,40,40,USD" })));
+  const prev = csv(noCampaign(daily([40, 41, 40, 41, 40, 41, 40], { start: 1, business: (c, i) => (i < 3 ? c : null) })));
+  const d = json(["decompose", "--input", cur, "--compare", prev]);
+  assert.ok(d.warnings.some((w) => /^current period: group column "campaign" not found/.test(w)));
+  assert.ok(d.warnings.some((w) => /^previous period: group column "campaign" not found/.test(w)));
+  assert.equal(d.meta.rows.current.skipped.length, 1);
+  assert.match(d.meta.rows.current.skipped[0].reason, /empty spend/);
+  assert.equal(d.meta.rows.previous.without_business.business_conversions, 4);
+  const f = d.flags.find((x) => x.code === "rows_skipped");
+  assert.equal(f.severity, "issue");
+  assert.match(f.message, /1 rows skipped in the current period and 0 in the previous/);
+  assert.equal(d.currencies[0].mix_rate, undefined, "no group column in either file so no mix split");
+});
+
+test("decompose: platform against business counts uses only the days that report a business count and says how many", () => {
+  // current: business reported on days 1-7 only (equal to platform), platform conversions on days 8-14 are lower and unreported
+  const cur = csv(daily([40, 40, 40, 40, 40, 40, 40, 20, 20, 20, 20, 20, 20, 20], { start: 15, business: (c, i) => (i < 7 ? c : null) }));
+  const prev = csv(daily([40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40], { start: 1 }));
+  const d = json(["decompose", "--input", cur, "--compare", prev, "--group", "none"]);
+  const t = d.currencies[0].tracking_check;
+  assert.equal(t.over_claim.previous, 1);
+  assert.equal(t.over_claim.current, 1);
+  assert.deepEqual(t.days_used, { previous: 14, current: 7 });
+  assert.deepEqual(t.days_in_period, { previous: 14, current: 14 });
+  assert.ok(!d.flags.some((f) => f.code === "platform_business_divergence"), "unreported days do not read as zero orders");
+  assert.ok(d.flags.some((f) => f.code === "business_counts_partial"));
+  // a real divergence over the reported days is still found and names the days used
+  const cur2 = csv(daily([40, 40, 40, 40, 40, 40, 40], { start: 15, business: (c) => 20 }));
+  const prev2 = csv(daily([40, 40, 40, 40, 40, 40, 40], { start: 1 }));
+  const d2 = json(["decompose", "--input", cur2, "--compare", prev2, "--group", "none"]);
+  const div = d2.flags.find((f) => f.code === "platform_business_divergence");
+  assert.ok(div);
+  assert.match(div.message, /7 previous, 7 current/);
+});
+
+test("ab-test: the interval uses the same adjusted alpha as the verdict", () => {
+  const args = ["ab-test", "--control-n", "4000", "--control-conversions", "120", "--treatment-n", "4000", "--treatment-conversions", "154"];
+  const one = json(args);
+  const three = json([...args, "--comparisons", "3"]);
+  assert.equal(one.ci_level, 0.95);
+  assert.equal(three.threshold, 0.016667);
+  assert.equal(three.ci_level, 0.983333);
+  assert.ok(three.ci_abs[0] < one.ci_abs[0] && three.ci_abs[1] > one.ci_abs[1], "a stricter bar gives a wider interval");
+  // z for 0.016667 two-sided is 2.394; half width = z * se1, se1 = sqrt(.03*.97/4000 + .0385*.9615/4000) = 0.0040
+  const se = Math.sqrt(0.03 * 0.97 / 4000 + 0.0385 * 0.9615 / 4000);
+  assert.ok(Math.abs((three.ci_abs[1] - three.ci_abs[0]) / 2 - 2.3939 * se) < 2e-4);
+  assert.equal(three.verdict, "not_significant");
+  assert.ok(three.ci_abs[0] < 0, "the not significant verdict and an interval that spans zero agree");
+  // looks use the adjusted bar too
+  const peeked = json([...args, "--looks", "5", "--planned-n-per-arm", "4000"]);
+  assert.equal(peeked.ci_level, round6(1 - peeked.threshold));
+});
+
+test("ab-test: guardrail counts above the visitors in their arm are an error", () => {
+  const base = ["ab-test", "--control-n", "1000", "--control-conversions", "30", "--treatment-n", "1000", "--treatment-conversions", "40"];
+  const bad = run([...base, "--guardrail-control", "1001", "--guardrail-treatment", "10"]);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /guardrail counts cannot exceed visitors/);
+  assert.equal(run([...base, "--guardrail-control", "10", "--guardrail-treatment", "1200"]).status, 2);
+  assert.equal(run([...base, "--guardrail-control", "1000", "--guardrail-treatment", "1000"]).status, 0);
+});
+
+function round6(n) { return Math.round(n * 1e6) / 1e6; }

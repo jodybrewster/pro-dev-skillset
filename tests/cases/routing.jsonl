@@ -122,9 +122,21 @@
 {"prompt": "Tag these links for the spring launch with UTM parameters and keep the existing query strings: links.csv", "expect": "utm-links"}
 {"prompt": "Build me campaign URLs with utm_source and utm_medium for the newsletter, partner post and QR flyers.", "expect": "utm-links"}
 {"prompt": "Check this bulk upload ad sheet against our spec before we load it into our uploader.", "expect": "ad-sheet-preflight"}
-{"prompt": "Add a GA4 purchase event to our Next.js checkout and wire it through GTM.", "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report"]}
-{"prompt": "Build a React dashboard page with charts for our campaign data.", "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report", "ads-audit"]}
-{"prompt": "Find 20 B2B leads in logistics with company, role and a source link.", "expect": ["lead-research", "company-researcher"], "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report", "ads-audit"]}
+{"prompt":"Our A/B test hit 95 percent significance on day four after we checked it every morning. Can we call the winner and how many visitors did we actually need?","expect":"experiment-design","notOneOf":["ads-audit","campaign-report"]}
+{"prompt":"How long should this landing page test run? Baseline conversion is 3 percent, we want to detect a 10 percent lift and we get 2,000 visitors a day.","expect":"experiment-design"}
+{"prompt":"Platform ROAS is 3.4 but our margin is thin after returns and shipping. What is our break-even ROAS and are we actually profitable?","expect":"unit-economics","notOneOf":["campaign-report","ads-audit"]}
+{"prompt":"We have spent 14,400 of a 30,000 monthly ad budget in 12 days. Are we on pace and what is the projected month-end spend?","expect":"unit-economics"}
+{"prompt":"What are our LTV to CAC ratio and payback period if CAC is 50 and a customer contributes 10 a month?","expect":"unit-economics"}
+{"prompt":"Meta says 300 sales and GA4 says 120. Which source should we trust and how would we test whether brand search is incremental with a geo holdout?","expect":"measurement-strategy","notOneOf":["tracking-audit","experiment-design"]}
+{"prompt":"Do we need a marketing mix model, or can we get by with attribution plus a holdout test?","expect":"measurement-strategy"}
+{"prompt":"Review our search terms report and tell me which negative keywords make sense for Google Ads and how Performance Max is spending.","expect":"ads-audit","notOneOf":["ad-sheet-preflight"]}
+{"prompt":"Our Meta ad set is stuck in the learning phase and frequency is climbing while CTR drops. What is going on?","expect":"ads-audit"}
+{"prompt":"Our conversions dropped after the new consent banner went live. Check the events export for missing click ids and duplicate server and browser purchases.","expect":"tracking-audit","notOneOf":["measurement-strategy"]}
+{"prompt":"Compare the new bulk sheet with the current account export and list the budget, bid and status changes before we import.","expect":"ad-sheet-preflight"}
+{"prompt":"Turn this week's campaign numbers into a one-page executive summary for the leadership team with a recommendation.","expect":"campaign-report"}
+{"prompt": "Add a GA4 purchase event to our Next.js checkout and wire it through GTM.", "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report", "ads-audit", "experiment-design", "unit-economics", "measurement-strategy"]}
+{"prompt": "Build a React dashboard page with charts for our campaign data.", "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report", "ads-audit", "experiment-design", "unit-economics", "measurement-strategy"]}
+{"prompt": "Find 20 B2B leads in logistics with company, role and a source link.", "expect": ["lead-research", "company-researcher"], "notOneOf": ["tracking-audit", "utm-links", "ad-sheet-preflight", "campaign-report", "ads-audit", "experiment-design", "unit-economics", "measurement-strategy"]}
 {"prompt": "Should our order API run on App Service or Container Apps, and do we use Service Bus or Event Grid for order events with duplicate deliveries handled?", "expect": "azure-solution-design", "notOneOf": ["solution-architecture"]}
 {"prompt": "Map our 99.9 percent availability target to Azure zone redundancy, backup or a second region; the RPO is not set yet.", "expect": "azure-solution-design"}
 {"prompt": "Replace the client secret in our GitHub Actions Azure deploy with workload identity federation and a managed identity.", "expect": "azure-identity"}

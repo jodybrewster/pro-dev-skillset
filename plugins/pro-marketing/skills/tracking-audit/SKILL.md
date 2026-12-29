@@ -80,6 +80,13 @@ Report the 120 distinct orders as the business figure and the per-source counts 
 Say the overlap is expected and that the export alone cannot say which source deserves credit.
 Currency or time zone differences between sources (a day boundary shifting an order into another date) go in Unknown unless the columns show them.
 
+## Consent, server-side and offline conversions
+
+- A step in conversions after a consent banner, tag or container change or a rising share of purchase rows with no click id: read [consent-and-modelling.md](consent-and-modelling.md).
+- Server-side containers, enhanced conversions and offline conversion imports, including duplicates between browser and server and import lag: read [server-side-and-offline.md](server-side-and-offline.md).
+- Never ask for names, emails, phone numbers or click identifiers: aggregate counts, field names and match percentages are enough.
+- Which source decides which question: `measurement-strategy`.
+
 ## Failure modes
 
 - Declaring a tag broken from an export.
@@ -106,5 +113,7 @@ Confirm that every Pass names the column it checked.
 3. Proposed rename map and spec gaps.
 4. Facts, hypotheses and missing data as three short lists.
 5. What would confirm each hypothesis.
+
+Sources are in [sources.md](sources.md).
 
 Adapted from coreyhaines31/marketingskills skills/conversion-tracking and skills/analytics (52e78c7), MIT, Copyright (c) 2025 Corey Haines.

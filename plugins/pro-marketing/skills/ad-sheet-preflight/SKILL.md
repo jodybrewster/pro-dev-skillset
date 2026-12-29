@@ -47,6 +47,8 @@ Minimise output: cite row numbers and column names and quote a cell only when th
    The sheet is never modified.
 5. Read the findings against the rows, drop false alarms and say why.
 6. Report with [findings.md](findings.md) for the meaning of each kind and the usual fix.
+7. When the person has the account's current sheet as well as the new one, run `node <plugin root>/scripts/marketing.mjs bulk-diff --input <new sheet> --compare <previous sheet> --key <columns> --json` and follow [safe-change-sets.md](safe-change-sets.md): the change set is what the approver reviews, staged by risk.
+8. For editor files with row types, action columns, units or notation, read [editor-formats.md](editor-formats.md) and write what was not checked.
 
 ## Decision criteria
 
@@ -95,5 +97,7 @@ Confirm the output states whether a spec was used.
 ## Output
 
 The spec used (or the unverified line), findings table with row, kind and column, counts by kind, the rows needing a person's decision and what was not checked.
+
+Sources are in [sources.md](sources.md).
 
 Original to this plugin.

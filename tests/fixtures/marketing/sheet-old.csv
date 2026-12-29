@@ -1,0 +1,5 @@
+campaign,ad_group,status,daily_budget,bid_strategy,final_url
+Spring,Boots,enabled,50,max_conversions,https://shop.example/boots
+Spring,Sandals,enabled,30,max_conversions,https://shop.example/sandals
+Summer,Hats,paused,20,manual_cpc,https://shop.example/hats
+Winter,Coats,enabled,40,max_conversions,https://shop.example/coats
