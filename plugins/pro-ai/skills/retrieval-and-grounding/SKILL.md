@@ -46,6 +46,7 @@ A feature with no model in it is not covered here.
 6. Build the answer step: cite passages, refuse when the passages do not support an answer ([grounding-and-citations.md](grounding-and-citations.md)).
 7. Plan freshness: how a changed or deleted document leaves the index.
 8. Evaluate retrieval first with recall at k on the labelled questions, then groundedness of the answers.
+9. When answers are already wrong and the failing stage is unknown, sort the failures into not ingested, not retrieved, ignored and stale before changing anything ([diagnosing-retrieval-quality.md](diagnosing-retrieval-quality.md)).
 
 ## Decision criteria
 

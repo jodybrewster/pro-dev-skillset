@@ -46,6 +46,7 @@ Expo with prebuild and config plugins covers most native needs and keeps `ios/` 
 Go bare when a third-party SDK needs hand-edited native project files that no config plugin can express or when an existing native app embeds React Native screens (a brownfield case).
 A bare project can adopt Expo modules later.
 Details: [expo-and-eas.md](expo-and-eas.md).
+New Architecture status, library audit and native module options: [new-architecture-and-native-modules.md](new-architecture-and-native-modules.md).
 
 Routing.
 Expo Router (file-based, built on React Navigation) suits new apps and web targets.

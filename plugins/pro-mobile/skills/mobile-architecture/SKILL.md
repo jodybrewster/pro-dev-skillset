@@ -48,8 +48,10 @@ Walk these in order and skip a lens with nothing to say.
 | Identity | Where do tokens live and who can read them | [identity-and-secure-storage.md](identity-and-secure-storage.md) |
 | Entry points | What can start the app with attacker-chosen input | [deep-links-and-push.md](deep-links-and-push.md) |
 | Release | Can a bad build be stopped after it ships | [release-readiness.md](release-readiness.md) |
-| Accessibility | Can a screen reader user finish the main flow | below |
-| Performance | What does the user wait for and what does it cost the battery | below |
+| Accessibility | Can a screen reader user finish the main flow | below and [accessibility-audit.md](accessibility-audit.md) |
+| Performance | What does the user wait for and what does it cost the battery | below and [performance-and-startup.md](performance-and-startup.md) |
+| Lifecycle | What survives a rotation, a background kill and a relaunch | [lifecycle-and-process-death.md](lifecycle-and-process-death.md) |
+| Incidents | Which cohort crashes and what changed | [crash-and-incident-diagnosis.md](crash-and-incident-diagnosis.md) |
 
 Accessibility checks that apply on every platform:
 

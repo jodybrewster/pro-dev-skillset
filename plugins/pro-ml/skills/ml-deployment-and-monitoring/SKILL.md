@@ -48,6 +48,8 @@ Metrics, slices and model cards are `ml-experiments-and-validation`.
 7. Write the runbook and name the owner.
 8. Estimate inference cost with the person's real volumes and label it an estimate.
 
+For a model that behaves differently live, a silent upstream change, monitoring with late labels or an online comparison, read [skew-and-incident-diagnosis.md](skew-and-incident-diagnosis.md).
+
 ## Decision criteria
 
 - Batch is the default when predictions can be a day old.

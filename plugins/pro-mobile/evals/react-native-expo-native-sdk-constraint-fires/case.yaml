@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: react-native-expo-native-sdk-constraint-fires
+context:
+  scaffold_script: scaffold.sh

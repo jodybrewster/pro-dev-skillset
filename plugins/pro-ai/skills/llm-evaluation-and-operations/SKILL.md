@@ -41,10 +41,11 @@ The plugin evals of this marketplace itself are described in its own docs.
 1. Build the golden set from real or realistically sampled traffic ([evaluation.md](evaluation.md)).
 2. Write a rubric per failure kind.
    Use code checks where a rule can decide and a judge model or a person where it cannot.
-3. Calibrate any judge against human labels before trusting it.
+3. Calibrate any judge against human labels before trusting it, reporting failure catch rate and pass agreement separately ([judge-calibration.md](judge-calibration.md)).
 4. Add adversarial and safety cases: injection, jailbreak, personal data, off-topic and abuse.
 5. Wire a regression gate: the change is compared with the current baseline per category before it ships.
-6. Before switching models or editing a prompt, run both on the set and read the per-category diff.
+6. Before switching models or editing a prompt, run both on the set and read the per-category diff ([model-migration.md](model-migration.md)).
+   Score tool-using systems on final state and trajectory as well as the last message ([agent-evaluation.md](agent-evaluation.md)).
 7. Set up traces, redaction and dashboards ([monitoring-and-guardrails.md](monitoring-and-guardrails.md)).
 8. Add guardrails for input and output, with tests.
 9. Control cost and latency ([cost-and-latency.md](cost-and-latency.md)).

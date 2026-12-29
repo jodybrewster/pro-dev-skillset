@@ -37,6 +37,10 @@ Stay in pro-mobile's own skills for the Expo or bare decision and OTA store-rule
 | `github-actions` | same repo | React Native CI build artifacts | `react-native-migration` | same |
 | `expo-overview`, `expo-router`, `eas-update`, `eas-app-stores`, `expo-dev-client`, `expo-module`, `expo-upgrade` | [expo/skills](https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo) (MIT) | Official Expo and EAS guidance | `expo-core` (opt-in) | `759923e0f388dbdab41d014a47fbf87a74bf6621` |
 
+Proposed rows, not yet installable: three more opt-in rows are drafted in `REGISTRY-ROW.proposed.json` and become available after the pro-core registry gains them.
+`expo-delivery` (`eas-workflows`, `eas-observe`, `eas-update-insights`; paid EAS services), `expo-data-brownfield` (`expo-data-fetching`, `expo-brownfield`) and `react-native-tv` (`react-native-tv-best-practices`).
+Until then do not tell the person to install them and keep answering from the pro-mobile skills.
+
 The upstream content is pinned and may lag the current React Native and Expo releases.
 Where it disagrees with the official documentation at reactnative.dev or docs.expo.dev, the documentation wins.
 Some Expo skills use paid EAS services and say so.
