@@ -6,7 +6,7 @@ description: Bridge to the official dotnet/skills agent skills - adding or chang
 # dotnet-skills-bridge
 
 This is a bridge, not a vendored skill.
-The engines are skills from the official [dotnet/skills](https://github.com/dotnet/skills) repository, pinned to commit `33c0c744b09ba5c8c0f73b0ec12cbedbc8806412` and installed with the [`npx skills add`](https://github.com/vercel-labs/skills) CLI in three rows.
+The engines are skills from the official [dotnet/skills](https://github.com/dotnet/skills) repository, pinned to commit `33c0c744b09ba5c8c0f73b0ec12cbedbc8806412` and installed with the [`npx skills add`](https://github.com/vercel-labs/skills) CLI in four rows.
 They are deliberately not copied into this marketplace.
 
 ## When to route here
@@ -47,6 +47,15 @@ Row `dotnet-diagnostics`, opt-in:
   Ask the person before collecting one and say where the file will be written.
 - Write new tests, tag or prove tests, or find the right test command -> `test-authoring`, `test-evidence`, `dotnet-test-runner`.
 
+Row `dotnet-build`, opt-in:
+
+- Review MSBuild files for anti-patterns -> `msbuild-antipatterns`.
+- Convert a legacy project file to SDK-style -> `msbuild-modernization`.
+- Organise `Directory.Build.props`, `Directory.Build.targets` and `Directory.Packages.props` across a repo -> `directory-build-organization`.
+- A build that reruns work it should skip -> `incremental-build`.
+- The binlog skills need a binlog MCP server or a generated `.binlog` and are not installed.
+  Moving a .NET Framework app is `dotnet-modernisation`.
+
 ## Gaps and the authored skill that covers each
 
 Upstream has nothing for these as of the pinned commit (checked 2026-12-28).
@@ -59,6 +68,7 @@ Upstream has nothing for these as of the pinned commit (checked 2026-12-28).
 | Reading counters, stacks, traces, gcdumps and dumps to find a cause (upstream only collects them), memory and GC behaviour, thread pool starvation | `dotnet-runtime-diagnosis` |
 | EF Core migrations in production, ASP.NET Core middleware order and limits, hardening beyond auth | `dotnet-web-and-data` |
 | a fresh-context review of a C# diff | the `dotnet-reviewer` agent |
+| binary-log analysis of a failed or slow build | not covered; the upstream binlog skills need an MCP server that is not installed |
 
 ## How to use the bridge
 
@@ -77,7 +87,7 @@ Upstream has nothing for these as of the pinned commit (checked 2026-12-28).
 ## What is left out
 
 `csharp-expert` is a router that tells the person to install more plugins, so it would nag.
-Blazor, MAUI and WinForms skills and the binlog MCP skill are out of scope.
+Blazor, MAUI and WinForms skills and the binlog skills are out of scope.
 The test framework migration skills (xUnit, NUnit, MSTest, VSTest) are a separate decision.
 
 ## Keeping the skills installed and current

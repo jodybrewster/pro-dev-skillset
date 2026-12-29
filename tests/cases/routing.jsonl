@@ -213,3 +213,4 @@
 {"prompt": "Is there a plugin in this marketplace for database work? Which specialist plugins do I have installed?", "expect": "capability-discovery", "notOneOf": ["find-skills"]}
 {"prompt": "What expertise do I have installed in this project and what am I missing?", "expect": "capability-discovery", "notOneOf": ["find-skills", "using-pro-dev"]}
 {"prompt": "Which specialist plugin covers Azure and how do I install it for this project?", "expect": "capability-discovery"}
+{"prompt": "Review our Helm chart and Kustomize overlays for insecure workload defaults, missing resource limits and API drift using the community kubernetes-skill from upstream.", "expect": "kubernetes-skills-bridge"}

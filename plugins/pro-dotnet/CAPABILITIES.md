@@ -75,7 +75,7 @@ That covers concurrency and async correctness, the ASP.NET Core request pipeline
 | C# review checklist, fresh-context review | dotnet-modernisation checklist, dotnet-reviewer agent | shipped | none | not yet |
 | Refactoring, performance anti-pattern scan, test review | upstream csharp-refactoring, analyzing-dotnet-performance, test-review, dotnet-testability (row dotnet-core) | optional upstream | none | not yet |
 | Test authoring and running | upstream (row dotnet-diagnostics); general testing in pro-testing | optional upstream | none | not yet |
-| MSBuild and build file hygiene | proposed row dotnet-build in REGISTRY-ROW.proposed.json | gap (row proposed, not adopted) | none | not yet |
+| MSBuild and build file hygiene | upstream msbuild-antipatterns, msbuild-modernization, directory-build-organization, incremental-build (row dotnet-build) | optional upstream | none | not yet |
 | Concurrency primitives beyond async (locks, Interlocked, memory model) | none (channels only, in async-and-cancellation.md) | gap | none | not yet |
 | Low-level performance: Span, pooling, source generators | upstream analyzing-dotnet-performance finds anti-patterns; no authored guidance | gap | none | not yet |
 | gRPC and SignalR | none | gap | none | not yet |
@@ -84,13 +84,13 @@ That covers concurrency and async correctness, the ASP.NET Core request pipeline
 | Service boundaries and architecture | pro-architecture | out of scope | none | not yet |
 | Threat modelling the whole design | pro-security | out of scope | none | not yet |
 
-Counts: 15 shipped, 8 optional upstream, 4 gap (one with a proposed row) and 4 out of scope, with 0 demonstrated.
+Counts: 15 shipped, 9 optional upstream, 3 gap and 4 out of scope, with 0 demonstrated.
 
 ## Ranked gaps and what closing each takes
 
 1. Evidence for the shipped web and data references: no eval exercises authn-authz, hardening, pipeline or logging.
    Closing it needs one hard case each with a fixture, about half a day.
-2. MSBuild and build hygiene: adopt the proposed `dotnet-build` row (a pro-core change and a bridge line) and one routing case.
+2. MSBuild and build hygiene: the `dotnet-build` row is adopted; it still needs one routing case beyond the bridge and a live run.
 3. Concurrency primitives beyond async: a reference with decision rules for locks, `SemaphoreSlim`, `Interlocked` and channels, plus lock-contention diagnosis.
    It needs a worked example from a real contention trace.
 4. CPU trace reading: expand `counters-and-captures.md` with a worked flame graph and a call-tree reading, which needs a sample trace to be reproducible.
