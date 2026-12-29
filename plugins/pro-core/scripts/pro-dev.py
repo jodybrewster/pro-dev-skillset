@@ -96,6 +96,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capability_match as _cm  # the discovery hook's own state folder and settings layering, shared, not copied
+
 # Windows has no O_NOFOLLOW or O_NONBLOCK. There the lstat check before each open
 # refuses a symlink instead.
 O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
@@ -1367,6 +1370,12 @@ def needs_refusal(row: dict, repo: str, installs: list[dict], answers: dict) -> 
     return None
 
 
+def plugin_fingerprint(pid: str, installs: list[dict]) -> list:
+    """What the install list says about one plugin id: scope, project, version and commit of each entry."""
+    return sorted((str(i.get("scope")), str(i.get("projectPath")), str(i.get("version")), str(i.get("gitCommitSha")))
+                  for i in installs if i.get("id") == pid)
+
+
 def run_engine(row: dict, action: str, repo: str, installs: list[dict], answers: dict) -> tuple[str, str]:
     """Return (outcome, message). outcome: done, skipped, failed, question."""
     st = engine_state(row, repo, installs, answers)
@@ -1426,6 +1435,8 @@ def run_engine(row: dict, action: str, repo: str, installs: list[dict], answers:
         argv, why = trusted_argv(row, argv)
         if argv is None:
             return "failed", f"{eid}: refused, {why}. Retry: {retry_line(eid, action)}"
+    cp_id = "@".join(row_plugin(row)) if row.get("kind") == "claude-plugin" and row_plugin(row) else None
+    before_plugin = plugin_fingerprint(cp_id, read_installs()[0]) if cp_id else None
     ok, detail = run_argv(argv, repo)
     if not ok:
         return "failed", f"{eid}: {action} failed ({detail}). Retry: {retry_line(eid, action)}"
@@ -1463,8 +1474,11 @@ def run_engine(row: dict, action: str, repo: str, installs: list[dict], answers:
             return "failed", f"{eid}: {action} left a surface beyond the pin, " + " | ".join(states)
     for line in apply_git_exclude(row, repo):
         say(line)
-    if row.get("kind") == "claude-plugin" and row_plugin(row):
-        record_pending(repo, "@".join(row_plugin(row)), action, None, False)
+    if cp_id:  # a no-op update must not claim a reload: record only a real change in the install list
+        after_installs = read_installs()[0]
+        if plugin_fingerprint(cp_id, after_installs) != before_plugin:
+            ver = next((i.get("version") for i in after_installs if i.get("id") == cp_id), None)
+            record_pending(repo, cp_id, action, ver, False)
     return "done", f"{eid}: {action} ok"
 
 
@@ -2358,6 +2372,14 @@ def valid_plugin_id(pid) -> bool:
     return isinstance(pid, str) and bool(PLUGIN_ID_RE.match(pid)) and pid.endswith("@" + MARKETPLACE)
 
 
+def valid_pending_id(pid) -> bool:
+    """name@marketplace for any marketplace: engine plugins such as egm@egm are pending too."""
+    if not isinstance(pid, str) or pid.count("@") != 1:
+        return False
+    name, mk = pid.split("@")
+    return bool(NAME_RE.fullmatch(name)) and bool(NAME_RE.fullmatch(mk))
+
+
 def install_cwd(entry: dict, repo: str) -> str | None:
     if entry.get("scope") == "user":
         return repo
@@ -2398,7 +2420,7 @@ def cmd_plugins_update(args, repo: str) -> int:
                          if (i.get("id"), i.get("scope"), i.get("projectPath")) == key), None)
             changed.append({"pid": key[0], "action": "update", "version": new, "installPath": path})
     if changed:
-        finish_batch(repo, changed)
+        finish_batch(repo, changed, getattr(args, "no_finish", False))
     else:
         say("no plugin changed; nothing to reload")
     if failures:
@@ -2614,7 +2636,8 @@ def dir_age_days(path: str) -> float | None:
 def catalog_info(commit: bool = False) -> dict:
     """What this machine last fetched of the marketplace. No network. `stale` is true when the
     checkout is older than STALE_DAYS or its age cannot be read."""
-    out = {"found": False, "location": None, "lastUpdated": None, "ageDays": None, "stale": True,
+    out = {"found": False, "location": None, "lastUpdated": None, "ageDays": None, "stale": True, "ageUnknown": False,
+           "refreshable": True,
            "commit": None, "version": None, "plugins": {}, "problem": None, "host": host_name()}
     manifest_rel = (".agents", "plugins", "marketplace.json") if host_name() == "codex" else (".claude-plugin", "marketplace.json")
     if host_name() == "codex":
@@ -2647,6 +2670,9 @@ def catalog_info(commit: bool = False) -> dict:
     age = round((datetime.datetime.now().timestamp() - ts) / 86400, 1) if ts else dir_age_days(loc)
     out["lastUpdated"], out["ageDays"] = updated if ts else None, age
     out["stale"] = age is None or age > STALE_DAYS
+    out["ageUnknown"] = age is None
+    # `codex plugin marketplace upgrade` works for a Git source only; a plain local folder has nothing to pull
+    out["refreshable"] = host_name() != "codex" or os.path.exists(os.path.join(loc, ".git"))
     if commit:
         ok, sha = git_out(["-C", loc, "rev-parse", "HEAD"], loc)
         out["commit"] = sha[:12] if ok and sha else None
@@ -2654,10 +2680,23 @@ def catalog_info(commit: bool = False) -> dict:
 
 
 def project_roots(repo: str) -> list[str]:
-    roots = [repo]
+    """Every folder a project or local install of this project may be recorded under: the main checkout
+    of a linked worktree, the git toplevel and the launch directory when it sits inside the toplevel
+    (Claude Code may record projectPath and project settings for a monorepo subfolder). An independent
+    repo nested in another one has its own toplevel and never counts the outer one."""
+    roots: list[str] = []
     ok, common = git_out(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo)
     if ok and common and os.path.basename(common.rstrip("/\\")) == ".git":
         roots.append(os.path.realpath(os.path.dirname(common.rstrip("/\\"))))
+    roots.append(os.path.realpath(repo))
+    try:
+        cwd = os.path.realpath(os.getcwd())
+        if cwd != roots[-1] and os.path.commonpath([cwd, roots[-1]]) == roots[-1]:
+            ok_top, top = git_out(["rev-parse", "--show-toplevel"], cwd)
+            if ok_top and os.path.realpath(top) == roots[-1]:  # not an independent repo nested in this one
+                roots.append(cwd)
+    except (OSError, ValueError):
+        pass
     return list(dict.fromkeys(roots))
 
 
@@ -2672,13 +2711,16 @@ def applies_here(entry: dict, roots: list[str]) -> bool:
 
 
 def settings_flag(pid: str, roots: list[str]) -> bool | None:
-    """enabledPlugins in user, project and local settings; the later file wins. None when no file says."""
-    paths = [os.path.join(config_dir(), "settings.json")]
+    """enabledPlugins in user settings, then project and local settings of every root (main checkout,
+    toplevel, launch folder, in that order); the later file wins. None when no file says."""
+    paths = [os.path.join(_cm.claude_home(), "settings.json")]
     for r in roots:
-        paths += [os.path.join(r, ".claude", "settings.json"), os.path.join(r, ".claude", "settings.local.json")]
+        paths += [os.path.join(r, ".claude", "settings.json")]
+    for r in roots:
+        paths += [os.path.join(r, ".claude", "settings.local.json")]
     flag = None
     for path in paths:
-        data = read_json_file(path)
+        data, _ok = _cm.read_user_json(path, 4 * _cm.MAX_BYTES)
         ep = data.get("enabledPlugins") if isinstance(data, dict) else None
         if isinstance(ep, dict) and isinstance(ep.get(pid), bool):
             flag = ep[pid]
@@ -2727,23 +2769,8 @@ def host_installs() -> list[dict]:
 # --- the private state folder: pending activations and the confirmed task -----------------
 
 def state_dir() -> str | None:
-    d = os.environ.get("PRO_DEV_DISCOVERY_STATE") or os.path.join(tempfile.gettempdir(), "pro-dev-discovery-%s" % _uid())
-    try:
-        os.makedirs(d, mode=0o700, exist_ok=True)
-        st = os.lstat(d)
-    except OSError:
-        return None
-    uid = os.getuid() if hasattr(os, "getuid") else None
-    if not stat.S_ISDIR(st.st_mode) or (uid is not None and (st.st_uid != uid or st.st_mode & 0o077)):
-        return None
-    return d
-
-
-def _uid() -> str:
-    try:
-        return str(os.getuid())
-    except AttributeError:
-        return "u"
+    """The private folder shared with the discovery hook: a real folder, ours, no group or world access."""
+    return _cm.state_dir()
 
 
 def repo_key(repo: str) -> str:
@@ -2784,7 +2811,7 @@ def read_pending(repo: str) -> dict:
     raw = load_state("activation", repo).get("pending")
     out = {}
     for pid, e in (raw.items() if isinstance(raw, dict) else []):
-        if not (valid_plugin_id(pid) and isinstance(e, dict) and isinstance(e.get("ts"), (int, float))):
+        if not (valid_pending_id(pid) and isinstance(e, dict) and isinstance(e.get("ts"), (int, float))):
             continue
         if now - e["ts"] <= PENDING_TTL:
             out[pid] = e
@@ -2811,7 +2838,11 @@ def clean_task(text) -> str:
 
 
 def continuation_line(repo: str) -> str | None:
-    task = load_state("task", repo).get("summary")
+    saved = load_state("task", repo)
+    task = saved.get("summary")
+    ts = saved.get("ts")
+    if not isinstance(ts, (int, float)) or datetime.datetime.now().timestamp() - ts > PENDING_TTL:
+        return None  # the same day-long life as a pending entry
     return f"Continue: {task}" if isinstance(task, str) and task else None
 
 
@@ -2847,13 +2878,15 @@ def activation_lines(changed: list[tuple[str, bool]], repo: str) -> list[str]:
         return [f"restart needed: start a new Claude Code session to load {label}. {mon} declares a background "
                 f"monitor, which loads only at session start; a new session loads the rest too.",
                 "Until then these are not active."]
-    return [f"pending reload: type /reload-plugins to load {label}. I cannot run it for you and none of it is "
-            f"active until you do.",
-            "Your request stays pending; on your next message I check that the skills appear and continue "
-            "without asking again."]
+    lines = [f"pending reload: type /reload-plugins to load {label}. I cannot run it for you and none of it is "
+             f"active until you do."]
+    if continuation_line(repo):  # a maintenance run has no request to keep
+        lines.append("Your request stays pending; on your next message I check that the skills appear and continue "
+                     "without asking again.")
+    return lines
 
 
-def finish_batch(repo: str, changed: list[dict]) -> None:
+def finish_batch(repo: str, changed: list[dict], quiet: bool = False) -> None:
     """Record what changed and print the single activation instruction. Entries are dicts with
     pid, action, version and installPath."""
     out = []
@@ -2861,6 +2894,9 @@ def finish_batch(repo: str, changed: list[dict]) -> None:
         restart = host_name() == "codex" or declares_monitor(c.get("installPath"))
         record_pending(repo, c["pid"], c["action"], c.get("version"), restart)
         out.append((c["pid"], restart))
+    if quiet:  # the caller prints the one instruction itself, once, with `pending`
+        say("recorded as pending; the one activation instruction comes from `pending`")
+        return
     for line in activation_lines(out, repo):
         say(line)
 
@@ -2924,8 +2960,13 @@ def catalog_line(cat: dict) -> str:
     age = cat["ageDays"]
     when = "an unknown time ago" if age is None else ("today" if age < 1 else f"{age_text(cat)} ago")
     commit = f", commit {cat['commit']}" if cat.get("commit") else ""
-    tail = (f" - STALE (older than {STALE_DAYS} days or unreadable): the latest version may be newer than shown"
-            if cat["stale"] else "")
+    if cat.get("ageUnknown"):
+        tail = (" - age UNKNOWN (no fetch time is recorded"
+                + ("; a local source with no git history" if not cat.get("refreshable", True) else "")
+                + "): the latest version may be newer than shown")
+    else:
+        tail = (f" - STALE (older than {STALE_DAYS} days): the latest version may be newer than shown"
+                if cat["stale"] else "")
     ver = f" {cat['version']}" if cat.get("version") else ""
     return f"catalog: {MARKETPLACE}{ver}, fetched {when}{commit}{tail}"
 
@@ -3103,7 +3144,11 @@ def build_plan(action: str, target: str, repo: str, scope: str, refresh: bool) -
         # Both hosts: a refresh step goes first when the snapshot is stale or the person asked
     if action == "update" and plan["steps"]:
         if refresh or cat["stale"] or not cat["found"]:
-            if codex:
+            if codex and cat["found"] and not cat["refreshable"]:
+                plan["notes"].append(f"the Codex marketplace is a local source ({cat['location']}) with no git history, so its age is unknown "
+                                     f"and `codex plugin marketplace upgrade` cannot refresh it; refresh it yourself by updating that "
+                                     f"folder to the newest checkout, then plan again")
+            elif codex:
                 plan["steps"].insert(0, {"kind": "refresh", "argv": ["codex", "plugin", "marketplace", "upgrade", MARKETPLACE],
                                          "cwd": repo, "why": "refreshes the Codex marketplace snapshot; only a Git source can be refreshed"})
             else:
@@ -3149,12 +3194,12 @@ def cmd_plugin_target(args, repo: str) -> int:
     print_plan(plan, after=False)
     if plan["problems"]:
         return 2
+    if not plan["steps"]:
+        return 0  # nothing will change, so there is nothing to continue after
     if args.task:
         task = clean_task(args.task)
         if task:
             save_state("task", repo, {"summary": task, "ts": datetime.datetime.now().timestamp(), "host": host_name()})
-    if not plan["steps"]:
-        return 0
     before = {(i["id"], i.get("scope"), i.get("projectPath")): i.get("version") for i in host_installs()}
     failures: list[str] = []
     for s in plan["steps"]:
@@ -3162,10 +3207,14 @@ def cmd_plugin_target(args, repo: str) -> int:
         line = " ".join(s["argv"])
         if ok:
             say(f"ok: {line}")
+        elif s["kind"] == "refresh":  # without a fresh catalog no plugin can be called current: stop, change nothing
+            say("the catalog could not be refreshed, so nothing was updated and no plugin is called current. "
+                + explain_failure(detail, f"{line} (from {s['cwd']})"))
+            say("safe retry: run the same command again; it repeats only the refresh and what is still needed.")
+            return 1
         else:
             say(f"{s['kind']} {s.get('pid', '')}: " + explain_failure(detail, f"{line} (from {s['cwd']})"))
-            if s["kind"] != "refresh":
-                failures.append(s.get("pid", line))
+            failures.append(s.get("pid", line))
     after = host_installs()
     wanted = {st["pid"] for st in plan["steps"] if st["kind"] != "refresh"}
     changed = []
@@ -3183,7 +3232,7 @@ def cmd_plugin_target(args, repo: str) -> int:
         else:
             say(f"{st['pid']} {st['scope']}: unchanged (already current)")
     if changed:
-        finish_batch(repo, changed)
+        finish_batch(repo, changed, getattr(args, "no_finish", False))
     elif not failures:
         say("nothing changed; no reload needed")
     if failures:
@@ -3294,6 +3343,8 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("target", nargs="?", help="one plugin name, or `project` for update: the plugins installed for this project")
     pl.add_argument("--scope", choices=list(SCOPES), default="project", help="install scope (default project)")
     pl.add_argument("--refresh", action="store_true", help="refresh the catalog first even when it is fresh")
+    pl.add_argument("--no-finish", action="store_true", dest="no_finish",
+                    help="record the change as pending without printing the activation instruction; `pending` prints it once")
     pl.add_argument("--task", help="one line the person confirmed, kept to continue with after activation")
     stt = sub.add_parser("state")
     stt.add_argument("target", nargs="?", help="a plugin name, `project` or `all`")

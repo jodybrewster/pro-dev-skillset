@@ -55,18 +55,32 @@ This skill only looks at the plugins of this marketplace and never searches the 
 4. Say what you found in plain words.
    Name the plugin and give the reason line and the confidence.
    Then say what it adds.
-   Say nothing about a plugin that scored below 0.35 or that the person declined.
+   Say nothing about a plugin that scored below 0.35 or that the person dismissed this session or declined for this project.
 
 ## Installing and activating
 
 Ask the person once before anything installs.
 Never install silently.
-The person can decline.
-A decline is recorded for this project:
+The person can say no, and there are two kinds of no.
+
+A casual "no" or "not now" is a personal dismissal.
+Record it for this session only.
+It goes to the private state folder and writes nothing shared:
+
+```bash
+python3 "$CM" dismiss pro-database --session "<this session's key>"
+```
+
+A decline is different: the person says explicitly not to suggest the plugin for this project at all.
+Only then record it.
+It writes the shared `.claude/pro-dev.json`, so the whole team stops seeing the suggestion:
 
 ```bash
 python3 "$CM" decline pro-database
 ```
+
+When the answer is ambiguous, dismiss.
+Never decline on a bare "no".
 
 After a yes, install through `pro-dev.py`, which sits beside `capability_match.py`.
 It acts on the one plugin only, at project scope for this project.

@@ -174,6 +174,7 @@ function buildSandbox(pluginRoot) {
     mkdirSync(join(pc, "scripts"), { recursive: true });
     mkdirSync(join(pc, "registry"), { recursive: true });
     writeFileSync(join(pc, "scripts", "pro-dev.py"), read(join(pluginRoot, "scripts", "pro-dev.py")));
+    writeFileSync(join(pc, "scripts", "capability_match.py"), read(join(pluginRoot, "scripts", "capability_match.py")));
     writeFileSync(join(pc, "registry", "engines.json"), JSON.stringify({ version: 1, engines: rows }));
     script = join(pc, "scripts", "pro-dev.py");
   };

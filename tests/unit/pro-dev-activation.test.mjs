@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
@@ -42,6 +43,9 @@ if fail and argv[:2] in (["plugin", "install"], ["plugin", "update"]) and fail i
     sys.stderr.write(os.environ.get("FAKE_FAIL_MSG", "boom") + "\\n")
     sys.exit(1)
 if argv[:3] == ["plugin", "marketplace", "update"]:
+    if os.environ.get("FAKE_MARKETPLACE_FAIL"):
+        sys.stderr.write(os.environ["FAKE_MARKETPLACE_FAIL"] + "\\n")
+        sys.exit(1)
     kp, loc, mp = catalog()
     nxt = os.environ.get("FAKE_NEXT_CATALOG")
     if nxt and os.path.exists(nxt):
@@ -61,6 +65,18 @@ def make_install(name, version):
         os.makedirs(os.path.join(d, "monitors"), exist_ok=True)
         open(os.path.join(d, "monitors", "monitors.json"), "w").write("[]")
     return d
+if argv[:2] in (["plugin", "install"], ["plugin", "update"]) and not argv[2].endswith("@${MS}"):
+    pid = argv[2]
+    scope = argv[argv.index("--scope") + 1] if "--scope" in argv else "user"
+    data = load()
+    hit = [e for e in data if e["id"] == pid and e["scope"] == scope]
+    if argv[1] == "install" and not hit:
+        data.append({"id": pid, "scope": scope, "version": os.environ.get("FAKE_EXT_VERSION", "1.0.0"), "enabled": True,
+                     "installPath": os.path.join(home, "ext", pid), "projectPath": os.getcwd()})
+    elif argv[1] == "update" and hit and os.environ.get("FAKE_EXT_NEXT"):
+        hit[0]["version"] = os.environ["FAKE_EXT_NEXT"]
+    json.dump(data, open(lst, "w"))
+    sys.exit(0)
 if argv[:2] == ["plugin", "install"]:
     pid = argv[2]
     scope = argv[argv.index("--scope") + 1] if "--scope" in argv else "user"
@@ -151,9 +167,9 @@ function world({ catalog = { "pro-core": "1.0.0", "pro-database": "0.2.1", "pro-
   w.entry = (name, scope, projectPath, extra = {}) => ({ id: `${name}@${MS}`, scope, ...(projectPath ? { projectPath } : {}), ...extra });
   w.setInstalls(installs.map((i) => (typeof i === "function" ? i(w) : i)));
   w.setCatalog = (plugins, ageDays) => writeCatalog(home, plugins, ageDays);
-  w.run = (args, { env = {}, host } = {}) => {
-    const r = spawnSync("python3", [SCRIPT, "--repo", repo, ...(host ? ["--host", host] : []), ...args], {
-      encoding: "utf8", cwd: repo,
+  w.run = (args, { env = {}, host, at = repo, cwd = at } = {}) => {
+    const r = spawnSync("python3", [SCRIPT, "--repo", at, ...(host ? ["--host", host] : []), ...args], {
+      encoding: "utf8", cwd,
       env: { PATH: `${bin}:${tools}`, HOME: home, CODEX_HOME: join(home, ".codex"), FAKE_LOG: log, FAKE_LIST: list,
         PRO_DEV_DISCOVERY_STATE: state, ...env },
     });
@@ -510,4 +526,187 @@ test("no unconditional restart instruction is left in the install and update sur
   assert.doesNotMatch(read("docs/troubleshooting.md"), /then restart Claude Code/);
   const py = read("plugins/pro-core/scripts/pro-dev.py");
   assert.doesNotMatch(py, /so restart Claude Code/);
+});
+
+// --- hardening: engine plugin activation, refresh failures, one line, task TTL, Codex local source, state folder ---
+
+const EXT = "vercel@claude-plugins-official";
+const nextjs = (w) => w.entry("pro-nextjs", "project", w.repo);
+
+test("an engine plugin from another marketplace is recorded as pending after a real install", () => {
+  withWorld({ installs: [nextjs] }, (w) => {
+    const r = w.run(["run", "vercel", "install"]);
+    assert.equal(r.code, 0, r.out);
+    assert.ok(w.installed().some((e) => e.id === EXT));
+    const p = w.run(["pending"]);
+    assert.match(p.out, /pending reload: type \/reload-plugins to load vercel/);
+    assert.match(w.run(["state", "--json"]).stdout, /vercel@claude-plugins-official/);
+  });
+});
+
+test("a no-op engine plugin update records nothing pending and a real one does", () => {
+  const installed = (w) => w.entry("vercel", "project", w.repo, { id: EXT, version: "1.0.0" });
+  withWorld({ installs: [nextjs, installed] }, (w) => {
+    const r = w.run(["run", "vercel", "update"]);
+    assert.equal(r.code, 0, r.out);
+    assert.match(w.run(["pending"]).out, /nothing is pending/);
+    const real = w.run(["run", "vercel", "update"], { env: { FAKE_EXT_NEXT: "1.1.0" } });
+    assert.equal(real.code, 0, real.out);
+    assert.match(w.run(["pending"]).out, /load vercel/);
+  });
+});
+
+test("a failed catalog refresh in a one-plugin update is a failure with the auth hint and a retry", () => {
+  const installs = [(w) => w.entry("pro-database", "project", w.repo)];
+  withWorld({ age: 12, installs }, (w) => {
+    const r = w.run(["plugins", "update", "pro-database"], { env: { FAKE_MARKETPLACE_FAIL: "fatal: Authentication failed for the marketplace" } });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /catalog could not be refreshed/);
+    assert.match(r.out, /gh auth status/);
+    assert.match(r.out, /claude plugin marketplace update pro-dev-skillset/);
+    assert.doesNotMatch(r.out, /already current/);
+    assert.doesNotMatch(r.out, /\/reload-plugins/);
+    assert.deepEqual(w.mutating(), ["plugin marketplace update pro-dev-skillset"]);
+  });
+});
+
+test("the full flow records the update and the single pending call prints the one instruction", () => {
+  withWorld({ installs: [(w) => w.entry("pro-core", "user", null, { version: "0.9.0" })] }, (w) => {
+    const r = w.run(["plugins", "update", "--no-finish"]);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(countOf(r.out, "/reload-plugins"), 0);
+    const p = w.run(["pending"]);
+    assert.equal(countOf(p.out, "type /reload-plugins"), 1);
+    assert.doesNotMatch(p.out, /request stays pending/);
+    assert.match(readFileSync(join(REPO_ROOT, "plugins/pro-core/commands/pro-dev.md"), "utf8"), /plugins update --no-finish/);
+  });
+});
+
+test("a maintenance run with no task never says a request stays pending, a run with a task does", () => {
+  const installs = [(w) => w.entry("pro-database", "project", w.repo)];
+  withWorld({ installs }, (w) => {
+    const r = w.run(["plugins", "update", "pro-database"]);
+    assert.match(r.out, /pending reload/);
+    assert.doesNotMatch(r.out, /request stays pending/);
+  });
+  withWorld({ installs }, (w) => {
+    const r = w.run(["plugins", "update", "pro-database", "--task", "tune the query"]);
+    assert.match(r.out, /request stays pending/);
+  });
+});
+
+test("the saved task expires with pending entries and is not saved when the plan has no steps", () => {
+  withWorld({ installs: [(w) => w.entry("pro-database", "project", w.repo, { version: "0.2.1" })] }, (w) => {
+    const r = w.run(["plugins", "update", "pro-database", "--task", "nothing to do here"]);
+    assert.match(r.out, /nothing to do/);
+    assert.equal(w.run(["task", "show"]).code, 1);
+    const file = join(w.state, `task-${createHash("sha1").update(w.repo).digest("hex").slice(0, 16)}.json`);
+    writeFileSync(file, JSON.stringify({ summary: "old task", ts: Date.now() / 1000 - 25 * 3600, host: "claude" }));
+    assert.equal(w.run(["task", "show"]).code, 1);
+    writeFileSync(file, JSON.stringify({ summary: "fresh task", ts: Date.now() / 1000 - 3600, host: "claude" }));
+    assert.match(w.run(["task", "show"]).out, /Continue: fresh task/);
+  });
+});
+
+test("Codex with a local non-git source reports the age as UNKNOWN, proposes no upgrade and says how to refresh", () => {
+  withWorld({}, (w) => {
+    const src = join(w.root, "local-catalog");
+    mkdirSync(join(src, ".agents", "plugins"), { recursive: true });
+    writeFileSync(join(src, ".agents", "plugins", "marketplace.json"), JSON.stringify({
+      name: MS, plugins: [{ name: "pro-database", source: "./plugins/pro-database", version: "0.2.1" }],
+    }));
+    writeFileSync(join(w.home, ".codex", "config.toml"),
+      `[marketplaces.${MS}]\nsource_type = "local"\nsource = "${src}"\n\n[plugins."pro-database@${MS}"]\nenabled = true\n`);
+    mkdirSync(join(w.home, ".codex", "plugins", "cache", MS, "pro-database", "0.1.0"), { recursive: true });
+    const st = w.run(["state", "pro-database"], { host: "codex" });
+    assert.match(st.out, /UNKNOWN/);
+    assert.doesNotMatch(st.out, /STALE/);
+    const plan = w.run(["plan", "update", "pro-database"], { host: "codex" });
+    assert.doesNotMatch(plan.out, /^\s+codex plugin marketplace upgrade/m);
+    assert.match(plan.out, /local source/);
+    assert.match(plan.out, /refresh/i);
+    const run = w.run(["plugins", "update", "pro-database"], { host: "codex" });
+    assert.doesNotMatch(run.out, /^ok: codex plugin marketplace upgrade/m);
+    assert.deepEqual(w.calls("codex").filter((c) => c.argv.includes("marketplace")), []);
+  });
+});
+
+test("project_roots counts the main checkout from a worktree and never an enclosing repo from a nested one", () => {
+  withWorld({}, (w) => {
+    const git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...a], { cwd, stdio: "pipe" });
+    git(w.repo, "commit", "--allow-empty", "-m", "init");
+    const wt = join(w.root, "wt");
+    git(w.repo, "worktree", "add", "-q", wt, "-b", "side");
+    const nested = join(w.repo, "vendor", "tool");
+    mkdirSync(nested, { recursive: true });
+    execFileSync("git", ["init", "-q", nested]);
+    w.setInstalls([w.entry("pro-database", "project", w.repo)]);
+    const inWt = JSON.parse(w.run(["state", "pro-database", "--json"], { at: wt }).stdout).plugins[0];
+    assert.equal(inWt.installs[0].appliesHere, true);
+    const inNested = JSON.parse(w.run(["state", "pro-database", "--json"], { at: nested }).stdout).plugins[0];
+    assert.equal(inNested.installs[0].appliesHere, false);
+    const inMain = JSON.parse(w.run(["state", "pro-database", "--json"]).stdout).plugins[0];
+    assert.equal(inMain.installs[0].appliesHere, true);
+  });
+});
+
+test("the state folder is refused when it is a symlink or writable by group or world", () => {
+  withWorld({}, (w) => {
+    const link = join(w.root, "state-link");
+    symlinkSync(w.state, link);
+    const viaLink = w.run(["task", "set", "a plain task"], { env: { PRO_DEV_DISCOVERY_STATE: link } });
+    assert.equal(viaLink.code, 1);
+    assert.match(viaLink.out, /not usable/);
+    assert.deepEqual(readdirSync(w.state), []);
+    for (const mode of [0o770, 0o707, 0o750]) {
+      chmodSync(w.state, mode);
+      const r = w.run(["task", "set", "a plain task"]);
+      assert.equal(r.code, 1, `mode ${mode.toString(8)}`);
+      assert.deepEqual(readdirSync(w.state), []);
+    }
+    chmodSync(w.state, 0o700);
+    assert.equal(w.run(["task", "set", "a plain task"]).code, 0);
+  });
+});
+
+test("the state folder and settings layering come from capability_match.py, not a copy", () => {
+  const py = readFileSync(SCRIPT, "utf8");
+  assert.match(py, /import capability_match/);
+  assert.doesNotMatch(py, /os\.makedirs\(d, mode/);
+  assert.doesNotMatch(py, /^def _uid\(/m);
+  withWorld({ installs: [(w) => w.entry("pro-database", "project", w.repo)] }, (w) => {
+    mkdirSync(join(w.repo, ".claude"), { recursive: true });
+    mkdirSync(join(w.home, ".claude"), { recursive: true });
+    writeFileSync(join(w.home, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [`pro-database@${MS}`]: true } }));
+    writeFileSync(join(w.repo, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [`pro-database@${MS}`]: false } }));
+    assert.equal(JSON.parse(w.run(["state", "pro-database", "--json"]).stdout).plugins[0].installs[0].enabled, false);
+    writeFileSync(join(w.repo, ".claude", "settings.local.json"), JSON.stringify({ enabledPlugins: { [`pro-database@${MS}`]: true } }));
+    assert.equal(JSON.parse(w.run(["state", "pro-database", "--json"]).stdout).plugins[0].installs[0].enabled, true);
+  });
+});
+
+test("a monorepo launch folder counts: an install recorded there applies, a sibling's does not, and its settings can disable", () => {
+  withWorld({}, (w) => {
+    const app = join(w.repo, "packages", "app");
+    const web = join(w.repo, "packages", "web");
+    mkdirSync(app, { recursive: true });
+    mkdirSync(web, { recursive: true });
+    w.setInstalls([
+      w.entry("pro-database", "project", app),
+      w.entry("pro-marketing", "project", web),
+      w.entry("pro-architecture", "project", w.repo),
+    ]);
+    const st = JSON.parse(w.run(["state", "all", "--json"], { cwd: app }).stdout).plugins;
+    const by = Object.fromEntries(st.map((p) => [p.plugin, p]));
+    assert.deepEqual(Object.keys(by).sort(), ["pro-architecture", "pro-database"]);
+    assert.equal(by["pro-database"].installs[0].appliesHere, true);
+    assert.equal(JSON.parse(w.run(["state", "pro-marketing", "--json"], { cwd: app }).stdout).plugins[0].installs[0].appliesHere, false);
+    // from the toplevel the launch-folder install is not this root's
+    assert.equal(JSON.parse(w.run(["state", "pro-database", "--json"]).stdout).plugins[0].installs[0].appliesHere, false);
+    mkdirSync(join(app, ".claude"), { recursive: true });
+    writeFileSync(join(app, ".claude", "settings.local.json"), JSON.stringify({ enabledPlugins: { [`pro-database@${MS}`]: false } }));
+    assert.equal(JSON.parse(w.run(["state", "pro-database", "--json"], { cwd: app }).stdout).plugins[0].installs[0].enabled, false);
+    const upd = w.run(["plugins", "update", "pro-database"], { cwd: app });
+    assert.match(upd.out, /disabled; it is left alone/);
+  });
 });

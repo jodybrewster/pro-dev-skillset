@@ -233,8 +233,8 @@ Print a short report, then one line naming the next command to run.
    Read `laggingCount`.
    When it is above zero, say how many installs lag and that a lagging plugin ships an old registry and old skills, so the engines it installs are old too.
    Offer to update them first.
-   On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" status --json` again and build everything after this step from that fresh output.
-   The script prints the single activation instruction when it changed something (type `/reload-plugins`).
+   On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update --no-finish`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" status --json` again and build everything after this step from that fresh output.
+   `--no-finish` records what changed as pending and prints no activation line; step 8 prints the one instruction for the whole run.
    Say that the install can carry on now and that the updated plugins are pending reload until the person types it.
    On a no, carry on and say the engine list may be the old registry's.
 3. Project profile.
@@ -296,7 +296,8 @@ Print each step as it finishes.
    Relay each line it prints exactly.
    Relay the `docs` link of a row pro-dev does not install and the `manual` lines of any row that has them for this platform.
    Say that a tool installed just now is not on this session's PATH until a new terminal and a new Claude Code session, which `/reload-plugins` does not change, then carry on.
-2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update`.
+2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update --no-finish`.
+   It prints no activation line; step 8 prints the one instruction for the whole run.
    It refreshes the marketplace, then updates each pro-dev plugin install that covers the repo at its own scope and prints before and after versions.
 3. If `starterShim` was not empty, offer to swap `pro-starter` for `pro-dev-starter` at the same scope.
    On yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins swap-starter`.
