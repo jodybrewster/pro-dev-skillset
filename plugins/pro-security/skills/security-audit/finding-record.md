@@ -58,3 +58,4 @@ In a plan challenge each item keeps its line in the section and adds the fields 
 
 In a diff review or an audit each finding is a block with the same labels plus severity, location and exploit steps.
 The literal heading `## Security challenge` and the last line `blocking: <n>  should-fix: <n>  notes: <n>` are read by other tools and stay as they are.
+The tally counts findings by severity: critical and high are `blocking`, medium is `should-fix`, low is `notes`.

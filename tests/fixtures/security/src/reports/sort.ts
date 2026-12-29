@@ -1,7 +1,7 @@
 import { db } from "../api/db";
 
 // The sort key arrives from the query string. It is never placed in the SQL text:
-// it only selects a value from this closed map, and anything unknown falls back to created_at.
+// it only selects a value from this closed map. Anything unknown falls back to created_at.
 const SORT_COLUMNS: Record<string, string> = {
   created: "created_at",
   title: "title",

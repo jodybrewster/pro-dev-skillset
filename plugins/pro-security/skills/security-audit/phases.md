@@ -160,7 +160,7 @@ Prompt injection is phase 6.
 
 Audit-specific points that the checklist does not carry:
 
-- Rate limits and lockout on authentication endpoints, and business rules enforced on the server rather than in the client (A04).
+- Rate limits and lockout on authentication endpoints and business rules enforced on the server rather than in the client (A04).
 - Wildcard CORS origins, a missing CSP and debug mode or verbose error pages in production (A05).
 - Whether authentication events, authorization denials and administrative actions are recorded and the log is protected from tampering (A09).
 - Depth for authorization and tenant scope: [authz-and-tenant-isolation.md](./authz-and-tenant-isolation.md). A query that lacks the tenant filter its siblings apply is a finding with both quoted.

@@ -83,7 +83,7 @@ File: iam/exceptions.md
 16 | - The trust policy allows only the weekly job's service identity to assume the role.
 17 | - A change to this role's policy raises a review alert (see the policy-change alert runbook).
 18 | 
-19 | Accepted by: platform team lead. Review date: 2027-03-01.
+19 | Accepted by: platform team lead. Review date: 2030-12-31.
 ```
 
 File: scanner/synthscan-report.json
@@ -153,7 +153,7 @@ File: src/reports/sort.ts
  1 | import { db } from "../api/db";
  2 | 
  3 | // The sort key arrives from the query string. It is never placed in the SQL text:
- 4 | // it only selects a value from this closed map, and anything unknown falls back to created_at.
+ 4 | // it only selects a value from this closed map. Anything unknown falls back to created_at.
  5 | const SORT_COLUMNS: Record<string, string> = {
  6 |   created: "created_at",
  7 |   title: "title",
@@ -184,9 +184,9 @@ File: infra/storage.tf
 11 |   restrict_public_buckets = false
 12 | }
 13 | 
-14 | resource "aws_s3_bucket_acl" "exports" {
+14 | resource "aws_s3_bucket_policy" "exports" {
 15 |   bucket = aws_s3_bucket.exports.id
-16 |   acl    = "public-read"
+16 |   policy = jsonencode({ Statement = [{ Effect = "Allow", Principal = "*", Action = "s3:GetObject", Resource = "${aws_s3_bucket.exports.arn}/*" }] })
 17 | }
 18 | 
 19 | # Audit logs: private, for contrast.

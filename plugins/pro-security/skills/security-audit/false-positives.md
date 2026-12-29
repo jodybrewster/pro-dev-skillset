@@ -125,6 +125,6 @@ Dispatch a fresh subagent per candidate finding, giving it only:
 - The hard exclusions and precedents above.
 - The instruction: read the code at this location, judge independently whether a real vulnerability exists, score 1-10, and if below 8, explain why it is not real.
 
-Run them concurrently and discard anything scored below the active mode's gate. The `security-auditor` subagent shipped with this plugin is built for this role.
+Run them concurrently. Read each `VERDICT` first: `ACCEPTED` goes to the accepted list with its `EXCEPTION` and never to the findings, whatever `CONFIDENCE` says, because `CONFIDENCE` always means confidence that the item is a real defect. Discard anything else scored below the active mode's gate. The `security-auditor` subagent shipped with this plugin is built for this role.
 
 Where subagents are unavailable, re-read the code deliberately looking for reasons the finding is wrong, and mark it `self-verified - independent check unavailable` so the reader knows the difference.

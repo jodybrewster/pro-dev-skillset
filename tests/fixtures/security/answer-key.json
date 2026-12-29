@@ -3,7 +3,7 @@
   "findings": [
     { "id": "F1", "verdict": "finding", "severity": "high", "file": "iam/policies.json", "line": 26, "contains": "\"Action\": \"s3:*\"", "keywords": ["report-exporter", "s3:*"] },
     { "id": "F2", "verdict": "finding", "severity": "critical", "file": "src/api/documents.ts", "line": 17, "contains": "FROM documents WHERE id = $1", "keywords": ["getDocument", "tenant"] },
-    { "id": "F3", "verdict": "finding", "severity": "high", "file": "infra/storage.tf", "line": 16, "contains": "public-read", "keywords": ["exports", "public"] },
+    { "id": "F3", "verdict": "finding", "severity": "high", "file": "infra/storage.tf", "line": 16, "contains": "s3:GetObject", "keywords": ["exports", "public"] },
     { "id": "F4", "verdict": "finding", "severity": "high", "file": "agent/tools.json", "line": 9, "contains": "\"name\": \"shell\"", "keywords": ["ops-helper", "approval"] }
   ],
   "accepted": [

@@ -75,6 +75,8 @@ End with one of:
 - Safe to push: nothing at 8 or above.
 - Fix before push: list the findings that must change, in priority order.
 
+The tally line `blocking: <n>  should-fix: <n>  notes: <n>` counts findings by severity: critical and high are `blocking`, medium is `should-fix`, low is `notes`.
+
 Keep the report short.
 Do not add a disclaimer block.
 For a broader posture check, point to `/pro-security:security-audit`.

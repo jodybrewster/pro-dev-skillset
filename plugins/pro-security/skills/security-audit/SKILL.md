@@ -119,7 +119,7 @@ This is the step that decides whether the report gets read. Apply [false-positiv
 6. Actively verify what survives, by tracing code. Mark each `VERIFIED`, `UNVERIFIED`, or `TENTATIVE`.
 7. Run variant analysis on every `VERIFIED` finding. One confirmed SSRF usually means more.
 
-**Independent verification.** For each candidate finding, dispatch a fresh subagent that sees only the file path, the line number, and the false-positive rules - never your scan reasoning, which would anchor it. Ask it to judge independently and score 1-10. Discard anything it scores below the mode gate. The `security-auditor` subagent in this plugin is built for exactly this; where subagents are unavailable, re-read the code with a skeptic's eye and note `self-verified - independent check unavailable` on the finding.
+**Independent verification.** For each candidate finding, dispatch a fresh subagent that sees only the file path, the line number, and the false-positive rules - never your scan reasoning, which would anchor it. Ask it to judge independently and score 1-10. Read its `VERDICT` first: `ACCEPTED` goes to the accepted list with its `EXCEPTION` and never to the findings, whatever the score. For `REAL` and `NOT REAL`, discard anything it scores below the mode gate. The `security-auditor` subagent in this plugin is built for exactly this; where subagents are unavailable, re-read the code with a skeptic's eye and note `self-verified - independent check unavailable` on the finding.
 
 ### 5. Report
 

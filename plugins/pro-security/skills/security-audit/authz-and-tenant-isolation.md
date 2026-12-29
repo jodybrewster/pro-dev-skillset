@@ -29,7 +29,7 @@ Read a grant against its documented purpose.
 
 1. Find the purpose: a `purpose` or description field, a README, an ADR, the comment on the role. A grant with no stated purpose is itself a gap worth one line.
 2. List what the purpose needs: actions, resources, conditions.
-3. Compare. Wildcards in action or resource, grants on every bucket, secret or table, and grants that include delete or policy change are candidates.
+3. Compare. Wildcards in action or resource, grants on every bucket, secret or table and grants that include delete or policy change are candidates.
 4. Before calling a candidate a defect, look for the documented constraint:
    - an exceptions register, an ADR or a comment naming the owner and a review date;
    - a provider limit: some read-only list and describe actions cannot be scoped to a resource, so a wildcard resource is the only valid form (confirm in the provider's service authorization reference and say if you could not);

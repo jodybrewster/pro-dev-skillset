@@ -16,4 +16,4 @@ Compensating controls:
 - The trust policy allows only the weekly job's service identity to assume the role.
 - A change to this role's policy raises a review alert (see the policy-change alert runbook).
 
-Accepted by: platform team lead. Review date: 2027-03-01.
+Accepted by: platform team lead. Review date: 2030-12-31.

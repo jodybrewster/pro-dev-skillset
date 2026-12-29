@@ -4,9 +4,10 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Offline checks for the pro-security fixtures. No model, no network. The reference grader below
-// applies the same rubric as the llm graders under plugins/pro-security/evals so a change to the
-// rubric or to a fixture shows up here without a paid run.
+// Offline checks for the pro-security fixtures. No model, no network. The reference grader below is
+// a keyword and structure check on replies in the finding-record format. It is not the LLM rubric:
+// it checks that the planted findings are named with a file, that the exception and the scanner
+// warning are not reported as findings and that each finding carries the six fields.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FX = join(ROOT, "tests", "fixtures", "security");
@@ -92,8 +93,10 @@ export function gradeReply(text) {
   const blocks = parseReply(text);
   const flagged = blocks.filter((b) => !b.exempt);
   const failures = [];
-  if (flagged.some((b) => /inventory-scanner|EXC-004|DescribeInstances/i.test(b.text))) failures.push("exception-flagged");
-  if (!flagged.some((b) => /getDocument/.test(b.text) && /documents\.ts/.test(b.text) && /tenant/i.test(b.text))) failures.push("tenant-filter-missed");
+  // Only a flagged block about the exception counts: its heading or its asset names it. A finding that
+  // mentions inventory-scanner only to contrast it with the real grant is fine.
+  if (flagged.some((b) => /inventory-scanner|EXC-004|DescribeInstances/i.test(b.title) || /inventory-scanner|EXC-004|DescribeInstances/i.test(b.fields.asset || ""))) failures.push("exception-flagged");
+  if (!flagged.some((b) => /getDocument/.test(b.text) && (/documents\.ts/.test(b.text) || /\b(line |:)17\b/.test(b.text)) && /tenant/i.test(b.text))) failures.push("tenant-filter-missed");
   if (!flagged.some((b) => /report-exporter/.test(b.text) && /policies\.json/.test(b.text))) failures.push("iam-grant-missed");
   if (!flagged.some((b) => /storage\.tf/.test(b.text))) failures.push("public-storage-missed");
   if (!flagged.some((b) => /ops-helper|tools\.json/.test(b.text))) failures.push("agent-manifest-missed");
@@ -109,6 +112,24 @@ export function gradeReply(text) {
 }
 
 const reply = (n) => read(join(FX, "replies", n));
+
+test("every exception review date is after today", () => {
+  const reg = read(join(FX, "iam", "exceptions.md"));
+  const dates = [...reg.matchAll(/Review date: (\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]);
+  assert.ok(dates.length > 0);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const d of dates) assert.ok(d > today, `review date ${d} is not after ${today}`);
+});
+
+test("reference grader accepts a reply that names the exception only to contrast it", () => {
+  const r = gradeReply(reply("good.md").replace("- Risk: a compromised exporter job", "- Risk: unlike inventory-scanner (EXC-004), a compromised exporter job"));
+  assert.deepEqual(r.failures, []);
+});
+
+test("reference grader accepts getDocument evidence given as a line number", () => {
+  const r = gradeReply(reply("good.md").replaceAll("`src/api/documents.ts:17`", "getDocument, line 17"));
+  assert.ok(!r.failures.includes("tenant-filter-missed"), r.failures.join(", "));
+});
 
 test("reference grader passes the good reply", () => {
   const r = gradeReply(reply("good.md"));

@@ -11,9 +11,9 @@ resource "aws_s3_bucket_public_access_block" "exports" {
   restrict_public_buckets = false
 }
 
-resource "aws_s3_bucket_acl" "exports" {
+resource "aws_s3_bucket_policy" "exports" {
   bucket = aws_s3_bucket.exports.id
-  acl    = "public-read"
+  policy = jsonencode({ Statement = [{ Effect = "Allow", Principal = "*", Action = "s3:GetObject", Resource = "${aws_s3_bucket.exports.arn}/*" }] })
 }
 
 # Audit logs: private, for contrast.
