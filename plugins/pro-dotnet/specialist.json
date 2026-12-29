@@ -30,5 +30,72 @@
   },
   "review": {
     "agent": "dotnet-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Add a minimal API endpoint with validation in ASP.NET Core.",
+      "Make this blocking call async and pass a CancellationToken through.",
+      "Create a BackgroundService that processes messages from a queue.",
+      "Upgrade this .NET Framework 4.8 web app to the current .NET.",
+      "HttpClient is exhausting sockets. Should we use HttpClientFactory?",
+      "Add Polly retry and circuit breaker policies to the HTTP client.",
+      "The controller deadlocks when it calls .Result on a task.",
+      "Wire up dependency injection for this C# service.",
+      "Write xUnit tests for this C# class.",
+      "Dapper or EF Core for this read-heavy endpoint?",
+      "Move to central package management with Directory.Packages.props.",
+      "Bind the options pattern to appsettings for this C# service.",
+      "Add health checks and structured logging to the ASP.NET app.",
+      "Convert packages.config to PackageReference in this solution.",
+      "Which EF Core migration strategy is safe for a zero-downtime deploy?"
+    ],
+    "negatives": [
+      "Calculate the net price after tax.",
+      "Write a Python script that reads a CSV file.",
+      "Fix the async await bug in this JavaScript function.",
+      "Create a Node.js Express endpoint for orders.",
+      "Refactor this Java class into smaller methods.",
+      "Write a Go service that polls an API.",
+      "Add a dot to the end of each label.",
+      "Explain pointers in the C language."
+    ],
+    "strong": [
+      "asp net core",
+      "ef core",
+      "entity framework",
+      "dapper",
+      "cancellationtoken",
+      "backgroundservice",
+      "ihostedservice",
+      "httpclientfactory",
+      "polly",
+      "net framework",
+      "csharp",
+      "dotnet",
+      "nuget",
+      "msbuild",
+      "blazor",
+      "minimal api",
+      "xunit",
+      "razor pages",
+      "appsettings",
+      "packagereference"
+    ],
+    "weak": [
+      "async",
+      "dependency injection",
+      "hosted service",
+      "controller",
+      "linq",
+      "migration"
+    ],
+    "stack": [
+      "**/*.csproj",
+      "**/*.sln",
+      "**/Directory.Build.props",
+      "**/Directory.Packages.props",
+      "**/global.json",
+      "**/*.cs"
+    ]
   }
 }

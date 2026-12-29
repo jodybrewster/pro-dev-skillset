@@ -32,5 +32,80 @@
   },
   "review": {
     "agent": "ai-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Add a RAG pipeline over our docs with citations.",
+      "Our chatbot answers from the wrong documents. Fix the chunking and the retrieval.",
+      "Defend this LLM feature against prompt injection.",
+      "Untrusted web content can steer the agent. How do we prevent that?",
+      "Build an agent with tool calling and a loop limit.",
+      "Make the model reply in a fixed JSON format that always validates.",
+      "Build an eval set and an LLM-as-judge for our assistant.",
+      "Reduce LLM cost with caching, smaller models and shorter prompts.",
+      "Add guardrails and PII redaction to prompts and traces.",
+      "Add realtime voice with speech-to-text and text-to-speech.",
+      "Combine embeddings and BM25 with a reranker for hybrid search.",
+      "Write the system prompt for a support bot.",
+      "Tune the chunk size and the embedding model for retrieval.",
+      "How do we test non-deterministic model output in CI?"
+    ],
+    "negatives": [
+      "Train a random forest on this CSV of customers.",
+      "Add a prompt dialog that asks for the user's name.",
+      "Explain what AI is to a ten year old.",
+      "Add a search box that filters the list by name.",
+      "Set a user agent header on the HTTP request.",
+      "Embed the YouTube video in the page.",
+      "Add a tooltip to the info icon.",
+      "Summarize this paragraph in two sentences."
+    ],
+    "strong": [
+      "llm",
+      "rag",
+      "prompt injection",
+      "embeddings",
+      "vector search",
+      "vector database",
+      "reranker",
+      "structured output",
+      "tool calling",
+      "function calling",
+      "agent loop",
+      "llm as judge",
+      "guardrails",
+      "retrieval augmented generation",
+      "speech to text",
+      "text to speech",
+      "system prompt",
+      "hallucination",
+      "fine tuning",
+      "openai api",
+      "anthropic api",
+      "prompt caching",
+      "model context protocol",
+      "json mode",
+      "indirect prompt injection",
+      "hidden instructions",
+      "untrusted content",
+      "valid json",
+      "json output"
+    ],
+    "weak": [
+      "prompt",
+      "agent",
+      "model",
+      "chunk",
+      "embedding",
+      "tokens",
+      "search",
+      "voice"
+    ],
+    "stack": [
+      "**/*.prompt",
+      "**/prompts/**/*.md",
+      "**/prompts/**/*.txt",
+      "**/.mcp.json"
+    ]
   }
 }

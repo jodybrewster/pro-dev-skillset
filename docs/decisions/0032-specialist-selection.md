@@ -21,6 +21,9 @@ It is a manifest the plugin owns, not a registry; nothing outside the plugin lis
 
 - Candidates are plugins from this marketplace that are installed and enabled for the repo and ship a valid `specialist.json`.
 - A candidate is relevant when one path glob matches the design file, a file it names or a changed file, or when two distinct keywords appear in the design text or the added lines of the diff.
+- A candidate that carries a `discovery` block (ADR-0034) is also relevant when the block scores 0.6 or more with two independent signals in one paragraph: two distinct strong phrases, or one strong phrase and a similarity to an intent that holds without the phrase's own words.
+  A negative that dominates the paragraph cancels it.
+  One strong word alone is never enough, so discovery keeps the two-signal rule that two keywords keep.
 - At most three are selected, highest score first; the rest are listed as deferred.
 - Relevant specialists that are not installed are named from the marketplace catalog when it can be read; they never block anything.
 - The script always exits 0 and prints one summary line the loop shows to the person.

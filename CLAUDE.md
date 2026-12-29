@@ -82,6 +82,9 @@ node tests/check.mjs && node tests/eval.mjs --dry
 # 1b. Keyless routing gate and the unit tests for the eval tooling (docs/evals.md)
 node tests/route-lexical.mjs --min-rank1 70 && node --test tests/unit/*.test.mjs
 
+# 1c. Keyless capability-discovery gate: the real hook over the single-prompt and conversation cases, about 4 seconds (docs/capability-discovery.md)
+node tests/discovery-eval.mjs --min-precision 0.9 --min-recall 0.85 --max-fpr 0.05
+
 # 2. Full marketplace + strict validation (Claude)
 claude plugin validate . --strict
 

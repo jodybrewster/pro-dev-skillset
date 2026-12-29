@@ -87,7 +87,8 @@ Task arrives
   │   ├ how risky is this branch or PR, before a merge ─→ risk-tiers (pro-ship)
   │   ├ "ship it", "are we ready to release", go/no-go before a tag, release, deploy or publish ─→ ship (pro-ship)
   │   └ deploy to Vercel ──────────────────────→ vercel-deploy-bridge (pro-ship, opt-in, bridge: /pro-core:pro-dev install); ci-cd-and-automation, docs, deprecation (still planned)
-  └ META: memory piling up / MEMORY.md bloated → dream, /pro-core:dream (pro-core); saving one new fact stays on plain auto-memory
+  ├ META: memory piling up / MEMORY.md bloated → dream, /pro-core:dream (pro-core); saving one new fact stays on plain auto-memory
+  └ META: "is there a plugin for this", "what expertise is installed", "what am I missing" → capability-discovery (pro-core; searching the open skills ecosystem is find-skills)
 ```
 
 The LEGAL branch needs the opt-in `pro-legal` plugin, which is not in `pro-dev-starter`. If it is not installed, say so and suggest installing it. `software-counsel` spots legal issues and is not legal advice.
@@ -150,6 +151,7 @@ The pro-dev-specific rules are:
 | Phase | Skill(s) | Plugin | One-line |
 |---|---|---|---|
 | Meta | using-pro-dev, [[find-skills]] | pro-core | Router, ecosystem discovery |
+| Meta | capability-discovery | pro-core | Which specialist plugin of this marketplace fits the work, what is installed, what is missing and how to add it |
 | Meta | [[dream]], /pro-core:dream | pro-core | Consolidate piled-up memory into a lean MEMORY.md; not for saving a single new fact |
 | Define | interview-me, idea-refine, brainstorming, adhd | pro-pdd | Clarify → variant → gated ideation → parallel divergent ideation |
 | Plan | planning mode for drafting, writing-plans for structured plans, lavish (bridge → lavish-axi, via `/pro-core:pro-dev`) for review | pro-pdd | Draft the plan, then render substantive plans as annotatable HTML artifacts |

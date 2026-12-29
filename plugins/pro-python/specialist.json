@@ -29,5 +29,72 @@
   },
   "review": {
     "agent": "python-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Add type hints and fix the mypy errors in this module.",
+      "Package this library with pyproject.toml and publish it.",
+      "Build a FastAPI endpoint with Pydantic validation.",
+      "Set up a Django app with a custom user model.",
+      "Make this Celery task safe to retry.",
+      "Write pytest fixtures for the database session.",
+      "Why does asyncio.gather swallow my exception?",
+      "Move this project from requirements.txt to uv.",
+      "Configure ruff and pyright in CI.",
+      "Handle the SQLAlchemy session in FastAPI dependencies.",
+      "The Python worker should shut down gracefully when it receives SIGTERM.",
+      "Fix the circular imports in this Python package.",
+      "Set up production settings and logging for the Django service.",
+      "Why is this Python service blocking the event loop?"
+    ],
+    "negatives": [
+      "Write a quick Python script that renames files in a folder.",
+      "Teach me how for loops work in Python.",
+      "Install Python 3 on my laptop.",
+      "Plot this column with matplotlib.",
+      "Fix the JavaScript async function.",
+      "Write a Jest test for this module.",
+      "Print the numbers from one to ten in Python.",
+      "Convert this string to a date."
+    ],
+    "strong": [
+      "fastapi",
+      "django",
+      "pydantic",
+      "sqlalchemy",
+      "celery",
+      "asyncio",
+      "pytest",
+      "mypy",
+      "pyright",
+      "ruff",
+      "pyproject toml",
+      "type hint",
+      "uv lock",
+      "alembic",
+      "gunicorn",
+      "uvicorn",
+      "poetry",
+      "requirements txt",
+      "python package",
+      "flask",
+      "python service"
+    ],
+    "weak": [
+      "python",
+      "async",
+      "typing",
+      "package",
+      "virtualenv",
+      "pip",
+      "worker"
+    ],
+    "stack": [
+      "**/pyproject.toml",
+      "**/requirements*.txt",
+      "**/uv.lock",
+      "**/alembic/**",
+      "**/manage.py"
+    ]
   }
 }

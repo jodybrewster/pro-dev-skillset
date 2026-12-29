@@ -1,0 +1,123 @@
+{"prompt": "Why is this query so slow?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Design the database for a multi-tenant application.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Would a graph database be better here?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Review this SQL Server execution plan.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "The report page times out and the query behind it scans the whole orders table.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "I need a data model for a booking system where a room cannot be double booked.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Our Mongo collection has grown to 200 GB and the shard key is causing hotspots.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "How do I add a column to a huge Postgres table without locking writes?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "We have an N+1 problem in the Rails controller that loads comments.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Should this be one service or three? Orders, payments and shipping all share a table today.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "Write an ADR for moving from polling to an event-driven design.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "What happens to checkout if the payment provider is down for ten minutes?", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "Review our plan for versioning the public API so v1 clients keep working.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "Make the order endpoint idempotent so duplicate webhooks do no harm.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "We need a strangler approach to replace the old billing module step by step.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "Deploy the API to Azure Container Apps with a managed identity.", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "Our Azure Function cannot reach the storage account after we added a private endpoint.", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "Write the Bicep for an App Service plan and a Key Vault with RBAC access.", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "Which Azure messaging service should carry the order events, Service Bus or Event Grid?", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "Set up Entra ID single sign-on for the internal portal.", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "Upgrade our .NET Framework 4.7 service to .NET 8.", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "Add a hosted background service to the ASP.NET Core API that drains a channel.", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "Why does my C# controller hang when I call .Result on an HttpClient task?", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "Add a Polly retry policy with jitter to the typed HttpClient.", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "EF Core is loading the whole graph on every request. Fix the query in this repository class.", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "Add mypy strict mode to the project and fix what it finds.", "expect": "pro-python", "kind": "positive"}
+{"prompt": "Create a FastAPI service with Pydantic models and a SQLAlchemy session per request.", "expect": "pro-python", "kind": "positive"}
+{"prompt": "Our Celery workers lose tasks when the pod restarts.", "expect": "pro-python", "kind": "positive"}
+{"prompt": "Migrate the project from pip and requirements.txt to uv and pyproject.toml.", "expect": "pro-python", "kind": "positive"}
+{"prompt": "Write pytest fixtures for a Django app with a factory for users.", "expect": "pro-python", "kind": "positive"}
+{"prompt": "Replace the optional fields on this Result type with a discriminated union.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Our Node API ignores SIGTERM and drops in-flight requests during deploys.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Switch the monorepo to project references so incremental builds work.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Validate the webhook payload with Zod and infer the type from the schema.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Convert the package to ESM only and fix the exports map.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Our pods get OOMKilled after the new release. Check the memory limits.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Write a multi-stage Dockerfile for the Node app that runs as a non-root user.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Define an SLO and error budget policy for the checkout API.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Add OpenTelemetry tracing to the gateway and export to the collector.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Create a GitHub Actions workflow that builds an image, runs tests and deploys to staging.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Our support bot hallucinates policy details. Add retrieval with citations.", "expect": "pro-ai", "kind": "positive"}
+{"prompt": "How can a user stop the agent from following instructions hidden in the web page it reads?", "expect": "pro-ai", "kind": "positive"}
+{"prompt": "Create a golden dataset and an LLM judge to compare two prompt versions.", "expect": "pro-ai", "kind": "positive"}
+{"prompt": "We want the model to return valid JSON every time. What are our options?", "expect": "pro-ai", "kind": "positive"}
+{"prompt": "Chunking and embeddings: how big should chunks be for legal documents?", "expect": "pro-ai", "kind": "positive"}
+{"prompt": "The model scores 0.98 AUC offline and 0.7 in production. I suspect leakage.", "expect": "pro-ml", "kind": "positive"}
+{"prompt": "Set up MLflow tracking and register the best XGBoost model.", "expect": "pro-ml", "kind": "positive"}
+{"prompt": "How should I split data for a demand forecast so I do not peek at the future?", "expect": "pro-ml", "kind": "positive"}
+{"prompt": "Alert me when the input feature distribution drifts from the training set.", "expect": "pro-ml", "kind": "positive"}
+{"prompt": "Build a baseline classifier for fraud with heavy class imbalance and choose the metric.", "expect": "pro-ml", "kind": "positive"}
+{"prompt": "The React Native build crashes on launch on Android 14 only.", "expect": "pro-mobile", "kind": "positive"}
+{"prompt": "Implement biometric login in SwiftUI and keep the token in the Keychain.", "expect": "pro-mobile", "kind": "positive"}
+{"prompt": "Set up push notifications with Firebase Cloud Messaging for the Android app.", "expect": "pro-mobile", "kind": "positive"}
+{"prompt": "Our iOS app was rejected from the App Store for the privacy manifest. What do we do?", "expect": "pro-mobile", "kind": "positive"}
+{"prompt": "Make the Expo app usable offline and sync when the network returns.", "expect": "pro-mobile", "kind": "positive"}
+{"prompt": "Here is the Google Ads export. Write this week's campaign report.", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "CPA doubled in the last seven days while spend stayed flat. What changed?", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "Generate UTM links for the launch across email, LinkedIn and paid search.", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "Check this events export for duplicate conversion ids between GA4 and Meta.", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "Preflight the ad sheet before I upload it to the platform.", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "Why does my Next.js app router page opt out of static rendering?", "expect": "pro-nextjs", "kind": "positive"}
+{"prompt": "Migrate these pages router routes to the app router and keep the URLs.", "expect": "pro-nextjs", "kind": "positive"}
+{"prompt": "Add a server action that revalidates the products page after an edit.", "expect": "pro-nextjs", "kind": "positive"}
+{"prompt": "Turn on Cache Components for the dashboard route.", "expect": "pro-nextjs", "kind": "positive"}
+{"prompt": "Set up content collections for the blog in Astro.", "expect": "pro-astro", "kind": "positive"}
+{"prompt": "Which islands in the Astro page need client:visible rather than client:load?", "expect": "pro-astro", "kind": "positive"}
+{"prompt": "Deploy the Astro site to Cloudflare Pages with the right adapter.", "expect": "pro-astro", "kind": "positive"}
+{"prompt": "Review the Electron app for nodeIntegration and unsafe IPC handlers.", "expect": "pro-electron", "kind": "positive"}
+{"prompt": "Set up code signing and notarization for the Electron build.", "expect": "pro-electron", "kind": "positive"}
+{"prompt": "Expose a typed API to the renderer through the preload script.", "expect": "pro-electron", "kind": "positive"}
+{"prompt": "Design the TanStack Query keys so one tenant never sees another tenant's cache.", "expect": "pro-tanstack", "kind": "positive"}
+{"prompt": "Add an optimistic update with rollback using useMutation.", "expect": "pro-tanstack", "kind": "positive"}
+{"prompt": "Write a TanStack Start server function that checks the session.", "expect": "pro-tanstack", "kind": "positive"}
+{"prompt": "Add a rollback button to the index page.", "expect": null, "kind": "near-miss"}
+{"prompt": "Roll back to the previous version of the settings page layout.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add an index.html redirect for the old docs URL.", "expect": null, "kind": "near-miss"}
+{"prompt": "Make the migration guide in the README easier to read.", "expect": null, "kind": "near-miss"}
+{"prompt": "Partition the backlog into two sprints.", "expect": null, "kind": "near-miss"}
+{"prompt": "Why is my animation so slow on Safari?", "expect": null, "kind": "near-miss"}
+{"prompt": "Write the query string builder for the search page URL.", "expect": null, "kind": "near-miss"}
+{"prompt": "Rename the schema folder to types.", "expect": null, "kind": "near-miss"}
+{"prompt": "Pull the table component out into its own file.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a retry button after a failed save.", "expect": null, "kind": "near-miss"}
+{"prompt": "Make the header scale on large screens.", "expect": null, "kind": "near-miss"}
+{"prompt": "Draw an architecture diagram in the README header image.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add the Azure logo to the footer partners row.", "expect": null, "kind": "near-miss"}
+{"prompt": "Change the net total label to say subtotal.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a python code block with syntax highlighting to the docs.", "expect": null, "kind": "near-miss"}
+{"prompt": "Use a typescript snippet in the blog post.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a docker badge to the README.", "expect": null, "kind": "near-miss"}
+{"prompt": "Explain how the model view controller pattern works.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a prompt that asks the user to confirm before deleting.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add an email campaign signup form to the footer.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a mobile breakpoint to the stylesheet.", "expect": null, "kind": "near-miss"}
+{"prompt": "Make the next button disabled until the form is valid.", "expect": null, "kind": "near-miss"}
+{"prompt": "Write a docs page that explains what an electron is for the physics club.", "expect": null, "kind": "near-miss"}
+{"prompt": "Style the query input on the search page.", "expect": null, "kind": "near-miss"}
+{"prompt": "Parse the utm_source value from the URL in the checkout script.", "expect": null, "kind": "near-miss"}
+{"prompt": "Fix the failing unit test in the cart component.", "expect": null, "kind": "general"}
+{"prompt": "Add a dark mode toggle to the header.", "expect": null, "kind": "general"}
+{"prompt": "Explain what this regex does.", "expect": null, "kind": "general"}
+{"prompt": "Rename the getUser function to fetchUser everywhere.", "expect": null, "kind": "general"}
+{"prompt": "Write a function that debounces input events.", "expect": null, "kind": "general"}
+{"prompt": "Why is my git rebase stuck?", "expect": null, "kind": "general"}
+{"prompt": "Add a loading skeleton to the product grid.", "expect": null, "kind": "general"}
+{"prompt": "Update the changelog for the new release.", "expect": null, "kind": "general"}
+{"prompt": "Refactor this switch statement into a lookup object.", "expect": null, "kind": "general"}
+{"prompt": "Create a pull request description from these commits.", "expect": null, "kind": "general"}
+{"prompt": "How do I center this div vertically?", "expect": null, "kind": "general"}
+{"prompt": "Add keyboard navigation to the dropdown menu.", "expect": null, "kind": "general"}
+{"prompt": "Remove the console.log statements from the checkout code.", "expect": null, "kind": "general"}
+{"prompt": "Add a unit test for the price formatter.", "expect": null, "kind": "general"}
+{"prompt": "Fix the typo in the error message on the login page.", "expect": null, "kind": "general"}
+{"prompt": "Make this list virtualized so it scrolls smoothly.", "expect": null, "kind": "general"}
+{"prompt": "Add alt text to the images on the about page.", "expect": null, "kind": "general"}
+{"prompt": "Convert these callbacks to async await.", "expect": null, "kind": "general"}
+{"prompt": "Review my code for readability.", "expect": null, "kind": "general"}
+{"prompt": "Summarize what changed in the last three commits.", "expect": null, "kind": "general"}
+{"prompt": "Add a copy to clipboard button to the code blocks.", "expect": null, "kind": "general"}
+{"prompt": "Write a bash one-liner that counts lines in all JS files.", "expect": null, "kind": "general"}
+{"prompt": "Sort the table by the date column.", "expect": null, "kind": "general"}
+{"prompt": "What does this error mean: cannot read properties of undefined?", "expect": null, "kind": "general"}
+{"prompt": "Implement infinite scroll on the feed page.", "expect": null, "kind": "general"}

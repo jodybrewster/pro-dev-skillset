@@ -210,3 +210,6 @@
 {"prompt": "Have a fresh-context reviewer check this AI feature diff for prompt injection paths, tool permissions and unbounded agent loops.", "expect": ["ai-reviewer", "llm-application-design"]}
 {"prompt": "Our .NET API pod memory keeps climbing until Kubernetes kills it with exit code 137 and gen2 GCs are frequent; how do I find out whether it is a leak?", "expect": "dotnet-runtime-diagnosis"}
 {"prompt": "Latency spikes in our ASP.NET Core service while CPU stays at 15 percent and thread count keeps rising; what do we measure with dotnet-counters and dotnet-stack before changing anything?", "expect": "dotnet-runtime-diagnosis"}
+{"prompt": "Is there a plugin in this marketplace for database work? Which specialist plugins do I have installed?", "expect": "capability-discovery", "notOneOf": ["find-skills"]}
+{"prompt": "What expertise do I have installed in this project and what am I missing?", "expect": "capability-discovery", "notOneOf": ["find-skills", "using-pro-dev"]}
+{"prompt": "Which specialist plugin covers Azure and how do I install it for this project?", "expect": "capability-discovery"}

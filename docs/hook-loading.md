@@ -47,6 +47,9 @@ Its helper `scripts/env-check.py` prints `present`, `empty` or `missing` per key
 `pro-core` registers a SessionStart hook that runs `scripts/pro-dev-nudge.py` with a 10 second timeout.
 It prints one line asking for `/pro-core:pro-dev update` when the registry has moved on and changes nothing.
 
+`pro-core` registers a `UserPromptSubmit` hook beside memory recall that runs `scripts/capability-nudge.py` with a 5 second timeout.
+It adds one short note when a prompt needs a specialist plugin that is not installed and never blocks ([capability-discovery.md](./capability-discovery.md)).
+
 ## Registered by pro-security
 
 `pro-security` registers a `PreToolUse` hook on `Bash` that runs `scripts/push-gate.py` with a 15 second timeout.

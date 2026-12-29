@@ -32,5 +32,81 @@
   },
   "review": {
     "agent": "mobile-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Build the login screen in SwiftUI with Face ID.",
+      "Add a paginated list with Jetpack Compose.",
+      "The React Native app crashes on the Android release build only.",
+      "Handle deep links and universal links.",
+      "Set up push notifications with APNs and FCM.",
+      "Make the mobile app work offline and sync when it reconnects.",
+      "Store the auth tokens in the Keychain and the Keystore.",
+      "Release the app to the App Store and Play Store through TestFlight.",
+      "Write the Expo EAS build configuration.",
+      "Check the mobile screens with VoiceOver and TalkBack.",
+      "The app start time and scroll jank are bad on older phones.",
+      "Handle background tasks and permissions on iOS.",
+      "React Native, Flutter or native for our app?",
+      "Fix the Xcode signing error on the build.",
+      "Android 14 blocks our foreground service. What changed?"
+    ],
+    "negatives": [
+      "Make the site responsive on small phone screens.",
+      "Add a hamburger menu to the mobile navbar.",
+      "Send an email notification when the order ships.",
+      "Write a deep copy function for this object.",
+      "Add a key to the items in this React list.",
+      "Store the theme choice in localStorage.",
+      "Use a mobile first layout with Tailwind.",
+      "Test the page at an iPhone screen size in the browser tools."
+    ],
+    "strong": [
+      "react native",
+      "expo",
+      "eas build",
+      "swiftui",
+      "jetpack compose",
+      "keychain",
+      "keystore",
+      "deep link",
+      "universal link",
+      "push notification",
+      "apns",
+      "fcm",
+      "testflight",
+      "app store",
+      "play store",
+      "xcode",
+      "android studio",
+      "offline sync",
+      "mobile app",
+      "ios app",
+      "android app",
+      "flutter",
+      "kotlin",
+      "info plist"
+    ],
+    "weak": [
+      "ios",
+      "android",
+      "notification",
+      "permissions",
+      "release",
+      "offline",
+      "mobile",
+      "signing"
+    ],
+    "stack": [
+      "**/AndroidManifest.xml",
+      "**/Info.plist",
+      "**/app.config.*",
+      "**/eas.json",
+      "**/*.xcodeproj/**",
+      "**/*.xcworkspace/**",
+      "**/build.gradle*",
+      "**/Podfile",
+      "**/pubspec.yaml"
+    ]
   }
 }

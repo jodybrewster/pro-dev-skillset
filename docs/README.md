@@ -14,6 +14,7 @@ The agent file is [CLAUDE.md](../CLAUDE.md); the review policy is [REVIEW.md](..
 - [hook-loading.md](./hook-loading.md): the hook-loading law in detail, including blocking on `Stop`.
 - [command-naming.md](./command-naming.md): the command-naming law in detail, every command's full name, what the check covers and how a block opts out.
 - [specialists.md](./specialists.md): specialist plugins (ADR-0031), the `specialist.json` they ship, how `pro-ai-sdlc-egm` chooses them at design and review, the scoped design-drift step and the periodic full drift audit.
+- [capability-discovery.md](./capability-discovery.md): how pro-core notices that a specialist plugin fits a prompt and is not installed, the `discovery` block each plugin owns, the floors, the off switches, the differences between Claude Code and Codex and the limits.
 - [capabilities.md](./capabilities.md): the generated capability matrix, one row per plugin plus coverage by domain. Regenerate it with `node scripts/capability-matrix.mjs`.
 - [enterprise-install.md](./enterprise-install.md): a recipe for installing the EGM loop and only the specialists a project needs, with project and user scope, bridged skills, removal, Codex and what profiles do.
 - [worked-example-egm.md](./worked-example-egm.md): a fictional walk-through from an architecture decision through design review, build, the design-drift check and review, with real script output and a reproduce section.

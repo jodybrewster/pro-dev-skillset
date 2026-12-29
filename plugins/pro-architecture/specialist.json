@@ -42,5 +42,88 @@
   },
   "review": {
     "agent": "architecture-reviewer"
+  },
+  "discovery": {
+    "intents": [
+      "Should payments and shipping be separate services or stay in one codebase?",
+      "Where should the service boundaries be for orders, billing and inventory?",
+      "What breaks and how do we recover if a downstream provider is unavailable for a while?",
+      "How do we make this payment call idempotent so a retry does not charge twice?",
+      "Design an event-driven flow with a message queue between checkout and fulfilment.",
+      "What is our strategy for API versioning without breaking existing clients?",
+      "Draft an architecture decision record for choosing a message broker.",
+      "How do we handle eventual consistency between the order service and the inventory service?",
+      "Plan a strangler migration away from the legacy system.",
+      "Define the RTO and RPO and a failover plan for this service.",
+      "The domain layer imports from the web layer. Fix the dependency direction.",
+      "Design the tenancy model for our SaaS: isolation boundaries and per-tenant scaling limits.",
+      "Add a circuit breaker and a retry policy with backoff to calls to the partner API.",
+      "Is a saga or a distributed transaction the right pattern for this checkout?",
+      "Write a C4 diagram and a solution architecture for the new platform."
+    ],
+    "negatives": [
+      "Add a retry button to the failed upload screen.",
+      "Draw a flowchart of the signup form for the designers.",
+      "Write a unit test for the retry helper.",
+      "Increase the font size of the architecture page heading.",
+      "Break this long function into smaller functions.",
+      "Make the page scale to fit small screens.",
+      "Create a docs folder with a README.",
+      "Rename the module and fix the imports.",
+      "Explain what idempotent means for a PUT request."
+    ],
+    "strong": [
+      "service boundary",
+      "bounded context",
+      "idempotency",
+      "idempotent",
+      "outbox pattern",
+      "saga pattern",
+      "event driven",
+      "eventual consistency",
+      "architecture decision record",
+      "strangler",
+      "circuit breaker",
+      "distributed transaction",
+      "microservices",
+      "failover",
+      "rto rpo",
+      "api versioning",
+      "module boundary",
+      "dependency direction",
+      "c4 diagram",
+      "solution architecture",
+      "enterprise architecture",
+      "message queue",
+      "event sourcing",
+      "cqrs",
+      "noisy neighbour",
+      "tenancy model",
+      "split monolith",
+      "provider down",
+      "dependency down",
+      "separate services"
+    ],
+    "weak": [
+      "scalability",
+      "scale",
+      "queue",
+      "retry",
+      "boundary",
+      "consistency",
+      "resilience",
+      "monolith",
+      "coupling",
+      "design",
+      "failure"
+    ],
+    "stack": [
+      "docs/architecture/**",
+      "docs/adr/**",
+      "docs/decisions/**",
+      "**/*.proto",
+      "**/openapi*.{yaml,yml,json}",
+      "**/asyncapi*.{yaml,yml}"
+    ]
   }
 }
