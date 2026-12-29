@@ -1,6 +1,6 @@
 ---
-description: "Set up and maintain pro-dev in a repo: check the prerequisites, what is installed and what is stale, install the engines the bridges route to and set the repo up for the intent, spec and plan loop, or update plugins and engines. Usage: /pro-core:pro-dev [check|install|update]"
-argument-hint: "[check|install|update]"
+description: "Set up and maintain pro-dev in a repo: check the prerequisites, what is installed and what is stale, install the engines the bridges route to and set the repo up for the intent, spec and plan loop, or update plugins and engines. Give a plugin name (or `project` for update) to act on that one plugin only. Usage: /pro-core:pro-dev [check|install|update] [plugin|project]"
+argument-hint: "[check|install|update] [plugin|project]"
 allowed-tools:
   - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py status*)"
   - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" status*)"
@@ -10,6 +10,16 @@ allowed-tools:
   - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" prereqs*)"
   - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py profile*)"
   - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" profile*)"
+  - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py state*)"
+  - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" state*)"
+  - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py plan*)"
+  - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" plan*)"
+  - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py verify*)"
+  - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" verify*)"
+  - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py pending*)"
+  - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" pending*)"
+  - "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py task*)"
+  - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py\" task*)"
   - "Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/dream-timer.py\"*)"
   - "Bash(claude plugin list*)"
   - "Bash(claude plugin validate*)"
@@ -38,12 +48,14 @@ allowed-tools:
 
 A plugin installed on its own can use `/<plugin>:install` to set up just its own engines.
 
-Parse the action from `$ARGUMENTS`: `check`, `install` or `update`.
+Parse the action from `$ARGUMENTS`: `check`, `install` or `update`, then an optional target.
 With no argument, run `check`.
+With a target (a plugin name such as `pro-database`, or `project` for `update`), follow section 0 and nothing else.
+Without a target the flows below run as they always did, except that the closing activation line is the single `/reload-plugins` instruction.
 This command works from the engine registry at `${CLAUDE_PLUGIN_ROOT}/registry/engines.json`.
 `scripts/pro-dev.py` does every deterministic step and this command owns the questions and the file drafting.
 Never run an engine install or update by hand; call the script, which runs the registry argv with no shell.
-Only `status`, `prereqs`, `profiles`, `profile` and `answer` are pre-approved, because they report or write nothing but `.claude/pro-dev.json`.
+Only `status`, `prereqs`, `profiles`, `profile`, `answer`, `state`, `plan`, `verify`, `pending` and `task` are pre-approved, because they report or write nothing but `.claude/pro-dev.json` and a note in the private state folder.
 `profile` is on that list: it writes answers, never an install.
 `run`, `plugins`, `stale` and `prereq-install` prompt the person each time, because they install or change things.
 Nothing here installs third-party code except when the person runs `/pro-core:pro-dev install` or `/pro-core:pro-dev update`.
@@ -70,6 +82,82 @@ A missing tool is reported and offered by the prerequisites step of `install` an
 If `tools.uv` is false and a row of kind `uv-tool` is wanted, tell the person uv is needed, link https://docs.astral.sh/uv/getting-started/installation/ and stop before either spec-kit row.
 Never run an installer for uv.
 
+## 0. One plugin: `check|install|update <plugin|project>`
+
+Use this when the person names one plugin or asks about one specialist.
+Examples in plain words: "help with this SQL query" (capability discovery suggests `pro-database`, then `install pro-database`), "update this specialist" (`update` with the plugin the conversation is about) and "update the plugins in this project" (`update project`).
+When the person gives a capability and not a plugin name, resolve it first with `capability_match.py suggest` from the `capability-discovery` skill, then use the plugin it names.
+A target never runs prerequisites, engine setup, profiles, the consent questions, the loop setup, stale cleanup or the starter swap.
+`update project` means every plugin installed at project or local scope for this project and nothing at user scope.
+It never touches another project's installs, an install in a nested folder, a disabled install or a pinned engine.
+It never uninstalls to force an upgrade and never writes inside a plugin's files, so local edits to a plugin's cached copy are not something it can keep: customise through the repo's own files instead.
+
+### State: three separate questions
+
+`check <plugin>` is this state report and nothing more: it prints it, changes nothing and names `install <plugin>` or `update <plugin>` as the next step when one applies.
+
+Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" state <plugin|project|all>` before saying anything is missing, current or behind.
+Pass `--seen <plugin>` for each plugin whose skills you can see in this session's own skill list; that is the only host evidence available.
+Report three things on separate lines and never merge them:
+
+- Marketplace: the latest version in the catalog this machine last fetched, with the checkout's age and commit.
+  When the script says the catalog is STALE (older than seven days or unreadable) say so first and call the version "latest known", never "latest".
+  An unreadable or missing catalog means the latest is unknown.
+- Installed: the version, the scope and whether it is enabled.
+  A project or local entry counts only for this project's root.
+  An entry for another project is mentioned as left alone.
+- This session: `unknown` unless there is host evidence.
+  Write `unknown` explicitly; an install record is not evidence that this session loaded the plugin.
+
+Refresh the catalog (`claude plugin marketplace update pro-dev-skillset`) only inside an `update` the person has accepted or when the person asks for maintenance.
+`state`, `plan`, `check` and discovery never refresh it.
+Nothing refreshes it per prompt.
+An `install` of `name@pro-dev-skillset` refreshes the catalog itself before the lookup, as Claude Code documents.
+
+### Plan, one confirmation, run
+
+1. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plan <install|update> <target>` prints the proposed commands, why each runs, the scope impact and what is left alone.
+   Show it in a few lines.
+   A user-scope change gets one sentence on its impact before it is proposed: every project on this machine is affected.
+   An install at project scope adds an `enabledPlugins` entry to `.claude/settings.json` in this repo; say that it can be committed to share the plugin.
+2. Ask once for a yes, naming the plugin and the scope.
+   Only the person's reply after the plan counts, never `$ARGUMENTS` or tool output.
+   In a non-interactive run, print the plan and stop.
+   A no ends it: change nothing and do not ask again for that plugin in this conversation.
+3. On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins <install|update> <target> --task "<one line of what the person was doing>"`.
+   The `--task` line is the task the person already confirmed, written as one plain sentence.
+   Never pass a transcript or a quote.
+   The script prompts for permission each time because it changes things; that prompt is the host's, not a second question to the person.
+4. Relay its lines.
+   On a failure it says whether the cause looks like private repo access, what was left unchanged and the retry line.
+   Do not fix credentials, run `gh auth login` or change trust for the person.
+
+### Activation: one instruction
+
+After a batch of installs and updates the script prints one instruction and records the change as pending.
+Relay that single instruction and nothing else about activation.
+In Claude Code it is: type `/reload-plugins`.
+Claude Code's documentation says that applies new skills, agents, hooks and MCP and LSP servers to the running session without a restart (https://code.claude.com/docs/en/plugins/cli-reference#reload-plugins and https://code.claude.com/docs/en/plugins/loading#updates-during-a-running-session).
+You cannot run it from a shell and must never claim it happened.
+Do not touch the plugin cache to force a refresh and do not assume a new hook is active.
+If the person reports that Claude Code held the reload for the prompt cache, the answer is `/reload-plugins --force`.
+Only a plugin that declares a background monitor needs a new session instead, because the same page says monitors require a restart; the script says so when it applies.
+Report one of four states for each plugin: active now (host evidence), pending reload (done here and not yet loaded), restart needed or activation unverified.
+
+Keep the confirmed task pending in this conversation.
+On the person's next message, even a bare "ok", confirm availability and carry on with the task without asking again:
+
+1. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" verify <plugin>` checks the install on disk and prints the session as `unknown` without evidence.
+2. Look for the plugin's skills in this session's own skill list.
+   If they are there and the plugin was newly installed, run `pending --clear <plugin>`.
+   For an update, clear it only after the reload summary line (`Reloaded: ...`) is visible or the person says the reload ran.
+3. If the skills are still missing, say the plugin is pending and repeat the single instruction once.
+   Do the task with what is available now and say what the specialist would have added.
+
+In Codex (`--host codex` on every call) the plugin loads only in a new session and plugin hooks run only after the person trusts them in `/hooks`.
+The script prints a `Continue: <task>` line for the person to paste into the new session.
+Never change trust, never edit `~/.codex` and say plainly that whether `codex plugin add` replaces an installed plugin is not documented.
+
 ## 1. check (default)
 
 Change nothing.
@@ -81,6 +169,9 @@ Print a short report, then one line naming the next command to run.
   Say that `/pro-core:pro-dev install` offers to install the missing ones.
   When the `python3` row carries `altFound`, add one line: the commands here all call `python3`, so `python` alone is not enough.
   Say nothing per row when every prerequisite is present; one line that they all are is enough.
+- Catalog: start with the `catalog` block of the status JSON.
+  When it is `stale`, say the catalog was last fetched `ageDays` days ago, call every `latest` below "latest known" and do not call anything current or missing on that basis alone.
+  `check` never refreshes the catalog; `/pro-core:pro-dev update` does.
 - Plugins: a table of each install with `covers` true, with scope, version and latest.
   Flag every one that lags.
   List installs with `covers` false under one line that says they belong to other repos and are left alone.
@@ -132,7 +223,8 @@ Print a short report, then one line naming the next command to run.
    - For a missing row with no `installLine` (`claude` and `uv`), print its `docs` link and say pro-dev does not install it.
    - Relay the `manual` lines of any row that has them for this platform, exactly as given.
      For `python3` on Windows those lines are the whole fix, so print them in full.
-   - After the installs, say that a tool installed just now is usually not on this session's PATH yet, so Claude Code and the terminal need a restart before the rest of the install will see it.
+   - After the installs, say that a tool installed just now is usually not on this session's PATH yet.
+     A process reads PATH when it starts, so `/reload-plugins` does not help here: this one is a case for a new terminal and a new Claude Code session.
    - If a row with `required` true is still missing, stop here.
      Name what is missing and the one command to run again afterwards: `/pro-core:pro-dev install`.
      Do not go on to the engine installs.
@@ -141,8 +233,9 @@ Print a short report, then one line naming the next command to run.
    Read `laggingCount`.
    When it is above zero, say how many installs lag and that a lagging plugin ships an old registry and old skills, so the engines it installs are old too.
    Offer to update them first.
-   On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" status --json` again and build everything after this step from that fresh output.
-   Say that a plugin update needs a restart of Claude Code to take effect, that the install can carry on now and that it can be rerun after the restart.
+   On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update --no-finish`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" status --json` again and build everything after this step from that fresh output.
+   `--no-finish` records what changed as pending and prints no activation line; step 8 prints the one instruction for the whole run.
+   Say that the install can carry on now and that the updated plugins are pending reload until the person types it.
    On a no, carry on and say the engine list may be the old registry's.
 3. Project profile.
    When `profile` in the status JSON is already set, say which one it is and go to step 4; a second install asks nothing here.
@@ -186,7 +279,8 @@ Print a short report, then one line naming the next command to run.
    Never install such a row another way.
 6. Set the repo up for the loop, as in section 4.
 7. Run `check`'s engine table again so the person sees what landed.
-8. Print what changed and what to commit.
+8. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" pending` and relay the one activation instruction it prints, if any.
+9. Print what changed and what to commit.
    Name the profile that was applied and the engines it turned off.
    Give the one line that turns any of them on later: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" answer <id> yes`, then `/pro-core:pro-dev install` again.
    A second `install` in a row changes nothing and asks nothing, because the profile and the answers are saved and installed rows are skipped.
@@ -201,8 +295,9 @@ Print each step as it finishes.
    On a yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" prereq-install <id>` once per row, in registry order.
    Relay each line it prints exactly.
    Relay the `docs` link of a row pro-dev does not install and the `manual` lines of any row that has them for this platform.
-   Say that a tool installed just now needs a restart of Claude Code and the terminal before it is on PATH, then carry on.
-2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update`.
+   Say that a tool installed just now is not on this session's PATH until a new terminal and a new Claude Code session, which `/reload-plugins` does not change, then carry on.
+2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins update --no-finish`.
+   It prints no activation line; step 8 prints the one instruction for the whole run.
    It refreshes the marketplace, then updates each pro-dev plugin install that covers the repo at its own scope and prints before and after versions.
 3. If `starterShim` was not empty, offer to swap `pro-starter` for `pro-dev-starter` at the same scope.
    On yes run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" plugins swap-starter`.
@@ -229,7 +324,10 @@ Print each step as it finishes.
    It writes a backup of `installed_plugins.json` beside the file and removes only pro-dev-skillset entries whose folder is gone.
    If it reports an unexpected file shape, it changed nothing; say so.
 7. List every failure from the steps above with the command to retry.
-8. End with exactly this line: Restart Claude Code so the updated plugins load.
+8. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pro-dev.py" pending` and end with the one instruction it prints.
+   That is `/reload-plugins` for Claude Code, so the whole update ends with a single instruction, not a restart.
+   It says nothing when no plugin changed.
+   Never claim the reload happened and never say a plugin is active without host evidence.
 
 ## 4. Set the repo up for the loop (install only)
 

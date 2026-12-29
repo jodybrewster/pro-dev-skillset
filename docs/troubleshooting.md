@@ -17,7 +17,7 @@ Moved from `CLAUDE.md`, whose "Things Claude gets wrong" list keeps the short fo
   Run `/pro-core:pro-dev install` to install it, or `/pro-core:pro-dev check` to see what is missing.
 - A new plugin version does not seem to run?
   A project-scope install in a subfolder such as `demo/app` shadows the user-scope one.
-  `/pro-core:pro-dev update` updates those installs too; then restart Claude Code.
+  `/pro-core:pro-dev update` updates those installs too; then type `/reload-plugins`.
 - `/pro-core:pro-dev` refuses `.claude/pro-dev.json`?
   It must be a regular file inside the repo's `.claude` folder, not a symlink.
   Fix it or delete it and run `/pro-core:pro-dev install` again.
@@ -53,4 +53,38 @@ copy "%LOCALAPPDATA%\Programs\Python\Python313\python.exe" "%LOCALAPPDATA%\Progr
 ```
 
 Open a new terminal and check `python3 --version`.
-A Python installed in this session is not on the session's PATH yet, so Claude Code needs a restart before it sees it.
+A Python installed in this session is not on the session's PATH yet.
+A process reads PATH when it starts, so `/reload-plugins` does not change it: open a new terminal and start Claude Code again.
+
+## A plugin was installed or updated and nothing changed in the session
+
+Claude Code loads plugins when a session starts and again on `/reload-plugins`, so an install or update made from a shell or by pro-core is pending until one of those happens.
+Type `/reload-plugins` once.
+If Claude Code says it held the reload to protect the prompt cache, type `/reload-plugins --force`.
+Only a plugin that declares a background monitor needs a new session instead.
+`/pro-core:pro-dev check <plugin>` reports the state in four words: active now, pending reload, restart needed or activation unverified.
+It never says active without host evidence.
+It prints the session as `unknown` when it has none.
+The sources are [plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference#reload-plugins) and [plugin loading reference](https://code.claude.com/docs/en/plugins/loading#updates-during-a-running-session).
+
+## The catalog says a plugin is missing or current but it is not
+
+pro-core reads the marketplace checkout this machine last fetched.
+Past seven days it calls that checkout stale and says so before it says anything about what is newest.
+`claude plugin marketplace update pro-dev-skillset` refreshes it; `/pro-core:pro-dev update <plugin>` does that for you after you say yes.
+An install by name (`claude plugin install <name>@pro-dev-skillset`) refreshes the catalog before the lookup on its own.
+
+## An install or update failed with an access error
+
+The marketplace is private.
+Claude Code clones it with the git credentials already on the machine and never prompts, so a failed clone or fetch leaves the installed plugin as it was.
+Check `gh auth status` or your git credential helper, fix it yourself, then repeat the retry line the script printed.
+Nothing in pro-core signs you in or changes trust for you.
+A retry of `/pro-core:pro-dev update project` repeats only the plugins that are still behind.
+
+## Codex does not show a new plugin
+
+Codex loads plugins in a new session.
+Plugin hooks are skipped until you review and trust them in `/hooks`.
+A changed hook script needs a new review.
+pro-core prints a `Continue: <task>` line you can paste into the new session and never edits `~/.codex`.

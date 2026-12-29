@@ -64,6 +64,21 @@ Install each one with the same command as the rest:
 claude plugin install pro-architecture@pro-dev-skillset --scope project
 ```
 
+## Keeping specialists current
+
+After the first install a project can keep one specialist or all of its project plugins current without touching anything else.
+In Claude Code:
+
+- `/pro-core:pro-dev update pro-database` updates one plugin at the scope it already has.
+- `/pro-core:pro-dev update project` updates every plugin installed at project or local scope for this project.
+  It leaves user scope, other projects, nested folders, disabled installs and pinned engines alone.
+
+Each one prints a plan first and asks once.
+It refreshes the catalog only when the local checkout is older than seven days or you ask.
+It ends with one instruction: type `/reload-plugins`.
+Claude Code documents that command as applying installed or updated plugins to the running session with a new session as the alternative ([reference](https://code.claude.com/docs/en/plugins/cli-reference#reload-plugins)).
+A user-scope update changes the plugin for every project on the machine, so the plan says so before you answer.
+
 ## 5. Project scope or user scope
 
 The README installs with `--scope project` and offers user scope only as a flag on the bootstrap script (`--scope user`, with project as the default).
@@ -107,6 +122,13 @@ The Codex commands in the README are:
 codex plugin marketplace add jodybrewster/pro-dev-skillset
 codex plugin add pro-architecture@pro-dev-skillset
 ```
+
+A plugin added to Codex loads in a new session.
+Its hooks run only after each person reviews and trusts them in `/hooks`.
+A changed hook script needs a new review ([Codex hooks documentation](https://learn.chatgpt.com/docs/hooks)).
+Nothing in this marketplace sets that trust.
+To refresh the catalog run `codex plugin marketplace upgrade pro-dev-skillset`.
+The Codex documentation does not describe updating an installed plugin, so check the version in a new session after re-adding it.
 
 Every plugin in [capabilities.md](./capabilities.md) shows whether it loads under Codex and how many of its agents have a Codex twin.
 The EGM specialist selection itself is run by `pro-ai-sdlc-egm`.

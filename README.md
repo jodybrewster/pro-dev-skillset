@@ -59,13 +59,61 @@ bash <(gh api repos/jodybrewster/pro-dev-skillset/contents/templates/bootstrap.s
 
 This writes the project settings and installs `pro-dev-starter`, the meta-plugin that pulls the default stack: `pro-core`, `pro-pdd`, `pro-execution`, `pro-quality`, `pro-design`, `pro-motion`, `pro-testing`, `pro-data`, `pro-research` and `pro-security`.
 It then tells you to run `/pro-core:pro-dev install` in a Claude Code session.
+A plugin installed from a shell is not loaded by a session that is already open: type `/reload-plugins` there or start a new session.
+
+### A missing or outdated pro-core
+
+`/pro-core:pro-dev` lives in pro-core, so no plugin can install or upgrade pro-core for itself before pro-core exists.
+Run these in a shell in the project.
+The marketplace is private, so git needs credentials it can use without a prompt (`gh auth login` sets that up).
+
+```bash
+claude plugin marketplace add jodybrewster/pro-dev-skillset
+claude plugin marketplace update pro-dev-skillset
+claude plugin install pro-core@pro-dev-skillset --scope project
+```
+
+The first line is needed once per machine and the second refreshes the catalog when it is old.
+For an outdated pro-core replace the install with `claude plugin update pro-core@pro-dev-skillset --scope project`, using the scope it was installed at.
+Then type `/reload-plugins` in the open Claude Code session, or start a new one.
+`claude plugin update` reports "restart required to apply" in its own help text; Claude Code's documentation says `/reload-plugins` applies the new version to a running session ([plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference#reload-plugins)).
+`/pro-core:pro-dev` and the capability nudge work from the next prompt after that.
+
+Codex has no project scope for plugins.
+The commands below are taken from `codex plugin --help`.
+A plugin loads only in a new Codex session.
+
+```bash
+codex plugin marketplace add jodybrewster/pro-dev-skillset
+codex plugin marketplace upgrade pro-dev-skillset
+codex plugin add pro-core@pro-dev-skillset
+```
+
+Plugin hooks run in Codex only after you review and trust them in `/hooks`; nothing here does that for you.
+The Codex documentation does not say whether `codex plugin add` replaces an installed copy, so treat an upgrade there as unverified until you have checked the version in a new session.
+
+### One specialist at a time
+
+Ask for the work and pro-core suggests the plugin that covers it: "help with this SQL query" leads to `pro-database`.
+You answer one question and the install is limited to that plugin at project scope.
+These do the same by hand and never run engine setup, a profile or the loop setup:
+
+- `/pro-core:pro-dev install pro-database` installs one plugin for this project.
+- `/pro-core:pro-dev update pro-marketing` updates one plugin at the scope it already has.
+- `/pro-core:pro-dev update project` updates every plugin installed for this project and leaves user scope, other projects and disabled installs alone.
+- `/pro-core:pro-dev check pro-database` shows the catalog age and the latest known version, then the installed version and scope, then what this session can use.
+
+The catalog is the checkout this machine last fetched.
+Pro-core says so when it is older than seven days and refreshes it only inside an update you accepted.
+Every batch of installs and updates ends with one instruction, `/reload-plugins`, because a session never loads a plugin by itself.
+A plugin that declares a background monitor is the one case that needs a new session instead.
 
 ### Set up a site
 
 1. Install `pro-dev-starter` and any stack or method plugins you want, such as `claude plugin install pro-nextjs@pro-dev-skillset`.
    `pro-nextjs`, `pro-astro`, `pro-electron`, `pro-tanstack` and the specialist plugins (such as `pro-architecture`) are opt-in.
 2. Run `/pro-core:pro-dev install` in a Claude Code session.
-3. After each `claude plugin update`, run `/pro-core:pro-dev update`.
+3. After each `claude plugin update`, type `/reload-plugins` and run `/pro-core:pro-dev update`.
 4. Run `/pro-core:pro-dev check` any time to see what is installed and what is stale.
 
 Every bridge skill routes to an external engine.
@@ -79,7 +127,8 @@ It saves the profile and the answers in `.claude/pro-dev.json`, which is meant t
 
 `/pro-core:pro-dev update` updates the pro-dev plugins in user scope and in project installs at or under the repo, such as `demo/app`.
 It then updates the engines and offers to remove dead installs, after you confirm and with a backup of `installed_plugins.json`.
-It ends with a reminder to restart Claude Code.
+It ends with one instruction: type `/reload-plugins`.
+It says nothing when no plugin changed.
 A SessionStart nudge tells you to run `/pro-core:pro-dev update` when a plugin update brought a newer registry than the one `.claude/pro-dev.json` records.
 
 ### Install one plugin on its own
