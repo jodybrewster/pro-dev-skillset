@@ -4,7 +4,7 @@ The current version of every plugin, when it shipped and what it shipped.
 A release row is added or updated in the same PR as the version bump, and each version is tagged `<plugin>--v<version>` after the PR merges (see [RELEASING.md](../RELEASING.md)).
 Dates and commits come from `git log -- plugins/<name>`; the last tag column shows where tagging stood before this table existed.
 
-Marketplace `metadata.version`: 1.132.0.
+Marketplace `metadata.version`: 1.133.0.
 
 | Plugin | Version | Date | What shipped | Commit | Last tag before this table |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Marketplace `metadata.version`: 1.132.0.
 | pro-electron | 0.1.3 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-electron:install` sees its output and exit code | this PR | none |
 | pro-execution | 0.6.0 | 2026-10-29 | `test-driven-development` and `systematic-debugging` descriptions name the requests they cover and apply to pasted code; sharpened eval cases and two more stays-quiet cases. Also carries 0.5.0 (plugin eval cases) | this PR | none |
 | pro-legal | 0.1.2 | 2026-10-17 | Agent `software-counsel` declares `model: opus` | this PR | none |
-| pro-marketing | 0.1.0 | 2026-12-28 | First release: campaign-report, ads-audit, tracking-audit, utm-links and ad-sheet-preflight skills with `/pro-marketing:report`, `/pro-marketing:ads-audit`, `/pro-marketing:tracking`, `/pro-marketing:utm` and `/pro-marketing:bulk-check`, a zero-dependency `scripts/marketing.mjs` for the arithmetic and validation, fixtures, unit tests and plugin eval cases. Opt-in, not in pro-dev-starter | this PR | none |
+| pro-marketing | 0.2.0 | 2026-12-29 | Capability map (CAPABILITIES.md), reference depth read on demand and professional eval cases. Earlier: First release: campaign-report, ads-audit, tracking-audit, utm-links and ad-sheet-preflight skills with `/pro-marketing:report`, `/pro-marketing:ads-audit`, `/pro-marketing:tracking`, `/pro-marketing:utm` and `/pro-marketing:bulk-check`, a zero-dependency `scripts/marketing.mjs` for the arithmetic and validation, fixtures, unit tests and plugin eval cases. Opt-in, not in pro-dev-starter | this PR | none |
 | pro-ml | 0.2.0 | 2026-12-29 | Capability map (CAPABILITIES.md), reference depth read on demand and professional eval cases. Earlier: First release: ml-problem-framing-and-data, ml-experiments-and-validation and ml-deployment-and-monitoring with `/pro-ml:frame`, `/pro-ml:validate` and `/pro-ml:deploy`, the read-only ml-reviewer agent with its Codex twin, `specialist.json`, seven eval cases | this PR | none |
 | pro-mobile | 0.2.0 | 2026-12-29 | Capability map (CAPABILITIES.md), reference depth read on demand and professional eval cases. Earlier: First release: mobile-architecture, android-compose, ios-swiftui and react-native-expo with `/pro-mobile:architecture`, `/pro-mobile:android`, `/pro-mobile:ios` and `/pro-mobile:react-native`, the read-only mobile-reviewer agent with its Codex twin, `specialist.json`, mobile-skills-bridge with three pinned registry rows (Callstack and Expo) and `/pro-mobile:install`, eleven eval cases | this PR | none |
 | pro-motion | 0.1.0 | 2026-06-23 | First release: gsap, hyperframes and remotion skills | c4460d3 | none |
