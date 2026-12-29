@@ -1,6 +1,6 @@
 {
   "name": "pro-typescript",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opt-in TypeScript and Node.js expertise. /pro-typescript:model sets strict compiler options and models data so the compiler catches mistakes: discriminated unions, branded types, exhaustiveness, unknown at boundaries, satisfies, no unchecked assertions, and runtime validation with Zod or Valibot at every trust boundary with types inferred from the schema. /pro-typescript:node covers Node.js service behaviour: floating promises and unhandled rejections, AbortController and timeouts, event loop blocking, streams and backpressure, ESM versus CommonJS and exports maps, graceful shutdown, configuration, logging and OpenTelemetry. /pro-typescript:monorepo designs package boundaries in pnpm, npm, Turborepo or Nx workspaces with project references and dependency direction. The read-only typescript-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Framework guidance stays in pro-nextjs and pro-astro.",
   "skills": "./skills/"
 }

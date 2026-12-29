@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.131.0"
+    "version": "1.132.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -104,7 +104,7 @@
       "name": "pro-dotnet",
       "source": "./plugins/pro-dotnet",
       "description": "Opt-in C# and .NET expertise. /pro-dotnet:async covers async and cancellation, sync over async, BackgroundService and hosted services with graceful shutdown, Service Bus consumers that complete after commit and handle redelivery, and DI lifetimes. /pro-dotnet:web covers ASP.NET Core authentication and authorization with tenant isolation, IHttpClientFactory and resilience that never retries a non-idempotent call without a key, structured logging and OpenTelemetry, EF Core versus Dapper and API versioning. /pro-dotnet:modernise ports .NET Framework (System.Web, WCF, config) to modern .NET and carries a C# review checklist. The read-only dotnet-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. dotnet-skills-bridge routes to the official dotnet/skills (Web API, EF Core queries, refactoring, performance, test review; opt-in version migrations and diagnostics), pinned and installed with /pro-dotnet:install.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
@@ -128,7 +128,7 @@
       "name": "pro-typescript",
       "source": "./plugins/pro-typescript",
       "description": "Opt-in TypeScript and Node.js expertise. /pro-typescript:model sets strict compiler options and models data so the compiler catches mistakes: discriminated unions, branded types, exhaustiveness, unknown at boundaries, satisfies, no unchecked assertions, and runtime validation with Zod or Valibot at every trust boundary with types inferred from the schema. /pro-typescript:node covers Node.js service behaviour: floating promises and unhandled rejections, AbortController and timeouts, event loop blocking, streams and backpressure, ESM versus CommonJS and exports maps, graceful shutdown, configuration, logging and OpenTelemetry. /pro-typescript:monorepo designs package boundaries in pnpm, npm, Turborepo or Nx workspaces with project references and dependency direction. The read-only typescript-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Framework guidance stays in pro-nextjs and pro-astro.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
@@ -136,7 +136,7 @@
       "name": "pro-tanstack",
       "source": "./plugins/pro-tanstack",
       "description": "Opt-in TanStack stack plugin. /pro-tanstack:query designs TanStack Query v5 usage: query keys scoped by tenant and user so caches never leak across accounts, staleTime versus gcTime, invalidation, optimistic updates with rollback, SSR hydration, retry policy that never retries a non-idempotent mutation and tests with a fresh client. /pro-tanstack:start covers TanStack Start and Router: server functions and the execution model, auth checks that run on the server (route guards are only UX), loaders with Query, validated search params, hydration mismatches and deployment, with short notes on Form, Table and Virtual. tanstack-choose says which TanStack library fits a problem and when to add none. tanstack-intent-bridge explains how to read the version-matched skills that installed TanStack packages ship through TanStack Intent, asking before anything edits package.json or AGENTS.md.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
