@@ -38,8 +38,8 @@ Agents: `plugins/pro-research/agents/{company,signals,people}-researcher.md`.
    on a lower-tier / faster model (e.g. Claude Haiku); they do bounded fetch-and-extract work. Give each
    its entity + run dir + scripts dir. They append to `.research/<run-id>/*.jsonl`.
 3. **Verify, then score.**
-   `node .../scripts/verify_citations.mjs .research/<run-id>` then `node .../scripts/score.mjs .research/<run-id>`
-   (the scripts path above, run from the repo root). Drop/label failed claims.
+   `node plugins/pro-research/skills/lead-research/scripts/verify_citations.mjs .research/<run-id>` then `node plugins/pro-research/skills/lead-research/scripts/score.mjs .research/<run-id>`
+   from the repo root. Drop/label failed claims.
 4. **Output.** Per entity: `.research/<run-id>/<entity>/lead_profile.json` (schema in
    `plugins/pro-research/skills/lead-research/templates/lead_profile.json`) + a markdown brief
    (summary, dated signals, contacts, ICP score + rationale, citations, honest unverified note). If
