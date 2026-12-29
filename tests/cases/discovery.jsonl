@@ -140,3 +140,25 @@
 {"prompt": "Change the colour of the bars in the dashboard chart.", "expect": null, "kind": "near-miss"}
 {"prompt": "Add a refresh button to the settings page.", "expect": null, "kind": "near-miss"}
 {"prompt": "Write the dimension of the box in the shipping label component.", "expect": null, "kind": "near-miss"}
+{"prompt": "What made our acquisition costs double last week?", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "Our CAC went up forty percent since we moved budget to paid social. Where is the leak?", "expect": "pro-marketing", "kind": "positive"}
+{"prompt": "The query plan shows a Seq Scan on events even though there is an index on user_id. Why?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "EXPLAIN shows a Hash Join with a huge estimated cost on the orders join. How do I read this?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Is a Bitmap Heap Scan better than an Index Scan for this filter?", "expect": "pro-database", "kind": "positive"}
+{"prompt": "error TS2322: Type 'number' is not assignable to type 'string'.", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "Property 'email' does not exist on type 'User'. ts(2339)", "expect": "pro-typescript", "kind": "positive"}
+{"prompt": "error CS8618: Non-nullable property 'Name' must contain a non-null value when exiting constructor", "expect": "pro-dotnet", "kind": "positive"}
+{"prompt": "AADSTS50058: A silent sign-in request was sent but no user is signed in", "expect": "pro-azure", "kind": "positive"}
+{"prompt": "The worker pod is in CrashLoopBackOff and the last state says exit code 137", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Should these modules be split into separate services or stay together? They all write to one shared table.", "expect": "pro-architecture", "kind": "positive"}
+{"prompt": "Add a Postgres badge to the README", "expect": null, "kind": "near-miss"}
+{"prompt": "Mention on the pricing page that we support MongoDB exports", "expect": null, "kind": "near-miss"}
+{"prompt": "Write a blog post announcing our migration to Azure", "expect": null, "kind": "near-miss"}
+{"prompt": "Rename the Redis connection variable in the config file", "expect": null, "kind": "near-miss"}
+{"prompt": "Add an index.ts that re-exports the types from this folder", "expect": null, "kind": "near-miss"}
+{"prompt": "Fix the lint warning about an unused variable in the TypeScript file", "expect": null, "kind": "near-miss"}
+{"prompt": "The marketing site hero text should mention our Kubernetes support", "expect": null, "kind": "near-miss"}
+{"prompt": "Why is the Docker build failing with exit code 1", "expect": null, "kind": "near-miss"}
+{"prompt": "Update the Python version in the CI badge", "expect": null, "kind": "near-miss"}
+{"prompt": "How much did we spend on the office plants last quarter?", "expect": null, "kind": "general"}
+{"prompt": "ok sounds good, go ahead with that", "expect": null, "kind": "general"}

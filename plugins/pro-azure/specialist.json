@@ -120,6 +120,16 @@
       "**/local.settings.json",
       "**/azure.yaml",
       "**/.azure/**"
+    ],
+    "patterns": [
+      {
+        "re": "\\bAADSTS\\d{4,7}\\b",
+        "why": "a Microsoft Entra error code"
+      },
+      {
+        "re": "\\b(?:AuthorizationFailed|InvalidTemplateDeployment|MissingSubscriptionRegistration)\\b",
+        "why": "an Azure Resource Manager error"
+      }
     ]
   }
 }

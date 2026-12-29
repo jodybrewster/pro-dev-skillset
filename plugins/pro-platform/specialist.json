@@ -147,6 +147,16 @@
       "**/Dockerfile*",
       "**/otel*.yaml",
       "**/prometheus/**"
+    ],
+    "patterns": [
+      {
+        "re": "\\b(?:CrashLoopBackOff|ImagePullBackOff|ErrImagePull)\\b",
+        "why": "a Kubernetes pod status"
+      },
+      {
+        "re": "\\bexit code 137\\b",
+        "why": "a container killed for memory"
+      }
     ]
   }
 }

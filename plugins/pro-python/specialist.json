@@ -112,6 +112,16 @@
       "**/uv.lock",
       "**/alembic/**",
       "**/manage.py"
+    ],
+    "patterns": [
+      {
+        "re": "error: Incompatible (?:types|return value type)",
+        "why": "a mypy error"
+      },
+      {
+        "re": "\\[(?:arg-type|return-value|attr-defined|assignment|call-arg)\\]",
+        "why": "a mypy error code"
+      }
     ]
   }
 }

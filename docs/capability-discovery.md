@@ -18,7 +18,12 @@ On the first prompt after the install the hook says once that the plugin is inst
 The earlier request can resume then.
 The first prompt of a later session that starts with the plugin installed gets one line saying the plugin is active and the earlier request can resume.
 Only the session that made the suggestion gets the first line.
-After a no, `python3 capability_match.py decline pro-database` records it in `.claude/pro-dev.json` and the plugin is not suggested again in that project.
+After a no or a "not now", the assistant runs `python3 capability_match.py dismiss pro-database --session KEY`.
+That keeps the plugin quiet for the rest of that session, is stored only in the private state folder and writes nothing into the project.
+A later session may ask again.
+Only when the person says not to suggest the plugin for this project does the assistant run `python3 capability_match.py decline pro-database`.
+That records it in `.claude/pro-dev.json`, which is shared with the team, and the plugin is not suggested again in that project.
+A casual dismissal never writes a shared file.
 
 When a plugin was installed and enabled when the session started and the match is very strong, the note is one line naming its most relevant skill, once per session.
 A plugin installed after the session started gets no such line in it.
@@ -36,6 +41,12 @@ A reader that does not know the block ignores it, so `schemaVersion` stays 1.
 - `strong`: phrases that alone indicate the domain, such as "slow query" or "execution plan".
 - `weak`: ambiguous terms that count only beside other evidence, such as "index", "rollback", "migration" or "partition".
 - `stack`: repository file globs that show the project uses the technology.
+- `patterns`: optional.
+  Regular expressions for formats a phrase list cannot express, such as a compiler error code (`TS2322`, `CS8618`, `AADSTS50058`), a pod status (`CrashLoopBackOff`) or the lines of a query plan (`Seq Scan on`, `cost=0.00..35.50`).
+  Each entry is a string or `{"re": ..., "why": ...}`; `why` is the short description that appears in the note.
+  A pattern counts like a strong phrase.
+  A pattern is cut to 100 characters, may not repeat a group (`(a+)+`) or use a back reference and runs against at most 2,000 characters of the request.
+  An entry that breaks those rules or does not compile is ignored.
 
 Write intents the way a person types them, with different framings of the same need.
 Write negatives from the near misses you can think of: "Add a rollback button to the deployment page" belongs in the negatives of a database plugin.
@@ -45,7 +56,7 @@ Write negatives from the near misses you can think of: "Add a rollback button to
 
 `plugins/pro-core/scripts/capability_match.py` uses the standard library only.
 It makes no network call and runs no model.
-Five signals are combined as a noisy-or, so no single weak signal reaches the floor:
+Six signals are combined as a noisy-or, so no single weak signal reaches the floor:
 
 1. Similarity.
    TF-IDF cosine of the request to each intent, with unigrams and unordered bigrams, set against the nearest negative of the plugin and a built-in set of generic coding requests.
@@ -56,6 +67,11 @@ Five signals are combined as a noisy-or, so no single weak signal reaches the fl
 4. Stack globs that match a file the repository tracks, read once with `git ls-files` and cached per repository, HEAD and index time in the temp folder.
    A project that tracks `.sql` files raises the plugin a little for a request that is already about databases and does nothing for one that is not.
 5. Files the request names that match a stack or trigger glob.
+6. Session context: a weak term in a follow-up counts when a recent turn of the same session was about the same domain (see "Session context").
+
+A diagnostic pattern is evidence of the same weight as a strong phrase.
+A lone strong phrase in a request about writing (a README badge, a blog post, hero text) is discounted, because a technology named in copy is the subject of the text and not a design question.
+Acknowledgements and go-aheads ("ok sounds good, go ahead") are a shared negative class, so they match no plugin.
 
 The result is a confidence from 0 to 1 and a one-line reason such as `mentions "slow query"; reads like "Why is this SQL query so slow?"`.
 An exact phrase breaks near ties between plugins.
@@ -72,7 +88,11 @@ The floor is 0.62 for an install note and 0.80 for the line about an installed p
   When a settings file exists and cannot be read every plugin counts as possibly disabled and nothing is suggested.
 - A `.claude/pro-dev.json` that exists and cannot be parsed turns the hook off, because it may hold declines.
 - A plugin in `discovery.declined` of `.claude/pro-dev.json` is never suggested.
-- Each plugin is suggested at most once per session and at most three plugins per session.
+- Each plugin is suggested at most once per session, so every topic gets its own note and a topic that comes back does not repeat.
+  There is no fixed cap per session: a fourth and a fifth distinct topic are suggested like the first.
+- A noise budget allows at most 3 notes in any run of 6 prompts.
+  A suggestion held back by the budget is not marked as made, so the same request is suggested once the window has passed.
+- A plugin dismissed with "not now" is not suggested again in that session.
 - At most one suggestion block is added to a prompt.
 - The install records must be readable.
   When they are not, nobody is told a plugin is missing.
@@ -86,6 +106,35 @@ A pending note holds an entry for each session that suggested the plugin, so one
 The excerpt is cut to 140 characters.
 The stack cache keeps what one prompt computed and marks it partial, so the next prompt finishes the remaining globs.
 Nothing is written into the repository except a decline.
+
+## Session context
+
+A follow-up such as "Should we partition it by customer or month?" names no database word beside "partition", which is ambiguous on its own, so in a fresh session it stays quiet.
+After a prompt about a Postgres reporting query it resolves to the database plugin.
+The hook keeps one short-lived signal per project and session in the private state folder: the plugin id of the last clear domain and the turn it happened in, nothing else.
+It never stores prompt text and never reads a transcript.
+
+- A prompt sets the subject when its best match is at least 0.5 and leads the next by the usual margin.
+- The subject counts for three further prompts and then expires.
+  Acknowledgements and vague follow-ups neither refresh it nor clear it.
+- It is cleared when a prompt clearly changes the subject: a strong match for another domain replaces it, and an ordinary coding chore with none of the domain's words (a button, a typo, a rename) removes it.
+- It only lets the domain's weak terms count and adds evidence to a follow-up that holds one of them.
+  A follow-up with no weak term, one that is nearer to a negative, a disabled plugin, a declined plugin or a plugin already suggested in the session is unaffected.
+- A plugin is never recommended twice in a session.
+
+## Whose install record counts
+
+An install record belongs to a project by its scope and `projectPath`, in the `installed_plugins.json` format `{"version": 2, "plugins": {"name@marketplace": [{"scope", "projectPath", "installPath", "version"}]}}`.
+
+- A `user` record counts in every project.
+- A `project` or `local` record counts only when `realpath(projectPath)` is the current project root, or in a linked worktree the main checkout of the same repository.
+  The project root is the nearest folder holding `.git`, which is what `git rev-parse --show-toplevel` returns.
+- A nested independent repository neither inherits its parent's record nor lends its own to the parent or to a sibling.
+- A linked worktree counts the main checkout's record.
+  The main checkout does not count a record that exists only for one of its worktrees.
+- A record with no path counts nowhere.
+- An explicit `false` for the plugin in user, project or local settings wins over every record and over a later `true`.
+  Settings of another project are never read.
 
 ## What it trusts
 
@@ -102,8 +151,17 @@ Backticks, newlines and control characters are removed before any of it reaches 
 - Set `{"discovery": {"enabled": false}}` in `.claude/pro-dev.json`.
 - Disable pro-core's hook with the host's own hook controls.
 
-`PRO_DEV_DISCOVERY_MAX` sets the number of suggestions per session (default 3) and `PRO_DEV_DISCOVERY_MIN` the install floor.
+Tuning, each as an environment variable or under `discovery` in `.claude/pro-dev.json` (the environment wins):
+
+| Environment | Config | Default |
+|---|---|---|
+| `PRO_DEV_DISCOVERY_MAX` | `maxPerSession` | no cap |
+| `PRO_DEV_DISCOVERY_NOTES` | `budget.notes` | 3 |
+| `PRO_DEV_DISCOVERY_WINDOW` | `budget.window` | 6 prompts |
+| `PRO_DEV_DISCOVERY_MIN` | none | 0.62 |
+
 `.claude/pro-dev.json` is meant to be committed, so a decline is shared with the team.
+That is why only an explicit "not for this project" writes it.
 
 ## Hosts
 
@@ -129,7 +187,10 @@ The `capability-discovery` skill is the path for a host that does not run the ho
   It does not read the conversation or the files open in the editor, except that a named file counts.
 - A prompt of a few words that happens to contain a strong phrase can fire.
   The nearest-negative check weakens it but cannot remove it.
-- A plugin that is installed in another project and not this one counts as available here.
+- A plugin installed for another project and not this one counts as available here, which is correct: the person may want it here too.
+- The session context follows one subject.
+  A conversation that moves between two domains every turn gets no help from it.
+- A follow-up with no domain word at all ("what about the second option?") is not rescued by context.
 - The discovery blocks are written by hand and drift from the plugin if nobody updates them with it.
 
 ## Measuring it
@@ -145,9 +206,84 @@ The case files are the development set the blocks were tuned against, so their n
 `node tests/discovery-eval.mjs --holdout` scores [`tests/cases/discovery-holdout.jsonl`](../tests/cases/discovery-holdout.jsonl) instead.
 Those 117 prompts were written by an agent that never saw the discovery blocks or the development set.
 The hold-out is reported, never gated and never used for tuning, so it stays an honest estimate.
-On 2026-12-29 it scored precision 96.8 percent (61/63), recall 81.3 percent (61/75) and a false-positive rate of 2.4 percent (1/42).
-Most misses are short questions that name the technology but none of its strong phrases, such as a TypeScript compiler error pasted on its own.
 When a hold-out miss is fixed, move that prompt into the development set and write a fresh replacement for the hold-out.
+
+### Frozen benchmark, before and after the hard-discovery change
+
+`tests/cases/discovery-holdout-frozen.jsonl` is a byte-for-byte copy of the 117-prompt hold-out as it stood before the matcher was reworked (same ids and order).
+`node tests/discovery-eval.mjs --frozen` scores it.
+It is a fixed benchmark and is never edited.
+The live hold-out may be replaced with a fresh blind set later.
+
+| Frozen set, 117 prompts | Precision | Recall | False positives on 42 negatives |
+|---|---|---|---|
+| Before (PR 240) | 96.8 percent (61/63) | 81.3 percent (61/75) | 2.4 percent (1/42) |
+| After | 97.0 percent (64/66) | 85.3 percent (64/75) | 2.4 percent (1/42) |
+
+The recall target of 90 percent is not met on the frozen set.
+The matcher was changed using the development set only, with new development prompts for the cases in the brief: a falling acquisition-cost question, a plan with a sequential scan despite an index, a compiler diagnostic, a README badge and other technology mentions and competing domains.
+The baseline miss list had to be recorded before any change, so it was seen.
+The three prompts the change fixed belong to the categories the brief named (plan vocabulary, compiler error formats, an identity-provider error code), so the frozen set is no longer blind to those categories.
+It cannot say how a fresh set behaves.
+The other misses are paraphrase gaps that need their own intents and were not tuned against.
+
+Output of `node tests/discovery-eval.mjs --holdout --verbose` before any edit:
+
+```
+single prompts: 117 (75 positive, 42 expect nothing)
+  precision 96.8% (61/63)  recall 81.3% (61/75)  false-positive rate on negatives 2.4% (1/42)
+  missed: "can you review our architecture before the board signs off? it's in docs/design/payments-v2.md" expected pro-architecture got null
+  missed: "need a capability map for the whole org, which systems overlap, what should we retire" expected pro-architecture got null
+  missed: "how should we do the event backbone? kafka vs service bus, and who owns the schemas" expected pro-architecture got pro-azure
+  missed: "entra app registration keeps failing with AADSTS7000215, what's wrong" expected pro-azure got null
+  missed: "this query does a seq scan on orders even though there's an index on customer_id, explain output attached" expected pro-database got null
+  missed: "plan the backup and restore for our primary, RPO 5 minutes" expected pro-database got null
+  missed: "should this be a junction table or a jsonb array? we query by tag a lot" expected pro-database got null
+  missed: "how do I run a background worker with IHostedService and graceful shutdown" expected pro-dotnet got null
+  missed: "design the internal developer platform: golden paths, self-service environments" expected pro-platform got null
+  missed: "how do I type a function that takes a key of an object and returns the matching value type" expected pro-typescript got null
+  missed: "Type 'string | undefined' is not assignable to type 'string' in src/lib/user.ts line 44" expected pro-typescript got null
+  missed: "how do I evaluate prompt changes before shipping? we have no test set yet" expected pro-ai got null
+  missed: "write a route handler in app/api/webhook/route.ts that verifies the stripe signature" expected pro-nextjs got null
+  missed: "which components should be islands and which client: directive do I use" expected pro-astro got null
+  false positive: "add a migration comment header to the sql file saying who wrote it" expected null got pro-database
+```
+
+Output of `node tests/discovery-eval.mjs --frozen --verbose` after the change:
+
+```
+single prompts: 117 (75 positive, 42 expect nothing)
+  precision 97.0% (64/66)  recall 85.3% (64/75)  false-positive rate on negatives 2.4% (1/42)
+  missed: "can you review our architecture before the board signs off? it's in docs/design/payments-v2.md" expected pro-architecture got null
+  missed: "need a capability map for the whole org, which systems overlap, what should we retire" expected pro-architecture got null
+  missed: "how should we do the event backbone? kafka vs service bus, and who owns the schemas" expected pro-architecture got pro-azure
+  missed: "plan the backup and restore for our primary, RPO 5 minutes" expected pro-database got null
+  missed: "should this be a junction table or a jsonb array? we query by tag a lot" expected pro-database got null
+  missed: "how do I run a background worker with IHostedService and graceful shutdown" expected pro-dotnet got null
+  missed: "design the internal developer platform: golden paths, self-service environments" expected pro-platform got null
+  missed: "how do I type a function that takes a key of an object and returns the matching value type" expected pro-typescript got null
+  missed: "how do I evaluate prompt changes before shipping? we have no test set yet" expected pro-ai got null
+  missed: "write a route handler in app/api/webhook/route.ts that verifies the stripe signature" expected pro-nextjs got null
+  missed: "which components should be islands and which client: directive do I use" expected pro-astro got null
+  false positive: "add a migration comment header to the sql file saying who wrote it" expected null got pro-database
+```
+
+Fixed by the change: the sequential scan prompt, the `Type 'string | undefined' is not assignable` prompt and the `AADSTS` prompt.
+
+### Development set, before and after
+
+The development set grew from 123 to 145 prompts and now holds the brief's prompts.
+Before the matcher changes, on the new set: precision 93.8 percent (75/80), recall 89.3 percent (75/84), false-positive rate 6.6 percent (4/61); the false positives were a Postgres badge in a README, a blog post about moving to Azure and marketing copy that mentions Kubernetes, and the misses were plan, compiler-error and Entra vocabulary and the acquisition-cost question.
+After: precision 100.0 percent (83/83), recall 98.8 percent (83/84), false-positive rate 0.0 percent (0/61).
+The development set is the set the blocks are tuned on, so these numbers are optimistic.
+
+### Conversation expectations changed by the new behaviour
+
+No existing expectation in `tests/cases/discovery-conversations.jsonl` changed.
+The `session-cap` case keeps its four expectations, but the reason is now the noise budget: three notes in a burst of prompts is the budget and the fourth topic waits.
+The new `noise-budget-burst-then-recovery` and `fourth-and-fifth-topics-are-not-dropped` cases show that a fourth and a fifth topic are suggested once prompts have passed.
+The unit test `one suggestion block per prompt; a burst of four prompts gets three notes and MAX caps explicitly` has a new title and the same assertions.
+The note's text gained a line for `dismiss` and one line count and backtick count in its unit test went from 8 lines and 4 backticks to 9 lines and 6.
 
 ## Related
 

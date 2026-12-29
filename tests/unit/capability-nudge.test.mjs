@@ -21,7 +21,7 @@ const write = (p, body) => { mkdirSync(dirname(p), { recursive: true }); writeFi
 const CATALOG = (() => {
   const dir = tmp();
   write(join(dir, ".claude-plugin", "marketplace.json"), JSON.stringify({ name: MKT, plugins: [] }));
-  for (const name of ["pro-database", "pro-azure", "pro-architecture", "pro-python", "pro-platform", "pro-mobile", "pro-ml", "pro-dotnet", "pro-typescript", "pro-ai"]) {
+  for (const name of ["pro-database", "pro-azure", "pro-architecture", "pro-python", "pro-platform", "pro-mobile", "pro-ml", "pro-dotnet", "pro-typescript", "pro-ai", "pro-marketing"]) {
     for (const f of ["specialist.json", "discovery.json"]) {
       const src = join(ROOT, "plugins", name, f);
       if (existsSync(src)) cpSync(src, join(dir, "plugins", name, f));
@@ -143,7 +143,7 @@ test("each plugin is suggested once per session and again in a new session", { s
   assert.ok(hook(w, "Review this SQL Server execution plan.", "b"));
 });
 
-test("one suggestion block per prompt and at most three per session", { skip }, () => {
+test("one suggestion block per prompt; a burst of four prompts gets three notes and MAX caps explicitly", { skip }, () => {
   const w = world();
   const both = hook(w, "Why is this query so slow? Also deploy the API to Azure Container Apps with a managed identity.", "one");
   assert.equal((both.match(/plugin from the pro-dev-skillset marketplace/g) || []).length, 1);
@@ -388,10 +388,10 @@ test("text a plugin supplies is cut and cleaned and bad plugin names are skipped
   const text = hook(w, "Frobnicate the zorp widgets with the engine variant please.", "frob", env);
   assert.ok(text);
   assert.match(text, /The pro-frob plugin from the pro-dev-skillset marketplace/);
-  assert.equal((text.match(/`/g) || []).length, 4, "only the install command and the decline command carry backticks");
+  assert.equal((text.match(/`/g) || []).length, 6, "only the install, dismiss and decline commands carry backticks");
   assert.ok(text.length < 2500, `${text.length}`);
   assert.doesNotMatch(text, /\u0007/);
-  assert.equal(text.split("\n").length, 8, "plugin text cannot add lines to the note");
+  assert.equal(text.split("\n").length, 9, "plugin text cannot add lines to the note");
   assert.ok(!/L{81}/.test(text) && !/c{201}/.test(text), "label and covers are cut");
 });
 
@@ -601,4 +601,324 @@ print(json.dumps([m.safe_env_path("PRO_DEV_PLUGINS_ROOT"), m.safe_env_path("PRO_
   // an in-repo catalog override is not trusted: the catalog comes from elsewhere
   const l = JSON.parse(match(w, ["list", "--repo", w.repo, "--json"], { PRO_DEV_DISCOVERY_CATALOG: link }).out);
   assert.ok(!(l.available || []).some((r) => r.plugin === "pro-evil"));
+});
+
+// ---------- no fixed session cap: per-topic suppression and a noise budget ----------
+
+const PROMPTS = {
+  database: "Why is this query so slow?",
+  marketing: "CPA doubled in the last seven days while spend stayed flat. What changed?",
+  azure: "Deploy the API to Azure Container Apps with a managed identity.",
+  python: "Create a FastAPI service with Pydantic models and a SQLAlchemy session per request.",
+  mobile: "Set up push notifications with Firebase Cloud Messaging for the Android app.",
+  ml: "Set up MLflow tracking and register the best XGBoost model.",
+};
+const CHORES = ["Add a spinner to the save button.", "Fix the typo on the pricing page.", "Rename the helper and update the imports.", "Add a dark mode toggle to the header.", "Remove the unused imports from this file."];
+const noteFor = (text) => (text ? (text.match(/The (pro-[a-z-]+) plugin from the/) || [])[1] : null);
+
+test("a fourth and a fifth distinct topic are suggested; nothing stops at three", { skip }, () => {
+  const w = world();
+  const seen = [];
+  for (const [i, topic] of ["database", "marketing", "azure", "python", "mobile"].entries()) {
+    seen.push(noteFor(hook(w, PROMPTS[topic], "many")));
+    hook(w, CHORES[i], "many");
+  }
+  assert.deepEqual(seen, ["pro-database", "pro-marketing", "pro-azure", "pro-python", "pro-mobile"]);
+});
+
+test("a topic that comes back is not suggested again and a different topic still is", { skip }, () => {
+  const w = world();
+  assert.equal(noteFor(hook(w, PROMPTS.database, "back")), "pro-database");
+  hook(w, CHORES[0], "back");
+  hook(w, CHORES[1], "back");
+  hook(w, CHORES[2], "back");
+  assert.equal(noteFor(hook(w, PROMPTS.azure, "back")), "pro-azure");
+  hook(w, CHORES[3], "back");
+  hook(w, CHORES[4], "back");
+  hook(w, CHORES[0], "back");
+  assert.equal(hook(w, PROMPTS.database, "back"), null);
+  assert.equal(hook(w, PROMPTS.azure, "back"), null);
+});
+
+test("the noise budget is notes per window of prompts; it is configurable and a blocked topic stays eligible", { skip }, () => {
+  const w = world();
+  const burst = ["azure", "python", "mobile", "ml"].map((t) => noteFor(hook(w, PROMPTS[t], "b1")));
+  assert.deepEqual(burst, ["pro-azure", "pro-python", "pro-mobile", null], "three notes in a burst, the fourth waits");
+  for (const c of CHORES.slice(0, 3)) hook(w, c, "b1");
+  assert.equal(noteFor(hook(w, PROMPTS.ml, "b1")), "pro-ml", "the same prompt lands once the window has passed");
+  // one note per three prompts through the environment
+  const w2 = world();
+  const env = { PRO_DEV_DISCOVERY_NOTES: "1", PRO_DEV_DISCOVERY_WINDOW: "3" };
+  assert.equal(noteFor(hook(w2, PROMPTS.azure, "b2", env)), "pro-azure");
+  assert.equal(hook(w2, PROMPTS.python, "b2", env), null);
+  hook(w2, CHORES[0], "b2", env);
+  assert.equal(noteFor(hook(w2, PROMPTS.python, "b2", env)), "pro-python");
+  // and through the project config
+  const w3 = world({ config: { discovery: { budget: { notes: 1, window: 4 } } } });
+  assert.equal(noteFor(hook(w3, PROMPTS.azure, "b3")), "pro-azure");
+  assert.equal(hook(w3, PROMPTS.python, "b3"), null);
+});
+
+test("an explicit cap still holds: PRO_DEV_DISCOVERY_MAX and maxPerSession", { skip }, () => {
+  const w = world();
+  assert.ok(hook(w, PROMPTS.azure, "c1", { PRO_DEV_DISCOVERY_MAX: "1" }));
+  for (const c of CHORES.slice(0, 3)) hook(w, c, "c1", { PRO_DEV_DISCOVERY_MAX: "1" });
+  assert.equal(hook(w, PROMPTS.python, "c1", { PRO_DEV_DISCOVERY_MAX: "1" }), null);
+  const w2 = world({ config: { discovery: { maxPerSession: 1 } } });
+  assert.ok(hook(w2, PROMPTS.azure, "c2"));
+  for (const c of CHORES.slice(0, 3)) hook(w2, c, "c2");
+  assert.equal(hook(w2, PROMPTS.python, "c2"), null);
+});
+
+test("the off switches hold for every topic", { skip }, () => {
+  const w = world();
+  for (const t of ["database", "marketing", "azure"]) assert.equal(hook(w, PROMPTS[t], "off1", { PRO_DEV_DISCOVERY_DISABLED: "1" }), null);
+  const w2 = world({ config: { discovery: { enabled: false } } });
+  for (const t of ["database", "marketing", "azure"]) assert.equal(hook(w2, PROMPTS[t], "off2"), null);
+});
+
+test("a disabled or declined plugin is skipped while the next topic is still suggested", { skip }, () => {
+  const w = world({ off: ["pro-database"], config: { discovery: { declined: ["pro-marketing"] } } });
+  assert.equal(hook(w, PROMPTS.database, "d1"), null);
+  assert.equal(hook(w, PROMPTS.marketing, "d1"), null);
+  assert.equal(noteFor(hook(w, PROMPTS.azure, "d1")), "pro-azure");
+});
+
+// ---------- a personal "not now" and a project decline ----------
+
+test("the note offers a session dismissal and a project decline, and a dismissal never writes into the project", { skip }, () => {
+  const w = world();
+  const text = hook(w, PROMPTS.database, "n1");
+  const key = (text.match(/dismiss pro-database --session ([0-9a-f]{16})/) || [])[1];
+  assert.ok(key, text);
+  assert.match(text, /decline pro-database`, which records that in \.claude\/pro-dev\.json/);
+  const r = match(w, ["dismiss", "pro-database", "--session", key, "--repo", w.repo]);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /nothing was written to the project/);
+  assert.equal(existsSync(join(w.repo, ".claude", "pro-dev.json")), false, "no shared file on a casual dismissal");
+  assert.equal(pendingFile(w, "pro-database"), null, "the session's pending note is dropped");
+  assert.equal(hook(w, PROMPTS.database, "n1"), null);
+  assert.equal(hook(w, "Review this SQL Server execution plan.", "n1"), null);
+  assert.ok(hook(w, PROMPTS.database, "n2"), "a new session may ask again: a not now is personal and per session");
+  // a dismissal in one session does not touch another session's state
+  assert.ok(pendingFile(w, "pro-database"));
+});
+
+test("a dismissal refuses a bad plugin name and a bad session key", { skip }, () => {
+  const w = world();
+  assert.match(match(w, ["dismiss", "../x", "--session", "0123456789abcdef", "--repo", w.repo]).out, /not a plugin name/);
+  assert.match(match(w, ["dismiss", "pro-database", "--session", "../../etc", "--repo", w.repo]).out, /not a session key/);
+  assert.equal(match(w, ["dismiss", "pro-database", "--repo", w.repo]).code, 2);
+});
+
+test("only the decline command writes the project file, and it is shared with the team", { skip }, () => {
+  const w = world();
+  hook(w, PROMPTS.database, "p1");
+  assert.equal(existsSync(join(w.repo, ".claude", "pro-dev.json")), false);
+  match(w, ["decline", "pro-database", "--repo", w.repo]);
+  assert.deepEqual(JSON.parse(readFileSync(join(w.repo, ".claude", "pro-dev.json"), "utf8")).discovery.declined, ["pro-database"]);
+  assert.equal(hook(w, PROMPTS.database, "p2"), null);
+});
+
+// ---------- bounded session context ----------
+
+const PG = "Our monthly reporting queries against Postgres are getting slower as the tables grow.";
+const PART = "Should we partition it by customer or month?";
+const HOLD = { PRO_DEV_DISCOVERY_MIN: "0.95" };
+const sessionFile = (w) => readdirSync(join(w.base, "state")).filter((n) => n.startsWith("session-")).map((n) => join(w.base, "state", n));
+
+test("an ambiguous follow-up resolves through the recent subject and the same words alone stay quiet", { skip }, () => {
+  const paired = world();
+  assert.equal(hook(paired, PART, "fresh"), null, "no subject yet: the control stays quiet");
+  const w = world();
+  assert.equal(hook(w, PG, "ctx", HOLD), null);
+  assert.equal(noteFor(hook(w, PART, "ctx")), "pro-database");
+  assert.equal(hook(w, PART, "ctx"), null, "a plugin is never recommended twice in a session");
+});
+
+test("the session context keeps plugin ids and turn numbers, never prompt text", { skip }, () => {
+  const w = world();
+  hook(w, PG, "ctx2", HOLD);
+  const raw = sessionFile(w).map((f) => readFileSync(f, "utf8")).join("\n");
+  assert.match(raw, /"ctx"/);
+  assert.match(raw, /pro-database/);
+  for (const word of ["Postgres", "reporting", "tables", "queries"]) assert.doesNotMatch(raw, new RegExp(word, "i"));
+  const ctx = JSON.parse(readFileSync(sessionFile(w)[0], "utf8")).ctx;
+  assert.deepEqual(Object.keys(ctx).sort(), ["plugin", "turn"]);
+});
+
+test("a UI change, an unrelated plain request or another domain clears the subject; marketing then resolves on its own", { skip }, () => {
+  for (const between of ["Move the save button to the right and make it blue.", "Fix the typo on the pricing page."]) {
+    const w = world();
+    hook(w, PG, "r1", HOLD);
+    assert.equal(hook(w, between, "r1"), null);
+    assert.equal(hook(w, PART, "r1"), null, between);
+    assert.equal(noteFor(hook(w, "What made our acquisition costs double last week?", "r1")), "pro-marketing");
+  }
+  const w2 = world();
+  hook(w2, PG, "r2", HOLD);
+  assert.equal(noteFor(hook(w2, PROMPTS.azure, "r2")), "pro-azure");
+  assert.equal(hook(w2, PART, "r2"), null, "the subject moved to Azure");
+});
+
+test("the subject lasts three prompts, survives acknowledgements and then expires", { skip }, () => {
+  const ack = ["ok sounds good, go ahead with that", "yes please continue with the plan", "right, that works for us too"];
+  const a = world();
+  hook(a, PG, "e1", HOLD);
+  for (const t of ack.slice(0, 2)) assert.equal(hook(a, t, "e1"), null);
+  assert.equal(noteFor(hook(a, PART, "e1")), "pro-database", "three prompts later the subject is still there");
+  const b = world();
+  hook(b, PG, "e2", HOLD);
+  for (const t of ack) assert.equal(hook(b, t, "e2"), null);
+  assert.equal(hook(b, PART, "e2"), null, "four prompts later the subject has expired");
+});
+
+test("context never overrides a disabled or declined plugin, nor an installed one that was not active at the start", { skip }, () => {
+  const off = world({ off: ["pro-database"] });
+  hook(off, PG, "x1", HOLD);
+  assert.equal(hook(off, PART, "x1"), null);
+  const dec = world({ config: { discovery: { declined: ["pro-database"] } } });
+  hook(dec, PG, "x2", HOLD);
+  assert.equal(hook(dec, PART, "x2"), null);
+});
+
+test("a recent subject does not turn a prompt with no domain word into a match", { skip }, () => {
+  const w = world();
+  hook(w, PG, "n1ctx", HOLD);
+  for (const p of ["What should the page title be for the customers screen?", "Should we show the month on the left?"]) assert.equal(hook(w, p, "n1ctx"), null, p);
+});
+
+// ---------- scope ownership of install records ----------
+
+function git(cwd, ...args) {
+  const r = spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
+}
+function repoAt(dir) {
+  mkdirSync(dir, { recursive: true });
+  git(dir, "init", "-q", "-b", "main");
+  write(join(dir, "README.md"), "x\n");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "init");
+  return dir;
+}
+// Install records for one plugin at the given scopes/paths; returns the plugins counted as installed for cwd.
+function installedAt(w, cwd, records, extra = {}) {
+  const plugins = {};
+  records.forEach((r, i) => { plugins[`pro-database@${MKT}`] = [...(plugins[`pro-database@${MKT}`] || []), { scope: r.scope, ...(r.projectPath ? { projectPath: r.projectPath } : {}), version: "1", installPath: join(CATALOG, "plugins", "pro-database") }]; });
+  write(join(w.plugins, "installed_plugins.json"), JSON.stringify({ version: 2, plugins }));
+  const r = spawnSync("python3", ["-c", `import importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("cm", ${JSON.stringify(MATCH)})
+cm = importlib.util.module_from_spec(spec); spec.loader.exec_module(cm)
+inst = cm.installs(cm.find_repo(os.getcwd()))
+print(json.dumps({"installed": sorted(inst["installed"]), "enabled": {k: v["enabled"] for k, v in inst["installed"].items()}, "off": sorted(inst["off"])}))`],
+    { cwd, encoding: "utf8", env: cleanEnv({ ...w.env, ...extra }) });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+test("scope: a user-scope record counts everywhere and a project record only in its own project", { skip }, () => {
+  const w = world();
+  const a = repoAt(join(w.base, "proj-a"));
+  const b = repoAt(join(w.base, "proj-b"));
+  assert.deepEqual(installedAt(w, a, [{ scope: "user" }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, b, [{ scope: "user" }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, a, [{ scope: "project", projectPath: a }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, b, [{ scope: "project", projectPath: a }]).installed, [], "a sibling project does not inherit");
+  assert.deepEqual(installedAt(w, a, [{ scope: "local", projectPath: a }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, b, [{ scope: "local", projectPath: a }]).installed, []);
+  assert.deepEqual(installedAt(w, a, [{ scope: "project" }]).installed, [], "a project record with no path counts nowhere");
+  assert.deepEqual(installedAt(w, a, [{ scope: "project", projectPath: join(w.base, "nope") }]).installed, []);
+});
+
+test("scope: a record resolves through realpath, from a subfolder and through a symlinked path", { skip }, () => {
+  const w = world();
+  const a = repoAt(join(w.base, "proj-a"));
+  mkdirSync(join(a, "src", "deep"), { recursive: true });
+  const link = join(w.base, "proj-link");
+  symlinkSync(a, link);
+  assert.deepEqual(installedAt(w, join(a, "src", "deep"), [{ scope: "project", projectPath: a }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, a, [{ scope: "project", projectPath: link }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, link, [{ scope: "project", projectPath: a }]).installed, ["pro-database"]);
+});
+
+test("scope: nested independent repositories neither inherit the parent's record nor leak into the parent or siblings", { skip }, () => {
+  const w = world();
+  const parent = repoAt(join(w.base, "parent"));
+  const child = repoAt(join(parent, "packages", "child"));
+  const sibling = repoAt(join(parent, "packages", "sibling"));
+  assert.deepEqual(installedAt(w, child, [{ scope: "project", projectPath: parent }]).installed, [], "child does not inherit");
+  assert.deepEqual(installedAt(w, parent, [{ scope: "project", projectPath: child }]).installed, [], "parent does not get the child's");
+  assert.deepEqual(installedAt(w, sibling, [{ scope: "project", projectPath: child }]).installed, []);
+  assert.deepEqual(installedAt(w, child, [{ scope: "project", projectPath: child }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, parent, [{ scope: "project", projectPath: parent }]).installed, ["pro-database"]);
+});
+
+test("scope: a linked worktree counts the main checkout's record and the main checkout does not count the worktree's", { skip }, () => {
+  const w = world();
+  const main = repoAt(join(w.base, "main-repo"));
+  const wt = join(w.base, "main-repo-wt");
+  git(main, "worktree", "add", "-q", "-b", "feature", wt);
+  const other = repoAt(join(w.base, "other-repo"));
+  const otherWt = join(w.base, "other-repo-wt");
+  git(other, "worktree", "add", "-q", "-b", "feature", otherWt);
+  assert.deepEqual(installedAt(w, wt, [{ scope: "project", projectPath: main }]).installed, ["pro-database"], "worktree sees the main checkout's record");
+  assert.deepEqual(installedAt(w, wt, [{ scope: "project", projectPath: wt }]).installed, ["pro-database"], "and its own");
+  assert.deepEqual(installedAt(w, main, [{ scope: "project", projectPath: wt }]).installed, [], "the main checkout does not count a worktree's record");
+  assert.deepEqual(installedAt(w, wt, [{ scope: "project", projectPath: other }]).installed, [], "another repository's main checkout does not leak in");
+  assert.deepEqual(installedAt(w, wt, [{ scope: "project", projectPath: otherWt }]).installed, []);
+});
+
+test("scope: an explicit disable wins over any record, in project, local or user settings", { skip }, () => {
+  const w = world();
+  const a = repoAt(join(w.base, "proj-a"));
+  const key = `pro-database@${MKT}`;
+  const rec = [{ scope: "user" }];
+  write(join(a, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  let r = installedAt(w, a, rec);
+  assert.equal(r.enabled["pro-database"], false);
+  assert.deepEqual(r.off, ["pro-database"]);
+  spawnSync("rm", ["-f", join(a, ".claude", "settings.json")]);
+  write(join(a, ".claude", "settings.local.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  assert.equal(installedAt(w, a, [{ scope: "project", projectPath: a }]).enabled["pro-database"], false);
+  spawnSync("rm", ["-f", join(a, ".claude", "settings.local.json")]);
+  write(join(w.base, "home", "settings.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  write(join(a, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [key]: true } }));
+  assert.equal(installedAt(w, a, rec).enabled["pro-database"], false, "a project enable does not undo a user disable");
+  // another project's settings never switch this project's plugin off
+  const b = repoAt(join(w.base, "proj-b"));
+  spawnSync("rm", ["-f", join(w.base, "home", "settings.json")]);
+  write(join(b, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  assert.equal(installedAt(w, a, rec).enabled["pro-database"], true);
+});
+
+test("scope: the hook suggests the plugin in a project whose parent has it installed", { skip }, () => {
+  const w = world();
+  const parent = repoAt(join(w.base, "parent"));
+  const child = repoAt(join(parent, "child"));
+  write(join(w.plugins, "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { [`pro-database@${MKT}`]: [{ scope: "project", projectPath: parent, version: "1", installPath: join(CATALOG, "plugins", "pro-database") }] } }));
+  const run = (cwd) => spawnSync("python3", [NUDGE], { input: JSON.stringify({ prompt: "Why is this query so slow?", cwd, session_id: "sc" }), encoding: "utf8", env: cleanEnv({ ...w.env, PRO_DEV_DISCOVERY_FILES: "[]" }) }).stdout;
+  assert.match(run(child), /and is not installed in this project/, "the nested repo is told to install it");
+  assert.match(run(parent), /is installed and enabled/, "the parent that owns the record is told it is installed");
+});
+
+// ---------- diagnostic patterns ----------
+
+test("patterns recognise diagnostic formats, and an unsafe pattern is ignored", { skip }, () => {
+  const w = world();
+  for (const [p, plugin] of [["error TS2322: Type 'number' is not assignable to type 'string'.", "pro-typescript"], ["The query plan shows a Seq Scan on events even though there is an index on user_id. Why?", "pro-database"], ["error CS8618: Non-nullable property 'Name' must contain a non-null value", "pro-dotnet"]]) {
+    assert.equal(suggest(w, p).results[0].plugin, plugin, p);
+  }
+  const safe = pyEval(`print(json.dumps([bool(m.safe_pattern(r"\\bTS\\d{4}\\b")), bool(m.safe_pattern(r"(a+)+$")), bool(m.safe_pattern(r"(a|b)*c")), bool(m.safe_pattern("(")), bool(m.safe_pattern("x" * 200)), bool(m.safe_pattern(r"(a)\\1"))]))`);
+  assert.deepEqual(safe, [true, false, false, false, false, false]);
+  const big = pyEval(`import time\nt = time.time(); print(json.dumps([bool(m.pattern_list([{"re": "(a+)+$", "why": "x"}]) == []), time.time() - t < 1]))`);
+  assert.deepEqual(big, [true, true]);
+});
+
+test("short chatter and a lone technology name in writing work do not trigger", { skip }, () => {
+  const w = world();
+  for (const p of ["ok sounds good, go ahead with that", "Add a Postgres badge to the README", "Write a blog post announcing our migration to Azure", "The marketing site hero text should mention our Kubernetes support"]) {
+    assert.equal(suggest(w, p).results.filter((r) => r.confidence >= 0.62).length, 0, p);
+  }
 });

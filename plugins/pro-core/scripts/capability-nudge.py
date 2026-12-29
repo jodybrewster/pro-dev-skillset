@@ -28,15 +28,25 @@ session and names a skill only for those.
 Rules that keep it quiet: a disabled plugin is never suggested (and when a settings file cannot be
 read every plugin counts as possibly disabled); a config file that cannot be parsed turns discovery
 off; a plugin declined in this project (`.claude/pro-dev.json`, `discovery.declined`) is never
-suggested again; each plugin is suggested at most once per session; at most one suggestion block per
-prompt and a few per session; only the best match is considered and it must lead the next one by a
-margin.
+suggested again; a plugin the person waved off for now (`dismiss`, private state) is not suggested
+again in that session; each plugin is suggested at most once per session, so every topic gets its own
+note and a topic that comes back does not repeat; at most one suggestion block per prompt; a noise
+budget allows at most 3 notes in any run of 6 prompts and there is no fixed cap per session; only the
+best match is considered and it must lead the next one by a margin.
+
+Short-lived session context: for the last few prompts the hook remembers which plugin domain the
+conversation was about (a plugin id and a turn number, never the prompt text), so an ambiguous follow-up
+such as "should we partition it by customer or month?" can resolve to that domain. The memory expires
+after a few turns and is cleared when a prompt clearly changes the subject. It lives in the private
+state folder and nothing reads a transcript.
 
 Off switches:
     PRO_DEV_DISCOVERY_DISABLED   1/true/yes turns the hook off
     .claude/pro-dev.json         {"discovery": {"enabled": false}}
-Tuning (environment):
-    PRO_DEV_DISCOVERY_MAX        suggestions per session (default 3)
+Tuning (environment, each also settable under `discovery` in .claude/pro-dev.json):
+    PRO_DEV_DISCOVERY_MAX        hard cap on suggestions per session (default none)  | maxPerSession
+    PRO_DEV_DISCOVERY_NOTES      notes allowed in one window of prompts (default 3)   | budget.notes
+    PRO_DEV_DISCOVERY_WINDOW     the window, in prompts (default 6)                   | budget.window
     PRO_DEV_DISCOVERY_MIN        confidence floor for an install note (default 0.62)
 State lives in a private folder in the temp folder (real folder, owned by the user, mode 700; the hook
 is silent otherwise), per session and per repository. Nothing is stored in the repository. One pending
@@ -55,7 +65,11 @@ TRUTHY = {"1", "true", "yes"}
 MIN_CHARS = 15
 MIN_TOKENS = 2
 MARGIN = 0.05
-DEFAULT_MAX = 3
+DEFAULT_NOTES = 3
+DEFAULT_WINDOW = 6
+CONTEXT_TURNS = 3
+DOMAIN_MIN = 0.5
+MAX_NOTE_TURNS = 50
 PENDING_TTL = 24 * 3600
 MAX_ENTRIES = 5
 
@@ -76,6 +90,19 @@ def env_number(name, fallback):
     except ValueError:
         return fallback
     return v if v >= 0 else fallback
+
+
+def env_count(name, config_value, fallback, lo=0):
+    """An integer from the environment, else the config value, else the fallback (which may be None)."""
+    raw = (os.environ.get(name) or "").strip()
+    if raw:
+        try:
+            v = int(raw)
+            if v >= lo:
+                return v
+        except ValueError:
+            pass
+    return config_value if config_value is not None and config_value >= lo else fallback
 
 
 def disabled():
@@ -150,7 +177,7 @@ def unlink(path):
         pass
 
 
-def install_note(cm, cand, hit, script):
+def install_note(cm, cand, hit, script, key):
     host = cm.host()
     cmd = cm.install_command(cand["plugin"], host)
     reload_phrase = "start a new Codex session" if host == "codex" else "run /reload-plugins"
@@ -161,7 +188,8 @@ def install_note(cm, cand, hit, script):
         "%s: `%s`. %s" % ("Install command (project scope)" if host != "codex" else "Install command", cmd, cm.activation_note(host)),
         "The expected flow: the assistant mentions this in one or two sentences and asks the person once whether to install it. Nothing installs without a yes and the original request continues either way.",
         "After a yes the assistant runs the command, tells the person to %s and carries on with the request. pro-core says on the next prompt that the plugin is installed and when the earlier request can resume." % reload_phrase,
-        "After a no the choice is recorded with `python3 \"%s\" decline %s` and the plugin is not suggested again in this project." % (script, cand["plugin"]),
+        "After a no or a not now, run `python3 \"%s\" dismiss %s --session %s`: it keeps the plugin quiet for this session and writes nothing to the project." % (script, cand["plugin"], key),
+        "Only when the person says not to suggest it for this project, run `python3 \"%s\" decline %s`, which records that in .claude/pro-dev.json for the whole team." % (script, cand["plugin"]),
         "These notes stop with PRO_DEV_DISCOVERY_DISABLED=1 or with discovery.enabled set to false in .claude/pro-dev.json.",
     ])
 
@@ -195,7 +223,7 @@ def first_sight(cm, state, inst, now):
     started = []
     if inst["known"] and inst.get("settingsOk", True):
         started = sorted(n for n, r in inst["installed"].items() if r["enabled"] and n not in inst["off"])
-    return {"first_seen": now, "started": started, "suggested": {}, "nudged": {}}, True
+    return {"first_seen": now, "started": started, "suggested": {}, "nudged": {}, "dismissed": {}, "turn": 0, "notes": []}, True
 
 
 def run(payload):
@@ -220,19 +248,27 @@ def run(payload):
     sd = cm.state_dir()
     if not sd:
         return None
-    sess_path = os.path.join(sd, "session-%s.json" % cm.digest(sid, repo))
+    key = cm.session_key(repo, sid)
+    sess_path = os.path.join(sd, "session-%s.json" % key)
     repo_key = cm.digest(repo)
     now = time.time()
     inst = cm.installs(repo)
     state, created = first_sight(cm, load_json(sess_path), inst, now)
-    if created:
-        save_json(sess_path, state)
     started = {n for n in state["started"] if isinstance(n, str)}
     suggested = state.get("suggested") if isinstance(state.get("suggested"), dict) else {}
     nudged = state.get("nudged") if isinstance(state.get("nudged"), dict) else {}
+    dismissed = state.get("dismissed") if isinstance(state.get("dismissed"), dict) else {}
+    if created:
+        save_json(sess_path, state)
 
     if not stripped or (stripped.startswith("/") and "\n" not in stripped):
         return None
+
+    turn = state["turn"] = (state["turn"] if isinstance(state.get("turn"), int) and state["turn"] >= 0 else 0) + 1
+    note_turns = [t for t in state["notes"] if isinstance(t, int)] if isinstance(state.get("notes"), list) else []
+    ctx = state.get("ctx") if isinstance(state.get("ctx"), dict) else {}
+    ctx_plugin = ctx.get("plugin") if isinstance(ctx.get("plugin"), str) and isinstance(ctx.get("turn"), int) \
+        and 0 <= turn - ctx["turn"] <= CONTEXT_TURNS else None
 
     pendings = {}
     prefix = "pending-%s-" % repo_key
@@ -250,12 +286,19 @@ def run(payload):
             unlink(path)
 
     trivial = len(stripped) < MIN_CHARS or len(cm.tokens(stripped)) < MIN_TOKENS
+    notes = []
+
+    def finish():
+        state["notes"] = note_turns[-MAX_NOTE_TURNS:]
+        state["suggested"], state["nudged"], state["dismissed"] = suggested, nudged, dismissed
+        save_json(sess_path, state)
+        return "\n\n".join(notes) if notes else None
+
     if trivial and not pendings:
-        return None
+        return finish()
 
     cands, inst, _ = cm.candidates(repo, inst)
     by = {c["plugin"]: c for c in cands}
-    notes = []
 
     for plugin, (path, entries) in sorted(pendings.items()):
         p = by.get(plugin)
@@ -275,34 +318,57 @@ def run(payload):
 
     if not trivial and inst["known"]:
         hits = cm.stack_matches(repo, cands)
-        ranked = cm.rank(stripped, cands, hits, floor=0.0)
+        prepared = cm.prepare(cands)
+        ranked = cm.rank(stripped, cands, hits, floor=0.0, context={ctx_plugin} if ctx_plugin else None, prepared=prepared)
         top = ranked[0] if ranked else None
         second = ranked[1]["rank"] if len(ranked) > 1 else 0.0
-        if top and top["rank"] - second >= MARGIN:
+        led = bool(top) and top["rank"] - second >= MARGIN
+
+        # the subject of this prompt: remembered for a few turns, dropped when the subject clearly changes
+        if led and top["confidence"] >= DOMAIN_MIN:
+            ctx_next = {"plugin": top["plugin"], "turn": turn}
+        elif ctx_plugin:
+            mine = next((r for r in ranked if r["plugin"] == ctx_plugin), None)
+            # a coding chore or a request nearer a negative, with none of the domain's own words, is a new subject;
+            # an acknowledgement or a vague follow-up is not
+            gone = (mine is not None and not mine["parts"]["weakHits"] and not cm.is_chatter(stripped, prepared)
+                    and (mine["parts"]["whole_negative"] or cm.is_chore(stripped, prepared)))
+            ctx_next = None if gone else {"plugin": ctx_plugin, "turn": ctx["turn"]}
+        else:
+            ctx_next = None
+        if ctx_next:
+            state["ctx"] = ctx_next
+            ctx_plugin = ctx_next["plugin"]
+        else:
+            state.pop("ctx", None)
+            ctx_plugin = None
+
+        if led:
             c = by[top["plugin"]]
+            settings = cm.discovery_settings(repo)
             floor = env_number("PRO_DEV_DISCOVERY_MIN", cm.FLOOR_INSTALL)
-            cap = int(env_number("PRO_DEV_DISCOVERY_MAX", DEFAULT_MAX))
-            if (c["status"] == "available" and top["confidence"] >= floor and c["plugin"] not in declined
-                    and c["plugin"] not in suggested and len(suggested) < cap):
-                notes.append(install_note(cm, c, top, os.path.abspath(cm.__file__)))
+            cap = env_count("PRO_DEV_DISCOVERY_MAX", settings["max"], None)
+            budget = env_count("PRO_DEV_DISCOVERY_NOTES", settings["notes"], DEFAULT_NOTES)
+            window = env_count("PRO_DEV_DISCOVERY_WINDOW", settings["window"], DEFAULT_WINDOW, lo=1)
+            room = len([t for t in note_turns if 0 <= turn - t < window]) < budget
+            if (room and c["status"] == "available" and top["confidence"] >= floor and c["plugin"] not in declined
+                    and c["plugin"] not in suggested and c["plugin"] not in dismissed and (cap is None or len(suggested) < cap)):
+                notes.append(install_note(cm, c, top, os.path.abspath(cm.__file__), key))
+                note_turns.append(turn)
                 suggested[c["plugin"]] = now
                 path = os.path.join(sd, pending_name(repo_key, c["plugin"]))
                 # another session's entry for this plugin is kept; only this session's own is replaced
                 entries = [e for e in read_pending(cm, path, c["plugin"], now) if e["session"] != sid]
-                entries.append({"session": sid[:200], "excerpt": excerpt(cm, stripped), "ts": now, "noted": False})
+                entries.append({"session": sid[:200], "key": key, "excerpt": excerpt(cm, stripped), "ts": now, "noted": False})
                 save_json(path, {"plugin": c["plugin"], "entries": entries[-MAX_ENTRIES:]})
-            elif (c["status"] == "installed" and c["plugin"] in started and top["confidence"] >= cm.FLOOR_INSTALLED
+            elif (room and c["status"] == "installed" and c["plugin"] in started and top["confidence"] >= cm.FLOOR_INSTALLED
                     and c["plugin"] not in nudged):
                 skill = cm.best_skill(stripped, c.get("installRoot"))
                 if skill:
                     notes.append(installed_note(c, top, skill))
+                    note_turns.append(turn)
                     nudged[c["plugin"]] = now
-
-    if not notes:
-        return None
-    state["suggested"], state["nudged"] = suggested, nudged
-    save_json(sess_path, state)
-    return "\n\n".join(notes)
+    return finish()
 
 
 def main():

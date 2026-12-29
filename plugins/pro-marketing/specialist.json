@@ -43,7 +43,8 @@
       "Spend rose but conversions fell. Diagnose it.",
       "Set naming conventions for utm_source and utm_campaign.",
       "Plan one prioritised creative test for the paid social account.",
-      "Review the tracking plan and the event names in this export."
+      "Review the tracking plan and the event names in this export.",
+      "Why did the cost to win a new customer jump after we changed the channel mix?"
     ],
     "negatives": [
       "Write a catchy tagline for our new coffee brand.",
@@ -54,7 +55,8 @@
       "Read the utm_source query parameter in the signup script and store it on the user record.",
       "Strip the tracking parameters from the URL in the router.",
       "Update the copy on the pricing page.",
-      "Add SEO meta tags to the page."
+      "Add SEO meta tags to the page.",
+      "Parse the utm_source query parameter in a URL helper function."
     ],
     "strong": [
       "roas",
@@ -79,7 +81,12 @@
       "bulk upload",
       "ga4",
       "duplicate conversion",
-      "conversion events"
+      "conversion events",
+      "acquisition cost",
+      "cac",
+      "customer acquisition",
+      "cost per acquisition",
+      "cost per lead"
     ],
     "weak": [
       "campaign",

@@ -99,6 +99,32 @@
       "**/pnpm-workspace.yaml",
       "**/turbo.json",
       "**/nx.json"
+    ],
+    "patterns": [
+      {
+        "re": "\\bTS\\d{4}\\b",
+        "why": "a TypeScript compiler error code"
+      },
+      {
+        "re": "\\bts\\(\\d{4}\\)",
+        "why": "a TypeScript editor diagnostic"
+      },
+      {
+        "re": "is not assignable to (?:type|parameter of type)",
+        "why": "a TypeScript assignability error"
+      },
+      {
+        "re": "Property '[^']{1,60}' does not exist on type",
+        "why": "a TypeScript missing-property error"
+      },
+      {
+        "re": "Object is possibly '(?:null|undefined)'",
+        "why": "a TypeScript strict null error"
+      },
+      {
+        "re": "implicitly has an '?any'? type",
+        "why": "a TypeScript implicit any error"
+      }
     ]
   }
 }

@@ -108,6 +108,16 @@
       "**/Directory.Packages.props",
       "**/global.json",
       "**/*.cs"
+    ],
+    "patterns": [
+      {
+        "re": "\\b(?:CS|CA|NU|MSB)\\d{4}\\b",
+        "why": "a .NET compiler or build error code"
+      },
+      {
+        "re": "\\bSystem\\.[A-Za-z.]{1,40}Exception\\b",
+        "why": "a .NET exception type"
+      }
     ]
   }
 }

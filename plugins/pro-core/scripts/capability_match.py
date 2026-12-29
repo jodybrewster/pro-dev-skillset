@@ -4,14 +4,23 @@
     capability_match.py suggest --prompt TEXT [--repo DIR] [--min-confidence F] [--json]
     capability_match.py list    [--repo DIR] [--json]
     capability_match.py decline PLUGIN [--repo DIR] [--undo]
+    capability_match.py dismiss PLUGIN --session KEY [--repo DIR]
 
 A plugin describes when it is relevant in a `discovery` block, inside its `specialist.json` or in a
 `discovery.json` at its root: realistic requests that need it (`intents`), realistic requests that
 share its vocabulary but do not (`negatives`), phrases that alone indicate the domain (`strong`),
-ambiguous terms that count only beside other evidence (`weak`) and repo file globs that show the
-project uses the technology (`stack`). There is no second registry: the plugin owns its block.
+ambiguous terms that count only beside other evidence (`weak`), repo file globs that show the
+project uses the technology (`stack`) and, optionally, regular expressions for diagnostic and plan
+formats (`patterns`). There is no second registry: the plugin owns its block.
 
-The score of a request against a plugin combines five signals as a noisy-or:
+`decline` records a persistent project decline in `.claude/pro-dev.json` (shared with the team, used
+only when the person says not to suggest a plugin for this project). `dismiss` is a personal "not now":
+session-scoped, kept in the private state folder, never written into the project.
+
+An install record counts for a project when it is user scope, or when its projectPath resolves to the
+project root (or, in a linked worktree, the main checkout of the same repository); see `covers`.
+
+The score of a request against a plugin combines six signals as a noisy-or:
 
   a. similarity: TF-IDF cosine of the request to the plugin's intents against its negatives, with
      unigrams and unordered bigrams; a request closer to a negative than to any intent scores low
@@ -20,6 +29,7 @@ The score of a request against a plugin combines five signals as a noisy-or:
   c. weak terms, counted only when a, b, d or e already supports the plugin
   d. stack globs that match a file the repository tracks (git ls-files, cached per repo and HEAD)
   e. files the request names that match a stack or trigger glob
+  f. session context: the plugin's domain was the subject of a recent turn (the caller passes it in)
 
 Standard library only, no network and no model. Reads `installed_plugins.json` and the marketplace
 clone and never runs `claude`. `suggest` and `list` print text or JSON on stdout and exit 0; bad
@@ -166,6 +176,20 @@ GENERIC = [
     "Open a pull request for this branch",
     "Debounce the search input",
     "Why is my git rebase failing",
+    "Add a copy button next to the code sample",
+    "Parse the id from the URL in the checkout script",
+]
+
+# Chatter that carries no subject: acknowledgements and go-aheads. Like GENERIC it is a shared negative, but
+# unlike a coding request it does not mean the subject changed, so it never clears the session context.
+CHATTER = [
+    "Ok sounds good, go ahead with that",
+    "Yes please continue with the plan",
+    "Right, that works for us too",
+    "Thanks, that looks good to me",
+    "Great, go on and do the next step",
+    "Okay, let's go with option two then",
+    "Sure, do that and show me the result",
 ]
 
 
@@ -256,13 +280,45 @@ def str_list(v, cap=200, limit=80):
     return out
 
 
+MAX_PATTERNS = 12
+PATTERN_CAP = 100
+_NESTED_QUANT = re.compile(r"\)[*+{]|\\[1-9]")
+
+
+def safe_pattern(raw):
+    """A compiled case-insensitive regex from a plugin's `patterns` entry, or None when it is unsafe.
+
+    Patterns recognise diagnostic and plan formats a phrase list cannot ("TS2322", "Seq Scan on orders").
+    A pattern is cut to 100 characters, may not repeat a group (the shape of a catastrophic
+    backtrack) or use a back reference, and runs against at most 2000 characters of the request."""
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > PATTERN_CAP or _NESTED_QUANT.search(raw):
+        return None
+    try:
+        return re.compile(raw, re.I)
+    except re.error:
+        return None
+
+
+def pattern_list(v):
+    """[(regex source, why)] from entries that are a pattern string or {"re": ..., "why": ...}."""
+    out = []
+    for x in v if isinstance(v, list) else []:
+        src, why = (x.get("re"), x.get("why")) if isinstance(x, dict) else (x, None)
+        if safe_pattern(src):
+            out.append((src, clean(why, 60) or "a diagnostic format of this domain"))
+        if len(out) >= MAX_PATTERNS:
+            break
+    return out
+
+
 def normalize_discovery(raw):
-    """The discovery block as five lists of strings, or None when it holds nothing usable."""
+    """The discovery block as five lists of strings plus its patterns, or None when it holds nothing usable."""
     if not isinstance(raw, dict):
         return None
     caps = {"intents": 200, "negatives": 200, "strong": 60, "weak": 60, "stack": 80}
     d = {k: str_list(raw.get(k), caps[k]) for k in caps}
-    if not d["intents"] and not d["strong"]:
+    d["patterns"] = pattern_list(raw.get("patterns"))
+    if not d["intents"] and not d["strong"] and not d["patterns"]:
         return None
     return d
 
@@ -380,7 +436,7 @@ def sentences(text):
 
 
 def build_corpus(cands):
-    docs = [tokens(g) for g in GENERIC]
+    docs = [tokens(g) for g in GENERIC + CHATTER]
     for c in cands:
         docs += [tokens(s) for s in c["intents"] + c["negatives"]]
     return Corpus(docs)
@@ -389,7 +445,9 @@ def build_corpus(cands):
 def prepare(cands):
     """Vectorise every intent, negative and generic request once."""
     corpus = build_corpus(cands)
-    prepared = {"corpus": corpus, "generic": [corpus.vec(tokens(g)) for g in GENERIC], "by": {}}
+    prepared = {"corpus": corpus, "generic": [corpus.vec(tokens(g)) for g in GENERIC + CHATTER],
+                "chatter": [corpus.vec(tokens(g)) for g in CHATTER],
+                "chores": [corpus.vec(tokens(g)) for g in GENERIC], "by": {}}
     for c in cands:
         prepared["by"][c["plugin"]] = {
             "intents": [(s, corpus.vec(tokens(s))) for s in c["intents"]],
@@ -449,8 +507,21 @@ def mentioned_files(text):
     return out
 
 
-def score(prompt, cand, prepared, stack_hits=None, files=None):
-    """(confidence 0..1, reason, parts) of a prompt against one candidate."""
+# Words that mark a request as writing or presentation work (a badge, a blog post, page copy). A technology
+# named in such a request is the subject of the text, not a design question, so a lone mention counts for less.
+COPY_CUES = frozenset(tokens("readme badge blog announce announcement hero tagline headline newsletter changelog "
+                             "logo caption tweet linkedin slogan copywriting"))
+COPY_DAMPING = 0.4
+
+CONTEXT_WEIGHT = 0.6  # what a recent turn about the same domain adds to an ambiguous follow-up
+
+
+def score(prompt, cand, prepared, stack_hits=None, files=None, context=False):
+    """(confidence 0..1, reason, parts) of a prompt against one candidate.
+
+    `context` is True when a recent turn of this session was about the candidate's domain. It lets weak
+    terms count and adds evidence to a follow-up that holds one of the domain's weak (ambiguous) terms and
+    is not nearer to a negative; a prompt with no such term gets nothing from it."""
     prompt = (prompt or "")[:2000]
     ptoks, pall = tokens(prompt), tokens(prompt, keep_stop=True)
     # a chunk of one word has no context, so it never counts as similar to an intent
@@ -465,11 +536,16 @@ def score(prompt, cand, prepared, stack_hits=None, files=None):
                 seen = [s for s in seen if not s <= wt]
                 seen.append(wt)
                 strong.append(ph)
-    s = 0.0 if not strong else min(1.0, 0.65 + 0.15 * (len(strong) - 1))
+    shapes = [why for src, why in cand.get("patterns", []) if re.search(src, prompt)]
+    n_strong = len(strong) + len(shapes)
+    s = 0.0 if not n_strong else min(1.0, 0.65 + 0.15 * (n_strong - 1))
     if killed:
-        s *= 0.45 if len(strong) < 2 else 0.8
+        s *= 0.45 if n_strong < 2 else 0.8
+    elif n_strong == 1 and not shapes and a < 0.3 and COPY_CUES & set(ptoks):
+        s *= COPY_DAMPING
 
-    weak = [w for w in cand["weak"] if phrase_hit(ptoks, w, pall)]
+    weak_hits = [w for w in cand["weak"] if phrase_hit(ptoks, w, pall)]
+    weak = weak_hits
     stack_hits = stack_hits or []
     st = 0.12 if stack_hits else 0.0
 
@@ -481,26 +557,32 @@ def score(prompt, cand, prepared, stack_hits=None, files=None):
             fhits.append(f)
     fs = 0.45 if fhits else 0.0
 
-    support = a >= 0.15 or s > 0 or fs > 0 or st > 0
+    footing = bool(weak_hits)
+    cx = CONTEXT_WEIGHT if context and footing and not killed else 0.0
+    support = a >= 0.15 or s > 0 or fs > 0 or st > 0 or cx > 0
     w = min(0.2, 0.1 * len(weak)) if support and weak and not killed else 0.0
 
-    parts = {"similarity": round(a, 3), "strong": strong, "weak": weak if w else [],
-             "stack": stack_hits[:3], "files": fhits[:3], "negative": killed,
-             "whole_negative": whole_neg}
-    conf = 1.0 - (1.0 - 0.85 * a) * (1.0 - s) * (1.0 - w) * (1.0 - fs) * (1.0 - (st if (a > 0.1 or s or w) else 0.0))
-    if killed and not strong:
+    parts = {"similarity": round(a, 3), "strong": strong, "patterns": shapes, "weak": weak if w else [],
+             "weakHits": weak_hits, "stack": stack_hits[:3], "files": fhits[:3], "negative": killed,
+             "whole_negative": whole_neg, "context": cx > 0}
+    conf = 1.0 - (1.0 - 0.85 * a) * (1.0 - s) * (1.0 - w) * (1.0 - fs) * (1.0 - cx) * (1.0 - (st if (a > 0.1 or s or w) else 0.0))
+    if killed and not n_strong:
         conf *= 0.6
     conf = round(max(0.0, min(1.0, conf)), 3)
 
     bits = []
     if strong:
         bits.append("mentions " + ", ".join('"%s"' % x for x in strong[:3]))
+    if shapes:
+        bits.append("looks like " + ", ".join(shapes[:2]))
     if fhits:
         bits.append("names " + ", ".join(fhits[:2]))
     if intent and a >= 0.35:
         bits.append('reads like "%s"' % intent[:70])
     if weak and w:
         bits.append("with " + ", ".join('"%s"' % x for x in weak[:2]))
+    if cx:
+        bits.append("follows a recent %s question" % cand["domain"])
     if stack_hits and st:
         bits.append("repo has " + ", ".join(stack_hits[:2]))
     reason = "; ".join(bits) if bits else "weak match"
@@ -536,7 +618,7 @@ def score_document(text, cand, prepared, stack_hits=None):
         c, r, parts = score(chunk, cand, prepared, stack_hits, files=[])
         if parts["whole_negative"]:
             continue
-        n = len(parts["strong"]) + (1 if parts["stack"] else 0)
+        n = len(parts["strong"]) + len(parts["patterns"]) + (1 if parts["stack"] else 0)
         if n:
             # similarity is another signal only when it holds without the strong phrases' own words
             masked = {t for ph in parts["strong"] for t in tokens(ph)}
@@ -550,15 +632,34 @@ def score_document(text, cand, prepared, stack_hits=None):
     return round(best, 3), reason, sig
 
 
-def rank(prompt, cands, stack_by_plugin=None, floor=0.0):
-    """Candidates ranked by confidence, each with its reason, best first."""
+def is_chatter(prompt, prepared):
+    """True when a prompt is an acknowledgement or a go-ahead and nothing else."""
+    q = prepared["corpus"].vec(tokens((prompt or "")[:300]))
+    return bool(q) and max([cosine(q, v) for v in prepared["chatter"]] + [0.0]) >= 0.5
+
+
+CHORE_SIM = 0.2
+
+
+def is_chore(prompt, prepared):
+    """True when a prompt reads like an ordinary coding chore (a button, a rename, a typo): a clear signal
+    that the subject is not a specialist domain."""
+    q = prepared["corpus"].vec(tokens((prompt or "")[:300]))
+    return bool(q) and max([cosine(q, v) for v in prepared["chores"]] + [0.0]) >= CHORE_SIM
+
+
+def rank(prompt, cands, stack_by_plugin=None, floor=0.0, context=None, prepared=None):
+    """Candidates ranked by confidence, each with its reason, best first.
+
+    `context` is the set of plugin names whose domain a recent turn of the session was about."""
     if not cands:
         return []
-    prepared = prepare(cands)
+    prepared = prepared or prepare(cands)
     files = mentioned_files((prompt or "")[:4000])
     out = []
     for c in cands:
-        conf, reason, parts = score(prompt, c, prepared, (stack_by_plugin or {}).get(c["plugin"]), files)
+        conf, reason, parts = score(prompt, c, prepared, (stack_by_plugin or {}).get(c["plugin"]), files,
+                                    context=c["plugin"] in (context or ()))
         if conf >= floor:
             # an exact domain phrase is better evidence than word overlap, so it breaks near ties
             bonus = 0.1 if parts["strong"] else 0.0
@@ -648,18 +749,29 @@ def is_under(path, ancestor):
     return path == ancestor or path.startswith(ancestor.rstrip(os.sep) + os.sep)
 
 
+def project_roots(repo):
+    """The project roots an install record can belong to: this project's root and, in a linked worktree, the
+    main checkout of the same repository. A nested independent repository has its own root, so the folder
+    above it is not one of its roots and it is not one of the folder's."""
+    real = os.path.realpath(repo)
+    return list(dict.fromkeys((real, os.path.realpath(main_checkout(real)))))
+
+
 def covers(entry, roots):
+    """True when an install record belongs to this project. A user-scope record counts everywhere. A project
+    or local record counts only when its projectPath resolves to one of `roots` exactly: a record for a parent
+    folder, a sibling, a nested repository or a worktree of this repository does not leak in."""
     if entry.get("scope") == "user":
         return True
     pp = entry.get("projectPath")
     if not isinstance(pp, str) or not pp:
         return False
-    real = os.path.realpath(pp)
-    return any(is_under(r, real) or is_under(real, r) for r in roots)
+    return os.path.realpath(pp) in roots
 
 
 def enabled_map(repo):
-    """(merged enabledPlugins, ok) from user, project and local settings; later files win.
+    """(merged enabledPlugins, ok) from user, project and local settings. An explicit false in any of them wins:
+    a plugin the person switched off anywhere is never suggested or named as active.
 
     ok is False when a settings file exists and cannot be read, in which case a plugin may be switched
     off in it and nobody should be told to install or use one."""
@@ -673,7 +785,9 @@ def enabled_map(repo):
         ok = ok and readable
         ep = data.get("enabledPlugins") if isinstance(data, dict) else None
         if isinstance(ep, dict):
-            merged.update({k: v for k, v in ep.items() if isinstance(v, bool)})
+            for k, v in ep.items():
+                if isinstance(v, bool):
+                    merged[k] = False if merged.get(k) is False else v
     return merged, ok
 
 
@@ -716,7 +830,7 @@ def installs(repo):
     plugins = data.get("plugins") if isinstance(data, dict) else None
     if not isinstance(plugins, dict):
         return {"source": "none", "known": False, "settingsOk": True, "installed": {}, "off": set()}
-    roots = list(dict.fromkeys((repo, main_checkout(repo))))
+    roots = project_roots(repo)
     flags, settings_ok = enabled_map(repo)
     inst = {}
     # a plugin switched off in settings is off whether or not it has an install record here
@@ -1083,6 +1197,65 @@ def set_declined(repo, plugin, undo=False):
     return True, "%s %s in %s" % (plugin, "no longer declined" if undo else "declined", CONFIG_FILE)
 
 
+def _count(v, lo=0, hi=1000):
+    """An int in [lo, hi] from a config value, else None. A bool is not a number here."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v):
+        return None
+    return int(v) if lo <= v <= hi else None
+
+
+def discovery_settings(repo):
+    """{"max": int|None, "notes": int|None, "window": int|None} from `discovery` in `.claude/pro-dev.json`.
+
+    `max` caps the suggestions of one session (no cap when absent). `notes` and `window` set the noise
+    budget: at most that many notes in any run of that many prompts. A missing or bad value is None, so the
+    caller's default applies."""
+    data, malformed = read_config(repo)
+    d = {} if malformed else data.get("discovery")
+    d = d if isinstance(d, dict) else {}
+    b = d.get("budget") if isinstance(d.get("budget"), dict) else {}
+    return {"max": _count(d.get("maxPerSession")), "notes": _count(b.get("notes")), "window": _count(b.get("window"), 1)}
+
+
+SESSION_KEY_RE = re.compile(r"[0-9a-f]{16}")
+
+
+def session_key(repo, sid):
+    return digest(sid or "", repo)
+
+
+def dismiss(repo, plugin, key):
+    """A personal "not now": the plugin is not suggested again in this session and its pending note for the
+    session is dropped. Private state only; nothing is written into the project. Returns (changed, message)."""
+    if not NAME_RE.fullmatch(plugin or ""):
+        return False, "not a plugin name: %r" % plugin
+    if not SESSION_KEY_RE.fullmatch(key or ""):
+        return False, "not a session key: %r" % key
+    sd = state_dir()
+    if not sd:
+        return False, "no private state folder is available; nothing was recorded"
+    path = os.path.join(sd, "session-%s.json" % key)
+    state = read_json(path)
+    state = state if isinstance(state, dict) else {}
+    dismissed = state.get("dismissed") if isinstance(state.get("dismissed"), dict) else {}
+    dismissed[plugin] = time.time()
+    state["dismissed"] = dismissed
+    ok = write_json_atomic(path, state)
+    pend = os.path.join(sd, "pending-%s-%s.json" % (digest(repo), plugin))
+    raw = read_json(pend)
+    if isinstance(raw, dict) and isinstance(raw.get("entries"), list):
+        left = [e for e in raw["entries"] if not (isinstance(e, dict) and e.get("key") == key)]
+        if len(left) != len(raw["entries"]):
+            if left:
+                write_json_atomic(pend, {"plugin": plugin, "entries": left})
+            else:
+                try:
+                    os.unlink(pend)
+                except OSError:
+                    pass
+    return ok, ("%s will not be suggested again in this session; nothing was written to the project" % plugin) if ok else "could not record the choice"
+
+
 # ---------- commands ----------
 
 def status_rows(repo):
@@ -1183,6 +1356,10 @@ def build_parser():
     d.add_argument("plugin")
     d.add_argument("--repo", default=None)
     d.add_argument("--undo", action="store_true")
+    n = sub.add_parser("dismiss")
+    n.add_argument("plugin")
+    n.add_argument("--session", required=True)
+    n.add_argument("--repo", default=None)
     return ap
 
 
@@ -1199,6 +1376,10 @@ def main(argv):
     WORK_REPO = repo
     if a.cmd == "decline":
         changed, msg = set_declined(repo, a.plugin, a.undo)
+        print(msg)
+        return 0
+    if a.cmd == "dismiss":
+        changed, msg = dismiss(repo, a.plugin, a.session)
         print(msg)
         return 0
     out = cmd_list(repo) if a.cmd == "list" else cmd_suggest(repo, a.prompt, a.min_confidence)
