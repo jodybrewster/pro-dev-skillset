@@ -82,6 +82,8 @@ Rules that hold across areas:
 - Every migration states how it is undone or why it can only be rolled forward.
 - A pool is sized from the database limit divided by the instance count, never from a guess of "more is faster".
 - A rename, a type change and a NOT NULL are each their own steps.
+- A holding rename is reversible and a committed `DROP` is not: after a drop the rollback is a tested restore with the rows written since reconciled, never a down migration ([safe-migrations.md](safe-migrations.md)).
+- A backfill on a live table races its writers: writers set the column first, the job fills only `NULL` rows and NOT NULL arrives through a `NOT VALID` check, a final sweep and a validate ([safe-migrations.md](safe-migrations.md)).
 
 ## Example: NOT NULL column on a large PostgreSQL table
 
@@ -95,14 +97,19 @@ It still takes a brief ACCESS EXCLUSIVE lock, so set `lock_timeout` and retry so
 Deploy the code that writes the column, then build any index as in step 7 below.
 
 Path B, a volatile default, a value computed from other columns, an older version or another engine.
+The table keeps taking writes during the backfill, so step 2 below must be live before step 3 starts and the full race analysis is in [safe-migrations.md](safe-migrations.md).
 Here the default is the premise: each row gets `now()`, `gen_random_uuid()` or a value derived from existing columns, such as `fulfilment_state` from `shipped_at` and `paid_at`.
 A one-statement add can rewrite the table under an exclusive lock for the whole rewrite.
 
 1. Expand: add the column nullable with no default, which is a metadata-only change.
    Set `lock_timeout` as in Path A.
 2. Deploy code that writes the new column on every insert and update and tolerates null on read.
-3. Backfill existing rows in batches by primary key range, each in its own short transaction, with a pause between batches and a check of replica lag.
-4. Add a `CHECK (fulfilment_state IS NOT NULL) NOT VALID` constraint, then `VALIDATE CONSTRAINT`, which does not block writes.
+3. Backfill existing rows in batches by primary key range, each in its own short transaction and each guarded with `WHERE fulfilment_state IS NULL` so it never overwrites a value a writer set.
+   Pause between batches and check replica lag.
+   Loop on the count of NULL rows, not on a key high-water mark.
+4. Add a `CHECK (fulfilment_state IS NOT NULL) NOT VALID` constraint once the previous release has drained.
+   It refuses new NULLs from then on.
+   Sweep the rows that arrived since the backfill ended, then run `VALIDATE CONSTRAINT`, which does not block writes.
 5. Set NOT NULL.
    On current PostgreSQL versions a validated check constraint lets the engine skip the full table scan: check current documentation for the version in use.
    Drop the redundant check afterward.
@@ -111,7 +118,9 @@ A one-statement add can rewrite the table under an exclusive lock for the whole 
 
 Rollback: on Path A drop the column.
 On Path B steps 1 to 3 are undone by dropping the column or ignoring it.
-After step 5 the rollback is to drop the constraint, which is safe.
+After step 4 the rollback is to drop the check constraint, which is safe.
+After step 5 the check is gone, so the rollback is `ALTER TABLE ... ALTER COLUMN ... DROP NOT NULL`, which is also safe.
+Dropping the old column or table later is a different kind of step: rename it aside first, because a committed drop can only be undone by a restore.
 Verification: run the whole sequence on a copy of production data, watch lock waits and replica lag while it runs and record the longest lock held.
 For SQL Server and MySQL, check current documentation for which column adds are metadata-only.
 The full table of steps per risky change is in [safe-migrations.md](safe-migrations.md).

@@ -69,6 +69,22 @@ Restore time grows with data size, so a drill from last year proves less each mo
 - To recover one table or a few rows, restore to a side database and copy the rows back.
   Plan the merge, since live data changed after the damage.
 
+## After a destructive loss
+
+A committed `DROP`, a bad `DELETE` or an overwrite is recovered by a restore, not by a migration down.
+A holding rename (the object renamed aside with its data intact) is reversible by renaming back and is not this case.
+The recovery has five parts:
+
+1. Restore to a scratch target, never over the live database and time it.
+2. Use point-in-time restore where the engine or service gives it: PostgreSQL with a base backup and archived write-ahead log, SQL Server with the full recovery model and log backups (`RESTORE LOG ... WITH STOPAT`) or a managed service inside its retention window.
+   Say what the recovery point is when none exists.
+3. Pick the target time just before the damage.
+4. Reconcile the rows written after the restore point, because the live database kept taking writes: copy only the lost rows back by key or cut over and replay the later writes from a log, queue or outbox.
+   Count the rows in the window and name an owner for each gap.
+5. Verify before re-pointing traffic: row counts and checksums, constraints and indexes, sequences set above the largest restored key and a smoke test of the application against the restored copy.
+
+The migration-side view, with a worked case, is in `database-engineering` under safe migrations.
+
 ## Gaps that are usually Blocker or Major
 
 - No restore ever recorded.
