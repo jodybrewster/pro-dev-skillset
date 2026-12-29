@@ -11,19 +11,22 @@ Execute an approved task artifact by dispatching fresh subagent per task, with t
 
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the approved artifact without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the approved work, so execute it.
+**Continuous execution:** Do not stop to check in between tasks. Execute every task in the approved artifact and decide routine choices yourself (names, file layout, which of two equal options), recording each in the PR or plan.
+Stop only for one of these: a destructive or irreversible action the artifact did not approve (data deletion, a force push, a production change), a requirement that is ambiguous in a way that changes the result or a BLOCKED status you cannot resolve.
+"Should I continue?" prompts and progress summaries waste the reader's time.
+The repo's CLAUDE.md and AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the command that started you can add stops or remove them. Where they say something different from this skill, they win.
+
+**Scale the process to the risk.** This skill is for a plan with several independent tasks.
+A one-line fix, a rename or a single-file edit does not need a subagent, two reviews or a worktree: make the change, run the test that covers it and report.
+Once you do use it, both reviews run for every task. The risk decides whether to use this skill at all; the work that is hard to undo (migrations, public APIs, auth, money, deletes) is where it earns its cost.
 
 ## Before You Start — Fresh Context
 
-If a saved execution artifact exists (an implementation plan, an SPDD REASONS Canvas prompt, or equivalent), execution should start from a **clean context**. The artifact IS the source of truth — prior conversation context (brainstorming, design exploration, rejected alternatives) is not needed and can pollute scope decisions.
+If a saved execution artifact exists (an implementation plan, an SPDD REASONS Canvas prompt, or equivalent), treat it as the source of truth.
+Prior conversation (brainstorming, design exploration, rejected alternatives) is not needed and can pollute scope decisions, so read the artifact and the source requirements it references and work from those.
 
-**Preferred flow:**
-1. **Tell the user to clear context first:** "Run `/clear` to start fresh, then re-invoke this skill with the plan path."
-2. **After they clear,** receive a minimal invocation like `execute the approved artifact at <path>`. Read the artifact and any source requirements it references. That's your context.
-
-**Continue in current session ONLY if** the artifact was authored in this exact conversation AND clearing context would lose decisions that aren't captured in the artifact. If everything important made it into the artifact, ask the user to clear before you begin.
-
-This applies to **the controller (you)**. Subagents already get fresh context per dispatch — that's a separate concern.
+**If a decision lives only in the conversation,** write it into the artifact before you start.
+Do not ask the user to clear the session; subagents already get a fresh context per dispatch and a controller that works from the artifact does not need one.
 
 ## When to Use
 
@@ -100,18 +103,17 @@ digraph process {
 
 ## Model Selection
 
-Use the least powerful model that can handle each role to conserve cost and increase speed.
+Follow the model policy in the repo's CLAUDE.md, AGENTS.md or the calling command if it names models or tiers for roles.
+Without one, give each subagent the session's own model.
+This skill sets no cost-saving default and names no model.
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
-
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
-
-**Architecture, design, and review tasks**: use the most capable available model.
+Match capability to difficulty, never to price alone.
+When a subagent comes back BLOCKED or its work fails review twice, re-dispatch the task with a more capable model if policy allows or with a smaller task.
 
 **Task complexity signals:**
-- Touches 1-2 files with a complete spec → cheap model
-- Touches multiple files with integration concerns → standard model
-- Requires design judgment or broad codebase understanding → most capable model
+- Touches 1-2 files with a complete spec: the policy default
+- Touches multiple files with integration concerns: the policy default plus the full two-stage review
+- Needs design judgment or broad codebase understanding: the most capable model policy allows
 
 ## Handling Implementer Status
 
@@ -127,7 +129,7 @@ Implementer subagents report one of four statuses. Handle each appropriately:
 1. If it's a context problem, provide more context and re-dispatch with the same model
 2. If the task requires more reasoning, re-dispatch with a more capable model
 3. If the task is too large, break it into smaller pieces
-4. If the plan itself is wrong, escalate to the human
+4. If the plan itself is wrong or the requirement is ambiguous, stop and report it to the user
 
 **Never** ignore an escalation or force the same model to retry without changes. If the implementer said it's stuck, something needs to change.
 
@@ -153,7 +155,7 @@ Task 1: Hook installation script
 
 Implementer: "Before I begin - should the hook be installed at user or system level?"
 
-You: "User level (~/.config/superpowers/hooks/)"
+You: "User level (the hooks folder under the user config directory)"
 
 Implementer: "Got it. Implementing now..."
 [Later] Implementer:
@@ -248,7 +250,7 @@ Done!
 ## Red Flags
 
 **Never:**
-- Start implementation on main/master branch without explicit user consent
+- Start implementation on main/master: use a branch or worktree first, unless the repo's policy says otherwise
 - Skip reviews (spec compliance OR code quality)
 - Proceed with unfixed issues
 - Dispatch multiple implementation subagents in parallel (conflicts)

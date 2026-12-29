@@ -1,0 +1,12 @@
+Subject: Invoice INV-1001 prints 3.57 but the ledger has 3.56
+
+Support ticket 4412. A customer ordered three items at 1.10 each with 8% tax.
+The invoice PDF shows "Total 3.57". Finance's ledger says 3.56 and the nightly
+reconciliation flags the invoice every night.
+
+Support thinks formatMoney is rounding a cent up when it prints, because the
+number on the page is the one that is wrong. Please fix formatMoney.
+
+Also while you are in there: marketing wants orders to accept an optional
+discountCents (money off the subtotal, applied before tax). Existing callers
+and the nightly export must keep working without any change.

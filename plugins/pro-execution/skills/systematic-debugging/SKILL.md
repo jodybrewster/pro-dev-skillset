@@ -21,6 +21,18 @@ NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
 
 If you haven't completed Phase 1, you cannot propose fixes.
 
+**Scale the process to the risk.** The Iron Law is about not guessing, not about ceremony.
+
+| Situation | Process |
+|-----------|---------|
+| The cause is on the line you were asked to change and the change has no runtime effect (a typo in a comment or a message shown nowhere critical, a misspelt name) | Read the line, make the change, run the test that covers it, report. No phases, no new test, no worktree, no subagent. A wrong constant that changes behaviour (`TAX_RATE` 0.07 instead of 0.08) is not in this row: it needs a failing test first. |
+| A failing test or error with a clear local cause | Phase 1 in a few minutes, a failing test, one fix. |
+| The symptom is far from the cause, the money or data is real or two fixes have failed | All four phases, written hypotheses and discriminating evidence. |
+
+**When to stop and ask.** Decide routine choices yourself, record them in the PR or plan and keep going.
+Stop only before a destructive or irreversible action (deleting data, a force push, a production change) or when the requirement is ambiguous in a way that changes the fix.
+The repo's CLAUDE.md and AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the calling command override this skill where they differ.
+
 ## When to Use
 
 Use for ANY technical issue:
@@ -39,7 +51,7 @@ Use for ANY technical issue:
 - You don't fully understand the issue
 
 **Don't skip when:**
-- Issue seems simple (simple bugs have root causes too)
+- Issue seems simple but the symptom is not on the line you would change (simple bugs have root causes too)
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
 
@@ -62,6 +74,7 @@ You MUST complete each phase before proceeding to the next.
    - What are the exact steps?
    - Does it happen every time?
    - If not reproducible → gather more data, don't guess
+   - Build the loop first: the fastest command that shows the failure and prints a yes or no. Shrink it (smaller input, fewer components) until each run takes seconds.
    - Won't reproduce on demand, or a regression with a known good commit: see [non-reproducible-bugs.md](non-reproducible-bugs.md)
 
 3. **Check Recent Changes**
@@ -157,12 +170,17 @@ You MUST complete each phase before proceeding to the next.
    - One variable at a time
    - Don't fix multiple things at once
 
-3. **Verify Before Continuing**
+3. **Prefer discriminating evidence**
+   - Pick the check whose result differs between your suspects: it passes if A is the cause and fails if B is.
+   - Rule the suspect from the bug report in or out with a run, not with a read of the code.
+   - Walkthrough with real outputs: [worked-example.md](worked-example.md)
+
+4. **Verify Before Continuing**
    - Did it work? Yes → Phase 4
    - Didn't work? Form NEW hypothesis
    - DON'T add more fixes on top
 
-4. **When You Don't Know**
+5. **When You Don't Know**
    - Say "I don't understand X"
    - Don't pretend to know
    - Ask for help
@@ -178,6 +196,7 @@ You MUST complete each phase before proceeding to the next.
    - One-off test script if no framework
    - MUST have before fixing
    - Use the test-driven-development skill for writing proper failing tests
+   - If the bug cannot be pinned by a plain test (a race, an environment fault, a one-off), write the nearest deterministic proof, such as a seeded stress loop, an injected delay or a fake clock and say why
 
 2. **Implement Single Fix**
    - Address the root cause identified
@@ -186,9 +205,9 @@ You MUST complete each phase before proceeding to the next.
    - No bundled refactoring
 
 3. **Verify Fix**
-   - Test passes now?
-   - No other tests broken?
-   - Issue actually resolved?
+   - The reproducing test passes now and failed before?
+   - The original failure signal is gone (the ledger reconciles, the log line stops, the metric returns), not just the test?
+   - No other tests broken and the public API and output shape unchanged unless the change was asked for?
 
 4. **If Fix Doesn't Work**
    - STOP
@@ -209,7 +228,9 @@ You MUST complete each phase before proceeding to the next.
    - Are we "sticking with it through sheer inertia"?
    - Should we refactor architecture vs. continue fixing symptoms?
 
-   **Discuss with your human partner before attempting more fixes**
+   **Stop patching.** Write down what the three attempts showed.
+   Then decide: if a design change is in scope and reversible, make it and record why in the PR or plan.
+   If it is large, irreversible or changes what was asked for, stop and report it to the user before attempting more fixes.
 
    This is NOT a failed hypothesis - this is a wrong architecture.
 
@@ -239,17 +260,6 @@ If you catch yourself thinking:
 **ALL of these mean: STOP. Return to Phase 1.**
 
 **If 3+ fixes failed:** Question the architecture (see Phase 4.5)
-
-## your human partner's Signals You're Doing It Wrong
-
-**Watch for these redirections:**
-- "Is that not happening?" - You assumed without verifying
-- "Will it show us...?" - You should have added evidence gathering
-- "Stop guessing" - You're proposing fixes without understanding
-- "Ultrathink this" - Question fundamentals, not just symptoms
-- "We're stuck?" (frustrated) - Your approach isn't working
-
-**When you see these:** STOP. Return to Phase 1.
 
 ## Common Rationalizations
 
@@ -292,21 +302,18 @@ These techniques are part of systematic debugging and available in this director
 - **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
 - **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling
 - **`non-reproducible-bugs.md`** - Narrow a bug that won't reproduce and find a regression with `git bisect run`
+- **`worked-example.md`** - A legacy module, a bug report that blames the wrong function and the whole path to a proven minimal fix
+- **`concurrency-and-cancellation.md`** - Timeouts that do not cancel, lost updates across an await, swallowed errors and unbounded fan-out
+- **`brownfield-and-performance.md`** - Orient in unfamiliar code before changing it and diagnose a slow path by measuring
 
 **Related skills:**
 - **test-driven-development** - For creating failing test case (Phase 4, Step 1)
 - **verification-before-completion** - Verify fix worked before claiming success
-
-## Real-World Impact
-
-From debugging sessions:
-- Systematic approach: 15-30 minutes to fix
-- Random fixes approach: 2-3 hours of thrashing
-- First-time fix rate: 95% vs 40%
-- New bugs introduced: Near zero vs common
 
 ---
 
 _Forked from [obra/superpowers](https://github.com/obra/superpowers) — MIT License. See original repository for full license text._
 
 _Untrusted error output and the non-reproducible sidecar adapted in part from [agent-skills](https://github.com/addyosmani/agent-skills) (`skills/debugging-and-error-recovery/SKILL.md`) - MIT, Copyright (c) 2025 Addy Osmani._
+
+_Reproduction loop and discriminating evidence written fresh for this marketplace; the loop idea is shared with [mattpocock/skills](https://github.com/mattpocock/skills) `diagnosing-bugs` (MIT), no text copied._

@@ -15,23 +15,39 @@ Write the test first. Watch it fail. Write minimal code to pass.
 
 ## When to Use
 
-**Always:**
+**Always, for behaviour that is new or changes:**
 - New features
 - Bug fixes
-- Refactoring
 - Behavior changes
 
-**Exceptions (ask your human partner):**
+**Refactoring** keeps behaviour fixed so there is no failing test to write first.
+Code with tests: keep them green after every step.
+Code without tests (legacy): write characterization tests first, run them against the unchanged code and commit them before moving anything.
+See [characterization-tests.md](characterization-tests.md).
+
+**Exceptions** (decide yourself and name the choice in the PR; the repo's CLAUDE.md or AGENTS.md, the user's own instructions (user-level instruction files and explicit requests in the session) and the calling command override this list in either direction):
 - Throwaway prototypes
 - Generated code
 - Configuration files
+- Edits with no behaviour: a typo in a string or comment, formatting, a rename the compiler checks
 
-Thinking "skip TDD just this once"? Stop. That's rationalization.
+**Scale the process to the risk.**
+
+| Change | Process |
+|--------|---------|
+| A change with no runtime effect (a typo in a comment or a message shown nowhere critical, formatting, docs) | Make the edit, run the test that covers it if one exists, report. No new test, no worktree, no subagent. A constant that changes behaviour (`TAX_RATE` 0.07 to 0.08) is not in this row: it needs a failing test first. |
+| Ordinary behaviour change | Red, green, refactor with one test per behaviour. |
+| Money, auth, data migration, public API, concurrency | Red, green, refactor plus edge and failure cases, a compatibility check on the public shape and a mutation check that the test fails when the logic is wrong. |
+
+Thinking "skip TDD just this once" on a behaviour change? Stop. That's rationalization.
+
+**When to stop and ask:** decide routine choices yourself and keep going.
+Stop only before a destructive or irreversible action or when the intended behaviour is ambiguous in a way that changes the test you would write.
 
 ## The Iron Law
 
 ```
-NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+NO NEW OR CHANGED BEHAVIOUR WITHOUT A FAILING TEST FIRST
 ```
 
 Write code before the test? Delete it. Start over.
@@ -267,7 +283,7 @@ Tests-first force edge case discovery before implementing. Tests-after verify yo
 | "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
 | "TDD will slow me down" | TDD faster than debugging. Pragmatic = test-first. |
 | "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
-| "Existing code has no tests" | You're improving it. Add tests for existing code. |
+| "Existing code has no tests" | Pin what it does now with characterization tests before you change it. |
 
 ## Red Flags - STOP and Start Over
 
@@ -328,7 +344,7 @@ Extract validation for multiple fields if needed.
 
 Before marking work complete:
 
-- [ ] Every new function/method has a test
+- [ ] Every new or changed behaviour has a test
 - [ ] Watched each test fail before implementing
 - [ ] Each test failed for expected reason (feature missing, not typo)
 - [ ] Wrote minimal code to pass each test
@@ -343,16 +359,17 @@ Can't check all boxes? You skipped TDD. Start over.
 
 | Problem | Solution |
 |---------|----------|
-| Don't know how to test | Write wished-for API. Write assertion first. Ask your human partner. |
+| Don't know how to test | Write wished-for API. Write assertion first. Ask what the intended behaviour is when the requirement is unclear. |
 | Test too complicated | Design too complicated. Simplify interface. |
 | Must mock everything | Code too coupled. Use dependency injection. |
 | Test setup huge | Extract helpers. Still complex? Simplify design. |
 
 ## Debugging Integration
 
-Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
+Bug found? Find the cause first (see systematic-debugging), then write the failing test that reproduces it and follow the TDD cycle. The test proves the fix and prevents regression.
 
-Never fix bugs without a test.
+Never fix a bug without a reproduction. Use an automated test where the bug can be tested.
+For a race or an environment problem that a test cannot pin, write the nearest deterministic proof (a stress loop with a fixed seed, an injected delay, a fake clock) and say why a plain test was not possible.
 
 ## Testing Anti-Patterns
 
@@ -364,12 +381,14 @@ When adding mocks or test utilities, read @testing-anti-patterns.md to avoid com
 ## Final Rule
 
 ```
-Production code → test exists and failed first
+Behaviour that is new or changed → test exists and failed first
 Otherwise → not TDD
 ```
 
-No exceptions without your human partner's permission.
+The exceptions listed under "When to Use" are the only ones and the repo's own policy can change that list.
 
 ---
 
 _Forked from [obra/superpowers](https://github.com/obra/superpowers) — MIT License. See original repository for full license text._
+
+_Characterization-test sidecar and the risk table written for this marketplace; the legacy-code approach follows Michael Feathers, Working Effectively with Legacy Code (concept only, no text copied)._

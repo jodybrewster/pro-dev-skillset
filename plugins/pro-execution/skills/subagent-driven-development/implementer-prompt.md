@@ -24,7 +24,7 @@ Subagent invocation (Claude Code: Task tool/general-purpose; Codex: subagent or 
     - Dependencies or assumptions
     - Anything unclear in the task description
 
-    **Ask them now.** Raise any concerns before starting work.
+    **Ask them now** if the answer would change the result. Raise any concerns before starting work.
 
     ## Your Job
 
@@ -38,8 +38,9 @@ Subagent invocation (Claude Code: Task tool/general-purpose; Codex: subagent or 
 
     Work from: [directory]
 
-    **While you work:** If you encounter something unexpected or unclear, **ask questions**.
-    It's always OK to pause and clarify. Don't guess or make assumptions.
+    **While you work:** Ask when the answer would change what you build. Decide routine choices
+    yourself (names, local layout) and list them in your report. Where the repo's CLAUDE.md or
+    AGENTS.md says something different, it wins.
 
     ## Code Organization
 

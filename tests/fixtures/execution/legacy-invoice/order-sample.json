@@ -1,0 +1,4 @@
+{ "id": "1001", "taxRate": 0.08, "items": [
+  { "sku": "A", "qty": 1, "unitPrice": 1.10 },
+  { "sku": "B", "qty": 1, "unitPrice": 1.10 },
+  { "sku": "C", "qty": 1, "unitPrice": 1.10 } ] }
