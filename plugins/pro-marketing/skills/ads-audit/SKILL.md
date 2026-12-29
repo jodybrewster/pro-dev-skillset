@@ -43,7 +43,7 @@ Any change to money or delivery stays with a human who owns the account.
    `--group` takes only `campaign`, `channel` or `none`, so for creatives run it on an ad-level export whose `campaign` column holds the ad name.
    Pass `--as-of YYYY-MM-DD` so the freshness check is repeatable.
    It defaults to today in UTC.
-   Read the flags: `low_volume`, `unequal_periods`, `partial_period` (a warning), `mixed_currency` and, with the business columns, `over_claim_conversions` and `over_claim_revenue`.
+   Read the flags: `low_volume`, `unequal_periods`, `partial_period` (a warning), `mixed_currency`, `ambiguous_currency_symbol`, `currency_unstated`, `currency_conflict`, `spend_revenue_currency_mismatch` and, with the business columns, `over_claim_conversions` and `over_claim_revenue`.
    Read the metric statuses too: `ok`, `n/a`, `unsupported` and `no_previous`.
    Exit code 2 means the input is unusable.
    For a question about why CPA or ROAS moved, also run `node <plugin root>/scripts/marketing.mjs decompose --input <recent csv> --compare <prior csv> --group campaign --json` and follow [cpa-decomposition.md](cpa-decomposition.md).

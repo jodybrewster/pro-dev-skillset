@@ -895,3 +895,293 @@ test("ab-test: guardrail counts above the visitors in their arm are an error", (
 });
 
 function round6(n) { return Math.round(n * 1e6) / 1e6; }
+
+// ---------------------------------------------------------------- currency: never one total across currencies
+
+const rep = (lines, extra = []) => json(["report", "--input", "-", ...extra], lines.join("\n") + "\n");
+const repMd = (lines, extra = []) => { const r = run(["report", "--input", "-", ...extra], lines.join("\n") + "\n"); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+const bucket = (d, label) => d.current.currencies.find((c) => c.currency === label);
+const codesOf = (d) => d.flags.map((f) => f.code);
+const SYMBOL_ONLY = "$ (symbol only)";
+
+test("currency: $100 and EUR 100 with no currency column are never summed into 200, in JSON or Markdown", () => {
+  const lines = ["campaign,spend", "A,$100", "B,€100"];
+  const d = rep(lines, ["--group", "none"]);
+  // each currency keeps its own subtotal and the raw cells stay as evidence
+  assert.deepEqual(d.current.currencies.map((c) => c.currency).sort(), ["EUR", SYMBOL_ONLY].sort());
+  assert.equal(bucket(d, "EUR").total.sums.spend, 100);
+  assert.equal(bucket(d, SYMBOL_ONLY).total.sums.spend, 100);
+  assert.deepEqual(bucket(d, SYMBOL_ONLY).evidence.raw_samples.spend, ["$100"]);
+  assert.deepEqual(bucket(d, "EUR").evidence.raw_samples.spend, ["€100"]);
+  // the symbol is not guessed into an ISO code; the euro sign names one currency
+  assert.equal(bucket(d, SYMBOL_ONLY).basis, "symbol_only");
+  assert.equal(bucket(d, "EUR").basis, "iso");
+  // no grand total, with the reason and the remedy
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.equal(d.current.money.grand_total.spend, undefined);
+  assert.match(d.current.money.grand_total.reason, /more than one currency/);
+  assert.match(d.current.money.grand_total.remedy, /currency column/);
+  assert.match(d.current.money.grand_total.remedy, /rate source and date/);
+  assert.ok(codesOf(d).includes("mixed_currency"));
+  assert.ok(codesOf(d).includes("ambiguous_currency_symbol"));
+  const text = JSON.stringify(d);
+  assert.doesNotMatch(text, /"spend": 200\b/, "no bucket or total holds 200");
+  assert.doesNotMatch(text, /"(USD|CAD|AUD)"/, "a dollar sign is never turned into an ISO code");
+  const md = repMd(lines, ["--group", "none"]);
+  assert.match(md, /Grand total: withheld/);
+  assert.match(md, /add a currency column/i);
+  assert.doesNotMatch(md, /\b200(\.00)?\b/);
+  assert.match(md, /\$100/, "the raw value shows as evidence");
+  assert.match(md, /€100/);
+});
+
+test("currency: the same split holds with the default campaign grouping", () => {
+  const d = rep(["campaign,spend", "A,$100", "B,€100"]);
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.doesNotMatch(JSON.stringify(d), /"spend": 200\b/);
+});
+
+test("currency: ISO codes written in the values split by code and are not ambiguous", () => {
+  const d = rep(["campaign,spend", "A,USD 100", "B,EUR 100", "C,100 usd"], ["--group", "none"]);
+  assert.equal(bucket(d, "USD").total.sums.spend, 200); // USD 100 and 100 usd are one currency
+  assert.equal(bucket(d, "EUR").total.sums.spend, 100);
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.ok(!codesOf(d).includes("ambiguous_currency_symbol"));
+  assert.ok(codesOf(d).includes("mixed_currency"));
+});
+
+test("currency: a symbol alone is never mapped to an ISO code for $, yen, pound or kr", () => {
+  for (const [sym, raw] of [["$", "$100"], ["¥", "¥100"], ["£", "£100"], ["kr", "100 kr"]]) {
+    const d = rep(["campaign,spend", `A,${raw}`], ["--group", "none"]);
+    const c = d.current.currencies[0];
+    assert.equal(c.basis, "symbol_only", sym);
+    assert.equal(c.currency, `${sym} (symbol only)`, sym);
+    assert.ok(codesOf(d).includes("ambiguous_currency_symbol"), sym);
+  }
+});
+
+test("currency: one ambiguous symbol used everywhere still totals, labelled symbol only, with a warning and no ISO guess", () => {
+  const d = rep(["campaign,spend", "A,$100", "B,$100"], ["--group", "none"]);
+  assert.equal(bucket(d, SYMBOL_ONLY).total.sums.spend, 200);
+  assert.equal(d.current.money.grand_total.status, "ok");
+  assert.equal(d.current.money.grand_total.currency, null);
+  assert.equal(d.current.money.grand_total.label, SYMBOL_ONLY);
+  assert.equal(d.current.money.grand_total.spend, 200);
+  const w = d.flags.find((f) => f.code === "ambiguous_currency_symbol");
+  assert.equal(w.severity, "warning");
+  assert.match(w.message, /not mapped to an ISO code/);
+  assert.ok(!codesOf(d).includes("mixed_currency"));
+});
+
+test("currency: a symbol that disagrees with an explicit ISO column is a conflict, the row stays out of every total and the total is withheld", () => {
+  const lines = ["campaign,spend,currency", "A,€100,USD", "B,$50,USD", "C,$25,CAD"];
+  const d = rep(lines, ["--group", "none"]);
+  assert.equal(d.current.meta.rows_skipped.length, 1);
+  assert.match(d.current.meta.rows_skipped[0].reason, /currency conflict/);
+  assert.match(d.current.meta.rows_skipped[0].reason, /€100/);
+  const f = d.flags.find((x) => x.code === "currency_conflict");
+  assert.equal(f.severity, "issue");
+  assert.deepEqual(f.rows, [2]);
+  assert.equal(bucket(d, "USD").total.sums.spend, 50, "$50 under USD is consistent and the conflicting €100 is not in it");
+  assert.equal(bucket(d, "CAD").total.sums.spend, 25);
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.match(repMd(lines, ["--group", "none"]), /currency_conflict/);
+  // a code in the value that disagrees with the column conflicts too
+  const e = rep(["campaign,spend,currency", "A,EUR 100,USD"]);
+  assert.ok(codesOf(e).includes("currency_conflict"));
+  // $ is compatible with every dollar code, so a column of CAD with $ values is not a conflict
+  const ok = rep(["campaign,spend,currency", "A,$100,CAD"]);
+  assert.ok(!codesOf(ok).includes("currency_conflict"));
+  assert.equal(bucket(ok, "CAD").total.sums.spend, 100);
+});
+
+test("currency: values with no symbol and no currency column total as one unknown currency with a warning", () => {
+  const d = rep(["campaign,spend", "A,100", "B,100"], ["--group", "none"]);
+  const c = d.current.currencies[0];
+  assert.equal(c.currency, "(unspecified)");
+  assert.equal(c.basis, "unstated");
+  assert.equal(c.total.sums.spend, 200);
+  assert.equal(d.current.money.grand_total.status, "ok");
+  assert.equal(d.current.money.grand_total.label, "unknown currency");
+  assert.equal(d.current.money.grand_total.currency, null);
+  const w = d.flags.find((f) => f.code === "currency_unstated");
+  assert.equal(w.severity, "warning");
+  assert.match(w.message, /currency/);
+  assert.match(repMd(["campaign,spend", "A,100", "B,100"], ["--group", "none"]), /unknown currency/);
+});
+
+test("currency: unmarked and marked rows never merge", () => {
+  const d = rep(["campaign,spend", "A,100", "B,$100"], ["--group", "none"]);
+  assert.equal(d.current.currencies.length, 2);
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.doesNotMatch(JSON.stringify(d), /"spend": 200\b/);
+});
+
+test("currency: spend and revenue in different currencies give no ROAS or other cross-currency ratio", () => {
+  const lines = ["campaign,spend,revenue", "A,USD 100,EUR 500", "B,USD 100,USD 300"];
+  const d = rep(lines, ["--group", "none"]);
+  const mixed = d.current.currencies.find((c) => c.basis === "mixed_columns");
+  assert.ok(mixed, "the row with two currencies sits in its own bucket");
+  assert.equal(mixed.total.sums.spend, 100);
+  assert.equal(mixed.total.sums.revenue, 500);
+  assert.equal(mixed.total.metrics.roas.value, null);
+  assert.equal(mixed.total.metrics.roas.status, "n/a");
+  assert.match(mixed.total.metrics.roas.reason, /different currencies/);
+  assert.deepEqual(mixed.money_labels, { spend: "USD", revenue: "EUR" });
+  const usdB = bucket(d, "USD");
+  assert.equal(usdB.total.metrics.roas.value, 3, "a same-currency row keeps its ROAS");
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.ok(codesOf(d).includes("spend_revenue_currency_mismatch"));
+  const md = repMd(lines, ["--group", "none"]);
+  assert.match(md, /ROAS n\/a \([^)]*different currencies/);
+  // symbols that name different currencies also split spend from revenue
+  const s = rep(["campaign,spend,revenue", "A,$100,€500"], ["--group", "none"]);
+  assert.equal(s.current.currencies[0].total.metrics.roas.value, null);
+  // an unmarked cell takes the currency of the marked cell in its row
+  const inherit = rep(["campaign,spend,revenue", "A,USD 100,300"], ["--group", "none"]);
+  assert.equal(inherit.current.currencies[0].currency, "USD");
+  assert.equal(inherit.current.currencies[0].total.metrics.roas.value, 3);
+});
+
+test("currency: a legitimate single-currency report still totals normally and raises no currency flag", () => {
+  const d = json(["report", "--input", fx("weekly-current.csv"), "--as-of", "2025-04-01"]);
+  assert.equal(d.current.money.grand_total.status, "ok");
+  assert.equal(d.current.money.grand_total.currency, "USD");
+  assert.equal(d.current.money.grand_total.spend, 620);
+  assert.equal(d.current.money.grand_total.revenue, 1960);
+  assert.equal(d.current.money.grand_total.reason, undefined);
+  assert.deepEqual(d.flags.filter((f) => /currency/.test(f.code)), []);
+  assert.deepEqual(d.current.warnings, []);
+  assert.ok(!/withheld|unknown currency/.test(run(["report", "--input", fx("weekly-current.csv"), "--as-of", "2025-04-01"]).stdout));
+  // symbols that agree with an ISO column also total with no warning
+  const sym = rep(["campaign,spend,currency", "A,$100,USD", "B,$100,USD"], ["--group", "none"]);
+  assert.equal(sym.current.money.grand_total.spend, 200);
+  assert.deepEqual(sym.flags.filter((f) => /currency/.test(f.code)), []);
+});
+
+test("currency: the mixed-currency fixture withholds the grand total and keeps both subtotals", () => {
+  const d = json(["report", "--input", fx("mixed-currency.csv")]);
+  assert.equal(d.current.money.grand_total.status, "withheld");
+  assert.equal(bucket(d, "USD").total.sums.spend, 150);
+  assert.equal(bucket(d, "EUR").total.sums.spend, 80);
+});
+
+// period comparison
+const prior = ["campaign,spend,currency", "A,100,USD", "A,50,USD", "B,90000,EUR"];
+
+test("currency: period comparison is per currency, absent is not zero and nothing is blended", () => {
+  const dir = tmp();
+  const cur = join(dir, "cur.csv"), prev = join(dir, "prev.csv");
+  writeFileSync(prev, prior.join("\n") + "\n");
+  writeFileSync(cur, ["campaign,spend,currency", "A,200,USD", "C,70,GBP"].join("\n") + "\n");
+  const d = json(["report", "--input", cur, "--compare", prev, "--group", "none"]);
+  const by = Object.fromEntries(d.comparison.map((c) => [c.currency, c]));
+  assert.deepEqual(Object.keys(by).sort(), ["EUR", "GBP", "USD"]);
+  assert.equal(by.USD.status, "compared");
+  assert.equal(by.USD.total.sums.spend.previous, 150);
+  assert.equal(by.USD.total.sums.spend.current, 200);
+  assert.equal(by.USD.total.sums.spend.abs_change, 50);
+  assert.equal(by.USD.total.sums.spend.rel_change, 0.333333);
+  assert.equal(by.EUR.status, "no_current_observations");
+  assert.equal(by.EUR.previous_total.spend, 90000);
+  assert.equal(by.EUR.total, null);
+  assert.equal(by.GBP.status, "no_prior_observations");
+  assert.equal(by.GBP.current_total.spend, 70);
+  assert.equal(by.GBP.total.sums.spend.status, "no_previous");
+  const text = JSON.stringify(d.comparison);
+  assert.doesNotMatch(text, /-1(\.0)?[,}\s]/, "no minus 100 percent");
+  assert.equal(d.comparison_summary.blended_change, null);
+  assert.match(d.comparison_summary.note, /per currency/);
+  assert.doesNotMatch(JSON.stringify(d), /"(spend|abs_change)": (240|90200|90150|90270)\b/);
+  const md = run(["report", "--input", cur, "--compare", prev, "--group", "none"]).stdout;
+  assert.match(md, /EUR[\s\S]*no observations in the current period/);
+  assert.match(md, /GBP[\s\S]*no prior observations/);
+  assert.doesNotMatch(md, /-100(\.0)?%/);
+  assert.match(md, /150\.00 -> 200\.00/);
+});
+
+test("currency: both periods' currency warnings travel into the comparison output", () => {
+  const dir = tmp();
+  const cur = join(dir, "cur.csv"), prev = join(dir, "prev.csv");
+  writeFileSync(prev, ["campaign,spend", "A,$100", "B,€90"].join("\n") + "\n");
+  writeFileSync(cur, ["campaign,spend", "A,100"].join("\n") + "\n");
+  const d = json(["report", "--input", cur, "--compare", prev, "--group", "none"]);
+  const prevFlags = d.flags.filter((f) => f.period === "previous");
+  assert.ok(prevFlags.some((f) => f.code === "mixed_currency"));
+  assert.ok(prevFlags.some((f) => f.code === "ambiguous_currency_symbol"));
+  assert.ok(d.flags.some((f) => f.code === "currency_unstated" && f.period !== "previous"), "the current period's own warning stays");
+  assert.equal(d.previous.money.grand_total.status, "withheld");
+  // the unmarked current rows do not compare against a symbol-only or EUR bucket
+  assert.equal(d.comparison[0].status, "no_prior_observations");
+  const md = run(["report", "--input", cur, "--compare", prev, "--group", "none"]).stdout;
+  assert.match(md, /previous period: mixed_currency/);
+});
+
+test("currency: decompose splits by currency and says a currency missing from the current period has no observations", () => {
+  const dir = tmp();
+  const cur = join(dir, "cur.csv"), prev = join(dir, "prev.csv");
+  const head = "campaign,spend,impressions,clicks,conversions,currency";
+  writeFileSync(prev, [head, "A,100,10000,200,10,USD", "B,90000,1000000,5000,50,EUR"].join("\n") + "\n");
+  writeFileSync(cur, [head, "A,200,10000,200,10,USD"].join("\n") + "\n");
+  const d = json(["decompose", "--input", cur, "--compare", prev, "--group", "none"]);
+  assert.deepEqual(d.currencies.map((c) => c.currency), ["USD"]);
+  const f = d.flags.find((x) => x.code === "currency_missing_in_current");
+  assert.match(f.message, /EUR/);
+  assert.match(f.message, /no observations/);
+  assert.equal(d.money.current.grand_total.status, "ok");
+  // a symbol-only file is split, never blended
+  writeFileSync(cur, ["campaign,spend,impressions,clicks,conversions", "A,$100,10000,200,10", "B,€100,10000,200,10"].join("\n") + "\n");
+  writeFileSync(prev, ["campaign,spend,impressions,clicks,conversions", "A,$100,10000,200,10", "B,€100,10000,200,10"].join("\n") + "\n");
+  const s = json(["decompose", "--input", cur, "--compare", prev, "--group", "none"]);
+  assert.equal(s.currencies.length, 2);
+  assert.equal(s.money.current.grand_total.status, "withheld");
+  assert.ok(s.flags.some((x) => x.code === "mixed_currency"));
+  assert.match(run(["decompose", "--input", cur, "--compare", prev, "--group", "none"]).stdout, /Grand total: withheld/);
+});
+
+test("currency: bulk-diff does not read a budget change between two currencies as a percentage", () => {
+  const head = "campaign,daily_budget";
+  const oldS = csv([head, "A,$100", "B,USD 100", "C,100"]);
+  const newS = csv([head, "A,€100", "B,$300", "C,€500"]);
+  const d = json(["bulk-diff", "--input", newS, "--compare", oldS, "--key", "campaign"]);
+  const f = (code, row) => d.flags.find((x) => x.code === code && x.row === row);
+  assert.ok(f("budget_currency_change", 2), "$ to EUR at the same number is a currency change, not no change");
+  assert.ok(!f("large_budget_change", 2));
+  assert.ok(f("large_budget_change", 3), "USD 100 to $300 is a compatible 3x move and still flagged as a size change");
+  assert.ok(!f("budget_currency_change", 3));
+  assert.ok(f("budget_currency_unclear", 4), "100 to EUR 500: only one side names a currency, so the change is flagged as unclear");
+  assert.ok(f("large_budget_change", 4), "the size check still runs on the numbers when only one side names a currency");
+  // a currency column that changes is its own flag
+  const cOld = csv(["campaign,daily_budget,currency", "A,100,USD"]);
+  const cNew = csv(["campaign,daily_budget,currency", "A,100,EUR"]);
+  const c = json(["bulk-diff", "--input", cNew, "--compare", cOld, "--key", "campaign"]);
+  assert.ok(c.flags.some((x) => x.code === "currency_change"));
+});
+
+test("currency: bulk-check treats the same budget number in two currencies as a conflict", () => {
+  const p = csv(["campaign,ad_group,daily_budget", "A,g1,$100", "A,g2,€100"]);
+  const d = json(["bulk-check", "--input", p, "--spec", writeSpec({ budget: { column: "daily_budget", group_by: "campaign" } })]);
+  assert.ok(d.findings.some((x) => x.code === "conflicting_budget" && /currenc/.test(x.message)));
+});
+function writeSpec(obj) { const p = join(tmp(), "spec.json"); writeFileSync(p, JSON.stringify(obj)); return p; }
+
+test("currency: economics and pacing refuse a currency symbol in a money input and carry one named currency", () => {
+  for (const [cmd, args] of [
+    ["economics", ["--aov", "$100", "--gross-margin", "50%"]],
+    ["economics", ["--aov", "100", "--gross-margin", "50%", "--spend", "EUR 500"]],
+    ["pacing", ["--budget", "€3000", "--days-total", "30", "--days-elapsed", "10", "--spend-to-date", "500"]],
+  ]) {
+    const r = run([cmd, ...args]);
+    assert.equal(r.status, 2, `${cmd} ${args.join(" ")}`);
+    assert.match(r.stderr, /plain number in one currency/);
+  }
+  const e = json(["economics", "--aov", "100", "--gross-margin", "50%", "--currency", "eur"]);
+  assert.equal(e.currency, "EUR");
+  assert.ok(e.notes.some((n) => /one currency/.test(n) && /does not convert/.test(n)));
+  assert.match(run(["economics", "--aov", "100", "--gross-margin", "50%", "--currency", "eur"]).stdout, /EUR/);
+  const p = json(["pacing", "--budget", "3000", "--days-total", "30", "--days-elapsed", "15", "--spend-to-date", "1500", "--currency", "GBP"]);
+  assert.equal(p.currency, "GBP");
+  assert.ok(p.notes.some((n) => /one currency/.test(n)));
+  assert.equal(json(["pacing", "--budget", "3000", "--days-total", "30", "--days-elapsed", "15", "--spend-to-date", "1500"]).currency, null);
+  assert.equal(run(["economics", "--aov", "100", "--gross-margin", "50%", "--currency", "dollars"]).status, 2);
+});

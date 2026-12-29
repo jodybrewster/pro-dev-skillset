@@ -7,7 +7,7 @@ Write MISSING for an input you do not have and never estimate it.
 
 - Period: start date to end date, length in days, weekdays covered.
 - Comparison period: start date to end date, length in days. State whether it is equivalent (same length and same weekdays).
-- Currency: one code per section. List any other currency found and how it is shown.
+- Currency: one ISO code per section. List every other currency or symbol found and how it is shown. If the grand total is withheld, say so here and give the remedy. If a currency is unstated or only a symbol, write "unknown currency" or the symbol and never a guessed code.
 - Time zone: the zone the dates are cut in.
 - Data source: the export or sheet, who supplied it and the export date.
 - Attribution window and counting rule: per platform, for example "7-day click, conversions counted once per click" or MISSING.
@@ -18,7 +18,8 @@ Write MISSING for an input you do not have and never estimate it.
 ## Headline
 
 One table: spend, impressions, clicks, conversions, revenue, CTR, CPC, CPA, ROAS.
-Totals are summed from raw counts.
+Totals are summed from raw counts and only within one currency.
+With more than one currency show one headline table per currency and no combined row.
 An unsupported metric names its missing column.
 Each metric status is ok, n/a, unsupported or no_previous.
 
@@ -47,7 +48,7 @@ For each observation, one line on what data would confirm or reject a cause.
 
 ## Flags and skipped rows
 
-Engine flags: low_volume, unequal_periods, partial_period (a warning), mixed_currency.
+Engine flags: low_volume, unequal_periods, partial_period (a warning), mixed_currency, ambiguous_currency_symbol (a warning), currency_unstated (a warning), currency_conflict, spend_revenue_currency_mismatch.
 Over-claim ratios: over_claim_conversions and over_claim_revenue, when the business columns exist.
 State the `--as-of` date the run used.
 Skipped rows by row number with the reason.

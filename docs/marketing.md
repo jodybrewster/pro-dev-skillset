@@ -31,7 +31,13 @@ The script takes an optional `--as-of YYYY-MM-DD` date that the freshness check 
 Without it the date is today in UTC, so pass it when you want the same answer twice.
 With `--compare` it sets a second file against the first and flags periods that are not like for like: a different number of distinct dates or a different count of each weekday.
 Two seven-day weeks that start on different weekdays are like for like.
-When the file holds more than one currency it reports each currency apart and never sums them.
+Money is never added across currencies.
+The currency of a row comes from the `currency` column, an ISO code written in the value (`USD 100`) or a symbol that names one currency (the euro sign).
+A `$`, yen, pound or `kr` symbol alone could be several currencies, so it is kept as "symbol only" and never turned into an ISO code.
+When the file holds more than one currency the report prints one section per currency with its raw values as evidence, withholds the grand total and gives the remedy.
+A symbol that disagrees with the currency column is a `currency_conflict`: the row stays out of every total.
+A file with no currency information at all still totals, as an "unknown currency" with a warning.
+With `--compare` each currency is compared on its own: a currency missing from one period shows "no observations" and never zero.
 When the file has `business_conversions` and `business_revenue` columns it shows the over-claim ratio.
 
 Input snippet (`weekly-current.csv`):
@@ -72,8 +78,26 @@ A group missing from the earlier file, here Gamma Display, shows `n/a (no previo
 A file with mixed currencies (`mixed-currency.csv`, headers `Day,Campaign Name,Cost,Impr,Clicks,Conv,Conversion Value,Currency,Notes`) maps the common export headers and prints:
 
 ```
-- mixed_currency: more than one currency (EUR, USD); figures are reported per currency and never summed across them
+- mixed_currency: more than one currency (EUR, USD); figures are reported per currency and never summed across them, so there is no grand total
 ```
+
+The same holds when the currency is only in the values.
+A file with the header `campaign,spend` and the rows `A,$100` and `B,€100` prints:
+
+```
+- mixed_currency: more than one currency ($ (symbol only), EUR); figures are reported per currency and never summed across them, so there is no grand total
+- ambiguous_currency_symbol (warning): $ (could be USD, CAD, AUD, ...) written without an ISO code; the symbol is not mapped to an ISO code and its rows are kept apart from every other currency marker
+
+Grand total: withheld - more than one currency ($ (symbol only), EUR). Figures stay per currency below.
+Remedy: Add a currency column with ISO 4217 codes (such as USD or EUR) on every row or write the code in each value (USD 100). To get one total, convert to a single currency outside this tool, state the rate source and date, then run the report on the converted file.
+```
+
+Each currency section lists the raw cells it was built from.
+The JSON carries the same facts: `current.money.grand_total.status` is `ok` or `withheld` and each entry of `current.currencies` has a `basis` (`iso`, `symbol_only`, `unstated`, `label` or `mixed_columns`) and `evidence.raw_samples`.
+Spend and revenue written in two currencies on one row give ROAS `n/a` with the reason, never a ratio.
+`decompose` follows the same rules and flags a currency that is missing from either period (`currency_missing_in_previous`, `currency_missing_in_current`).
+`bulk-diff` does not compute a percentage between `$100` and `€100`: it raises `budget_currency_change`. It raises `budget_currency_unclear` when only one side names a currency.
+`economics` and `pacing` take plain numbers in one currency, refuse a value written with a symbol or code and take `--currency <ISO>` to name it in the output.
 
 A file with `business_conversions` and `business_revenue` columns (`business.csv`) adds the platform against business table.
 The store figure covers a scope, so enter it once on one row and leave the cell empty on the other rows.

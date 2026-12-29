@@ -18,6 +18,8 @@ Review the change set, not the whole sheet: the person approving needs to see on
 | Change | Risk | Why |
 |---|---|---|
 | Budget up or down by a large share | high | money moves at once and large moves can restart learning on automated bidding |
+| Budget or currency cell changes currency (`budget_currency_change`, `currency_change`) | high | the two amounts are not comparable and the engine computes no percentage: confirm the account currency and restate the budget in it |
+| Budget with a currency on only one side (`budget_currency_unclear`) | medium | a currency change cannot be ruled out: ask, then read the size flag on the numbers |
 | Status change from paused to enabled | high | spend starts: confirm the ad and page are ready |
 | Bid strategy or target change | high | restarts learning, changes delivery and cost |
 | Match type change | medium | changes which queries match |
