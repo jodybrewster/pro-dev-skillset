@@ -58,6 +58,8 @@ A library declares ranges and tests the edges of them.
 
 Typing details are in [typing.md](typing.md).
 Packaging, uv and the lock file are in [packaging-and-uv.md](packaging-and-uv.md).
+For a large codebase read [typing-at-scale.md](typing-at-scale.md) (baselines, ratchets, checker choice).
+For locking, hashes, publishing and "works on my machine" read [dependencies-and-supply-chain.md](dependencies-and-supply-chain.md).
 Dated facts and links are in [sources.md](sources.md).
 
 ## Worked example

@@ -4,7 +4,7 @@ The current version of every plugin, when it shipped and what it shipped.
 A release row is added or updated in the same PR as the version bump, and each version is tagged `<plugin>--v<version>` after the PR merges (see [RELEASING.md](../RELEASING.md)).
 Dates and commits come from `git log -- plugins/<name>`; the last tag column shows where tagging stood before this table existed.
 
-Marketplace `metadata.version`: 1.129.0.
+Marketplace `metadata.version`: 1.130.0.
 
 | Plugin | Version | Date | What shipped | Commit | Last tag before this table |
 |---|---|---|---|---|---|
@@ -30,8 +30,8 @@ Marketplace `metadata.version`: 1.129.0.
 | pro-motion | 0.1.0 | 2026-06-23 | First release: gsap, hyperframes and remotion skills | c4460d3 | none |
 | pro-nextjs | 0.12.3 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-nextjs:install` sees its output and exit code | this PR | pro-nextjs--v0.5.0 |
 | pro-pdd | 0.7.4 | 2026-12-02 | Windows fix: `scripts/pro-dev-owner.py` runs pro-core as a child process, so `/pro-pdd:install` sees its output and exit code | this PR | none |
-| pro-platform | 0.1.0 | 2026-12-28 | First release: infrastructure-and-delivery, reliability-and-observability and finops with `/pro-platform:delivery`, `/pro-platform:reliability` and `/pro-platform:finops`, the read-only platform-reviewer agent with its Codex twin, `specialist.json`, six eval cases | this PR | none |
-| pro-python | 0.1.0 | 2026-12-28 | First release: python-typing-and-packaging, python-web-services and python-workers-and-operations with `/pro-python:typing`, `/pro-python:web` and `/pro-python:workers`, the read-only python-reviewer agent with its Codex twin, `specialist.json`, python-skills-bridge with a pinned registry row for wshobson/agents and `/pro-python:install`, eight eval cases | this PR | none |
+| pro-platform | 0.2.0 | 2026-12-29 | Capability map (CAPABILITIES.md), reference depth read on demand and professional eval cases. Earlier: First release: infrastructure-and-delivery, reliability-and-observability and finops with `/pro-platform:delivery`, `/pro-platform:reliability` and `/pro-platform:finops`, the read-only platform-reviewer agent with its Codex twin, `specialist.json`, six eval cases | this PR | none |
+| pro-python | 0.2.0 | 2026-12-29 | Capability map (CAPABILITIES.md), reference depth read on demand and professional eval cases. Earlier: First release: python-typing-and-packaging, python-web-services and python-workers-and-operations with `/pro-python:typing`, `/pro-python:web` and `/pro-python:workers`, the read-only python-reviewer agent with its Codex twin, `specialist.json`, python-skills-bridge with a pinned registry row for wshobson/agents and `/pro-python:install`, eight eval cases | this PR | none |
 | pro-quality | 0.16.0 | 2026-10-30 | `scripts/required-docs.py` decides which documents a repo must have; `documentation-engineer` drafts them and never overwrites; `code-reviewer` flags a line the diff makes untrue in `CLAUDE.md` or `ARCHITECTURE.md`. Also carries 0.15.1 (finding location form, PR 99) | intent/2026-10-30-required-documents | |
 | pro-research | 0.3.3 | 2026-10-17 | The four research agents declare `model: haiku` | this PR | none |
 | pro-security | 0.2.0 | 2026-10-28 | One push gate replaces the commit, plan-mode, plan-document and ideation hooks; `security-architect` diff mode reviews the diff and its direct callers only | this PR | none |

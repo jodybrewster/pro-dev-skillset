@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.129.0"
+    "version": "1.130.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -112,7 +112,7 @@
       "name": "pro-python",
       "source": "./plugins/pro-python",
       "description": "Opt-in Python expertise. /pro-python:typing covers typing with mypy or pyright strict, Protocols, TypedDict versus dataclass versus Pydantic, Any leaks, pyproject.toml, uv and lock files, src layout and ruff. /pro-python:web designs and reviews FastAPI and Django services: Pydantic v2 at boundaries, per-route and object-level authorisation, blocking calls inside async views, SQLAlchemy 2.0 sessions and N+1, Django select_related and prefetch_related, migrations and settings. /pro-python:workers covers task queues (Celery, RQ, Arq, asyncio TaskGroup) with idempotent retries, graceful shutdown, pytest, profiling and production operation with logging and OpenTelemetry. The read-only python-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. python-skills-bridge routes to eight pinned community Python skills from wshobson/agents, installed with /pro-python:install.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
@@ -120,7 +120,7 @@
       "name": "pro-platform",
       "source": "./plugins/pro-platform",
       "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
