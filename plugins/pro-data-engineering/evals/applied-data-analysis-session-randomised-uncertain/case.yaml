@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: applied-data-analysis-session-randomised-uncertain
+context:
+  scaffold_script: scaffold.sh

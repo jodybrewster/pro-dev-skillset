@@ -222,5 +222,18 @@
 {"prompt": "How should integration tests isolate the database between tests? Transactions, truncation or containers?", "expect": "verification-strategy", "notOneOf": ["database-engineering", "vitest"], "note": "database isolation"}
 {"prompt": "Should the parser tests use property-based testing or mutation testing?", "expect": "verification-strategy", "notOneOf": ["vitest"], "note": "property and mutation"}
 {"prompt": "Write a risk-based test plan for this pull request and say which parts need tools we have not installed.", "expect": "verification-strategy", "notOneOf": ["qa-suite"], "note": "native vs optional vs unavailable"}
+{"prompt": "Our nightly load retried and now the warehouse has duplicate orders. Make the load idempotent and safe to backfill and tell me how to handle late events.", "expect": "data-pipelines"}
+{"prompt": "Late-arriving events keep restating last month's numbers. Set a watermark, a lateness policy and a quarantine and write the reconciliation to the source.", "expect": "data-pipelines"}
+{"prompt": "The source schema drifted and the load silently dropped a column. Draft a data contract and freshness checks for the feed.", "expect": "data-pipelines"}
+{"prompt": "Revenue by category in the report is 49 percent above finance because a product sits in two categories. Fix the grain and the many-to-many join.", "expect": "analytical-modelling"}
+{"prompt": "Design a star schema for orders with a type 2 customer dimension and define the revenue and average order value measures.", "expect": "analytical-modelling"}
+{"prompt": "Set up row-level security, relationships and incremental refresh in the Power BI semantic model fed by a Fabric lakehouse.", "expect": "analytical-modelling"}
+{"prompt": "Is this difference between two groups real or noise? Repeat users sit in both groups and we looked at ten cuts. Give me an interval and say what the data can support.", "expect": "applied-data-analysis"}
+{"prompt": "Profile this customer export for missing values and sampling bias before we draw conclusions from it.", "expect": "applied-data-analysis"}
+{"prompt": "Can we say the new onboarding caused the retention increase or only that the two moved together?", "expect": "applied-data-analysis"}
+{"prompt": "Have a fresh-context reviewer check this pipeline and semantic model diff for idempotency, grain, reconciliation and the access boundary.", "expect": ["data-engineering-reviewer", "data-pipelines", "analytical-modelling"]}
+{"prompt": "Build a churn model and check the features for label leakage.", "expect": "ml-problem-framing-and-data", "notOneOf": ["applied-data-analysis", "data-pipelines"]}
+{"prompt": "Which index should I add for this slow query? Here is the EXPLAIN ANALYZE output.", "expect": "database-engineering", "notOneOf": ["data-pipelines", "analytical-modelling"]}
+{"prompt": "Is the A/B test on the landing page headline significant? Visitors and conversions per arm are below.", "expect": "experiment-design", "notOneOf": ["applied-data-analysis"]}
 {"prompt":"Give this EGM design an independent read-only marketing reviewer pass on campaign measurement and paid media calculations.","expect":"marketing-reviewer"}
 {"prompt":"Have an independent TanStack reviewer check this EGM implementation diff for TanStack Query cache isolation and TanStack Start server functions.","expect":"tanstack-reviewer"}

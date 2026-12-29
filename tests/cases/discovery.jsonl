@@ -121,3 +121,22 @@
 {"prompt": "Sort the table by the date column.", "expect": null, "kind": "general"}
 {"prompt": "What does this error mean: cannot read properties of undefined?", "expect": null, "kind": "general"}
 {"prompt": "Implement infinite scroll on the feed page.", "expect": null, "kind": "general"}
+{"prompt": "The orders table in the warehouse has duplicate orders after the nightly load retried.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Make this ETL job idempotent so a rerun or a backfill does not double count.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Late-arriving events keep changing last month's totals. How should we handle them?", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Design a star schema with a fact table and dimensions for our sales data.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Revenue in the Power BI report is double the finance number because of a many-to-many join.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Track customer region changes over time with a slowly changing dimension type 2.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Set up row-level security and incremental refresh in the Power BI semantic model.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Map this pipeline to Azure Data Factory, a Fabric lakehouse and a Power BI report.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Write a data contract and a freshness check for the orders feed.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Reconcile the warehouse totals against the source system.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Is this difference between the two groups real or noise? Give me a confidence interval.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Profile this dataset for missing values and selection bias before we analyse it.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "What should the unit of randomisation be for this product experiment?", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Can we say the new feature caused the increase, or only that they moved together? Check for Simpson's paradox.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Our dbt model counts customers twice after the schema drift in the source feed.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Set up Great Expectations checks and data lineage for the daily load.", "expect": "pro-data-engineering", "kind": "positive"}
+{"prompt": "Change the colour of the bars in the dashboard chart.", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a refresh button to the settings page.", "expect": null, "kind": "near-miss"}
+{"prompt": "Write the dimension of the box in the shipping label component.", "expect": null, "kind": "near-miss"}

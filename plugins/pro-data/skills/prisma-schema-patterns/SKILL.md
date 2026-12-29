@@ -1,6 +1,6 @@
 ---
 name: prisma-schema-patterns
-description: Prisma ORM schema design, type-safe query patterns, and migration workflow. Use when setting up database access with Prisma, defining data models, managing migrations, or optimizing database queries.
+description: Prisma ORM schema design, type-safe query patterns, and migration workflow. Use when setting up database access with Prisma, defining data models, managing migrations, or optimizing database queries, including finding and fixing an ORM N+1 (query logs, include or select, batching, dataloader). The plan and index for the resulting SQL belong to pro-database.
 ---
 
 # Prisma Schema Patterns
@@ -284,6 +284,19 @@ npx prisma studio
 5. **Soft deletes** — add `deletedAt DateTime?` for audit trails
 6. **Connection pooling** — use PgBouncer or Prisma Accelerate in production
 7. **Always use `prisma migrate deploy`** in production, never `prisma db push`
+
+## N+1 queries
+
+An N+1 is one query for N parents and then one per parent for the children.
+It is an application persistence problem, so it is found and fixed here.
+
+- Detect it from the ORM query log (`log: ["query"]` on the client) by counting statements for one request. A repeated `WHERE parent_id = ?` with a different value each time is the pattern.
+- Fix it with `include` or a nested `select` to load the relation in the same call.
+- When the relation is resolved per item in a GraphQL resolver or a loop, batch the lookups by key list (a dataloader or `where: { id: { in: ids } }`).
+- Select only the columns the caller needs, because eager loading a wide relation can cost more than it saves.
+- Add a query-count assertion in a test so a revert fails.
+
+For the SQL plan and the index behind the resulting queries, hand off to pro-database `database-engineering`.
 
 ## Notes
 

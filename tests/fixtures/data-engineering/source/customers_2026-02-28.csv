@@ -1,0 +1,4 @@
+customer_id,name,region,tier,effective_date
+C001,Ava Mills,North,retail,2025-01-01
+C002,Ben Ortiz,North,wholesale,2025-01-01
+C003,Cleo Park,South,retail,2025-01-01

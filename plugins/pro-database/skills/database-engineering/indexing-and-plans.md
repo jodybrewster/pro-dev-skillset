@@ -70,7 +70,7 @@ A large gap between the two is the commonest root cause: stale statistics, corre
 
 ## N+1
 
-One query to load N parents and then N queries for children.
-Find it in logs by counting statements per request, not by reading code alone.
-Fix with a join, a batch load by key list or a single query that returns both and cap the batch size.
-Hand ORM-specific eager loading and relation syntax to the pro-data skills by name.
+The database side of an N+1 is the plan and the index behind each query it sends.
+Check that the repeated lookup by key uses an index and that the batched form (`WHERE parent_id IN (...)` or a join) has a plan that does not scan.
+A per-request statement count and the loop that issues the statements are application persistence.
+Hand finding the pattern in ORM query logs, eager loading, batching and dataloader to the pro-data skills by name.

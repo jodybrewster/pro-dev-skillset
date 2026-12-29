@@ -1,5 +1,5 @@
 ---
-description: Implementation-level database work - indexes, query plans, locking and isolation, connection pools, N+1 and safe migrations with a rollback plan. Drafts changes for review and never runs DDL against a real database.
+description: Implementation-level database work - indexes, query plans, locking and isolation, connection pools, plans and indexes for N+1 queries (ORM-level N+1 goes to pro-data) and safe migrations with a rollback plan. Drafts changes for review and never runs DDL against a real database.
 argument-hint: '[the query, migration, schema change or slow path and the engine]'
 ---
 

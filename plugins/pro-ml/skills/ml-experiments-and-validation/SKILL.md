@@ -11,6 +11,7 @@ A model score means something only when the run can be repeated, the metric answ
 This skill makes runs reproducible, ties the metric to the decision and checks the model where it is likely to be worst.
 It follows `ml-problem-framing-and-data`, which owns the split, the baseline and the leakage review.
 LLM evaluation belongs to `pro-ai`, a separate plugin.
+General statistics for comparing two model runs (intervals, tests, multiple comparisons) belong to `applied-data-analysis` in `pro-data-engineering` when it is installed.
 
 ## When to use
 
