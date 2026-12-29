@@ -36,7 +36,19 @@
     "agent": "azure-reviewer"
   },
   "review": {
-    "agent": "azure-reviewer"
+    "agent": "azure-reviewer",
+    "content": [
+      {
+        "id": "terraform-azurerm",
+        "paths": [
+          "**/*.tf"
+        ],
+        "added": [
+          "\\bazurerm(?:_\\w+)?\\b"
+        ],
+        "reason": "azurerm provider or resource"
+      }
+    ]
   },
   "discovery": {
     "intents": [

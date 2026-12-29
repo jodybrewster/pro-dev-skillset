@@ -80,11 +80,19 @@ For a large or risky diff, hand the passes to the `reviewer` subagent with the d
 When `lessons.py table` printed any row, this session has read the table and never runs the passes itself: the fresh pass always goes to the `reviewer` subagent.
 Never pass the table to the fresh pass, nor any grade, claim or earlier finding: the fresh pass keeps the four fields of ADR-0012 and judges the range fresh.
 
-When the fresh pass runs, also look for specialists: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py" select --stage review --repo . --base <merge base>`.
+When the fresh pass runs, also look for specialists.
+The specialists read exactly the change the fresh pass reviews, so give the script the same range as the step 1 resolved it: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specialists.py" select --stage review --repo . --base <merge base> --head <head sha>`.
+Always pass `--head` with the head sha, because a PR or another branch is usually not the checked-out one.
+With `--since <sha>`, add `--since <sha>` (the specialists then read `<sha>..<head>` like the fresh pass).
+With no argument, add `--uncommitted` so staged, unstaged and untracked changes count.
+Grading is not affected: it still covers every `open` or `not fixed` row.
 It prints JSON and always exits 0.
 Print its `summary` line as one line: who was chosen and why plus which relevant expertise is not installed (`notInstalled`).
 Missing expertise is shown and never blocks.
-Dispatch each `dispatch` agent in `selected` as a read-only subagent with fresh context in the same parallel turn as the `reviewer` fresh pass, handing it only the diff spec and the scope "specialist review" (at most three, none when `selected` is empty).
+When `evidence.status` is `unavailable`, the summary says why (a missing ref, a failed git command or a range that cannot be read): say so in that line and dispatch no specialist.
+Never report it as "none relevant".
+The review itself goes on.
+Dispatch each `dispatch` agent in `selected` as a read-only subagent with fresh context in the same parallel turn as the `reviewer` fresh pass, handing it only the diff spec of the fresh pass and the scope "specialist review" (at most three, none when `selected` is empty).
 A specialist gets no table, grade, claim or reviewer finding.
 Skip this when the fresh pass is skipped.
 

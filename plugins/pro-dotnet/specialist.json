@@ -29,7 +29,19 @@
     "agent": "dotnet-reviewer"
   },
   "review": {
-    "agent": "dotnet-reviewer"
+    "agent": "dotnet-reviewer",
+    "content": [
+      {
+        "id": "sync-over-async",
+        "paths": [
+          "**/*.cs"
+        ],
+        "added": [
+          "\\b\\w+Async\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*\\.\\s*(?:Result\\b|Wait\\s*\\(|GetAwaiter\\s*\\(\\s*\\)\\s*\\.\\s*GetResult\\s*\\()"
+        ],
+        "reason": "blocking wait on an async call"
+      }
+    ]
   },
   "discovery": {
     "intents": [

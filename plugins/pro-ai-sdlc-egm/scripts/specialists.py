@@ -2,8 +2,9 @@
 """Find installed specialist plugins and pick the ones relevant to a design or a diff.
 
     specialists.py list   [--repo DIR]
-    specialists.py select --stage design|review [--repo DIR] (--target FILE | --base REF)
-                          [--text TEXT] [--max N]
+    specialists.py select --stage design [--repo DIR] --target FILE [--text TEXT] [--max N]
+    specialists.py select --stage review [--repo DIR] --base REF [--head REF] [--since SHA]
+                          [--uncommitted] [--text TEXT] [--max N]
 
 A specialist plugin (architecture now, others later) carries a `specialist.json` at its
 root: its domain, the paths and keywords that make it relevant, and the agent it offers at
@@ -14,6 +15,26 @@ installed and enabled specialists fit the change and dispatches `<plugin>:<agent
 against the evidence of the stage and names which to dispatch, which to defer past --max,
 which are not relevant and which relevant ones from the marketplace catalog are not
 installed. Only plugins from the pro-dev-skillset marketplace count.
+
+The review evidence is exactly the change under review. The range is the merge base of --base and
+--head up to --head (the same as base...head); --head defaults to HEAD, so a PR or another branch is
+reviewed from any checkout. With --since the range is SHA..head instead and SHA must be an ancestor of
+the head. With --uncommitted the staged and unstaged changes against HEAD and the untracked files are
+added, but only when the head is the checked-out commit (the result says when they were skipped). A
+failed git command, a missing ref, a timeout or a design target that cannot be read is reported as
+`evidence.status: "unavailable"` with a reason, nothing is selected and the summary says the evidence
+was unavailable. That is never the same as "none relevant". The result carries `evidence` for both
+stages: status, and for a review the range, the file count and how uncommitted work was treated.
+
+A project or local install counts only when the realpath of its projectPath is the git top level of
+the repo or, for a linked worktree, the main checkout of the same repository. A user-scope install counts
+everywhere. A nested independent repository (its own .git) is its own project: a parent's install does not
+reach it and its install does not reach the parent or a sibling. An explicit disable in settings wins.
+
+A specialist's `review.content` rules add a third way to be relevant at review: a rule has an `id`, `paths`
+globs, `added` regular expressions and optionally an `enclosing` {opener, match} pair. It trips when a line
+the change added to a file whose path matches contains a match, and with `enclosing` only when the nearest
+earlier less-indented line of that file that matches `opener` also matches `match` (an async def, say).
 
 A specialist may also carry a `discovery` block (intents, negatives, strong phrases, weak terms and
 stack globs; see capability_match.py beside this file). When it does, `select` scores the design or
@@ -87,30 +108,46 @@ def find_repo(explicit):
     return os.path.realpath(os.getcwd())
 
 
-def main_checkout(repo):
+def project_roots(repo):
+    """The real paths that count as this project: the git top level and, for a linked worktree, the main
+    checkout of the same repository. A directory that is not in a repository is its own root.
+
+    A nested independent project (its own .git) has its own top level, so neither a parent's install nor a
+    sibling's matches it. The main checkout is the parent of the git common directory when that directory is
+    named .git; a submodule or a separate git dir has no main checkout of its own."""
+    top = os.path.realpath(repo)
     try:
-        r = sh(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], repo, 10)
+        r = sh(["git", "rev-parse", "--show-toplevel"], repo, 10)
         if r.returncode == 0 and r.stdout.strip():
-            return os.path.realpath(os.path.dirname(r.stdout.strip()))
+            top = os.path.realpath(r.stdout.strip())
     except (OSError, subprocess.SubprocessError):
         pass
-    return repo
+    roots = [top]
+    try:
+        r = sh(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], repo, 10)
+        common = r.stdout.strip() if r.returncode == 0 else ""
+        if common and os.path.basename(os.path.normpath(common)) == ".git":
+            main = os.path.realpath(os.path.dirname(os.path.normpath(common)))
+            if main not in roots:
+                roots.append(main)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return roots
 
 
-
-WORK_REPO = None
+WORK_ROOTS = None
 
 
 def safe_env_path(name):
     """An env override resolved with realpath, or None when unset or when it resolves inside the repo
-    being worked on: a cloned repo's project settings can set env, so it cannot choose what is trusted."""
+    being worked on (its top level or its main checkout): a cloned repo's project settings can set env, so
+    it cannot choose what is trusted."""
     raw = os.environ.get(name)
     if not raw:
         return None
     real = os.path.realpath(raw)
-    repo = WORK_REPO or find_repo(None)
-    repo = os.path.realpath(repo)
-    if real == repo or real.startswith(repo.rstrip(os.sep) + os.sep):
+    roots = WORK_ROOTS or project_roots(os.getcwd())
+    if any(is_under(real, r) for r in roots):
         return None
     return real
 
@@ -169,13 +206,20 @@ def is_under(path, ancestor):
 
 
 def covers(entry, roots):
-    if entry.get("scope") == "user":
+    """True when an install record counts in this project.
+
+    A user-scope record counts everywhere. A project or local record counts only when the realpath of its
+    projectPath is the project root or the main checkout of the same repository. A parent's install does
+    not reach a nested independent repository and a child's install does not reach its parent or a sibling."""
+    scope = entry.get("scope")
+    if scope == "user":
         return True
+    if scope not in ("project", "local"):
+        return False
     pp = entry.get("projectPath")
     if not isinstance(pp, str) or not pp:
         return False
-    real = os.path.realpath(pp)
-    return any(is_under(r, real) or real == r or is_under(real, r) for r in roots)
+    return os.path.realpath(pp) in roots
 
 
 # ---------- discovery ----------
@@ -213,7 +257,7 @@ def settings_disabled(repo, key):
     """True when the merged enabledPlugins says false for key (user, project, local; later wins).
 
     Also True when a settings file exists and cannot be read: the plugin may be switched off there."""
-    bases = list(dict.fromkeys((main_checkout(repo), repo)))
+    bases = list(dict.fromkeys(WORK_ROOTS or project_roots(repo)))
     paths = [os.path.join(claude_home(), "settings.json")]
     paths += [os.path.join(b, ".claude", "settings.json") for b in bases]
     paths += [os.path.join(b, ".claude", "settings.local.json") for b in bases]
@@ -256,7 +300,7 @@ def discover(repo):
         source = "installed-json"
     if rows is None:
         return "none", []
-    roots = list(dict.fromkeys((repo, main_checkout(repo))))
+    roots = list(dict.fromkeys(WORK_ROOTS or project_roots(repo)))
     found, seen = [], set()
     for e in rows:
         name, _, mkt = e["id"].partition("@")
@@ -303,7 +347,7 @@ def load_specialist(root):
         return None, "triggers.paths and triggers.keywords must be lists of strings"
     if not paths and not kws:
         return None, "triggers has no paths and no keywords"
-    agents = {}
+    agents, content = {}, []
     for stage in ("design", "review"):
         s = d.get(stage)
         if s is None:
@@ -315,10 +359,71 @@ def load_specialist(root):
         if not os.path.isfile(os.path.join(root, "agents", a + ".md")):
             return None, "%s.agent %s has no agents/%s.md" % (stage, a, a)
         agents[stage] = a
+        if stage == "review":
+            content, why = parse_content(s.get("content"))
+            if why:
+                return None, why
     return {"domain": clean(d["domain"], 80) or "specialist", "label": clean(d["label"], 80) or "Specialist",
             "covers": clean(d["covers"], 200), "paths": [c for c in (clean(x, 120) for x in paths) if c],
             "keywords": [c for c in (clean(x, 60) for x in kws) if c], "design": agents["design"],
-            "review": agents["review"]}, None
+            "review": agents["review"], "content": content}, None
+
+
+MAX_RULES = 20
+MAX_PATTERN = 300
+
+
+def _regex(v, what):
+    if not isinstance(v, str) or not v.strip() or len(v) > MAX_PATTERN:
+        return None, "%s must be a regular expression of at most %d characters" % (what, MAX_PATTERN)
+    try:
+        return re.compile(v), None
+    except re.error:
+        return None, "%s is not a valid regular expression" % what
+
+
+def parse_content(rules):
+    """(rules, None) for a valid review.content list (or none), (None, reason) for a bad one.
+
+    A rule is {id, paths, added, enclosing?, reason?}. It fires when a line the change added to a file whose
+    path matches one of `paths` matches one of the `added` expressions. With `enclosing` {opener, match} the
+    nearest earlier line of that file with less indentation that matches `opener` must also match `match`,
+    so a call counts only inside the block the rule names (an async def, for one)."""
+    if rules is None:
+        return [], None
+    if not isinstance(rules, list) or len(rules) > MAX_RULES:
+        return None, "review.content must be a list of at most %d rules" % MAX_RULES
+    out = []
+    for i, r in enumerate(rules):
+        where = "review.content[%d]" % i
+        if not isinstance(r, dict):
+            return None, "%s must be an object" % where
+        rid = r.get("id")
+        if not isinstance(rid, str) or not NAME_RE.fullmatch(rid):
+            return None, "%s.id must be a plain name" % where
+        paths, added = r.get("paths"), r.get("added")
+        if not str_list(paths) or not paths or not str_list(added) or not added:
+            return None, "%s.paths and %s.added must be non-empty lists of strings" % (where, where)
+        pats = []
+        for a in added:
+            c, why = _regex(a, where + ".added")
+            if why:
+                return None, why
+            pats.append(c)
+        enc = r.get("enclosing")
+        if enc is not None:
+            if not isinstance(enc, dict):
+                return None, "%s.enclosing must be an object" % where
+            opener, why = _regex(enc.get("opener"), where + ".enclosing.opener")
+            if why:
+                return None, why
+            match, why = _regex(enc.get("match"), where + ".enclosing.match")
+            if why:
+                return None, why
+            enc = (opener, match)
+        out.append({"id": rid, "paths": [clean(x, 120) for x in paths], "added": pats, "enclosing": enc,
+                    "reason": clean(r.get("reason"), 120)})
+    return out, None
 
 
 def installed_specialists(found):
@@ -458,14 +563,16 @@ def kw_re(kw):
     return re.compile(r"(?<![A-Za-z0-9_])" + r"\s+".join(words) + r"(?![A-Za-z0-9_])", re.I)
 
 
-def evaluate(spec, paths, text, ctx=None):
+def evaluate(spec, ev, ctx=None):
     """(score, reasons, relevant) of one specialist against the evidence.
 
-    Relevant when one path glob matches or two distinct keywords match. With a discovery context a
-    confident match against the plugin's discovery block counts as well and adds to the score, but only
-    with two independent signals in one paragraph (two strong phrases, or a strong phrase and a similarity
-    to an intent) and with no negative dominating it. One strong word is not enough.
+    Relevant when one path glob matches, two distinct keywords match or, at review, one of the plugin's
+    content rules trips on a line the change added. With a discovery context a confident match against the
+    plugin's discovery block counts as well and adds to the score, but only with two independent signals in
+    one paragraph (two strong phrases, or a strong phrase and a similarity to an intent) and with no
+    negative dominating it. One strong word is not enough.
     """
+    paths, text = ev.paths, ev.text
     reasons, pm, score = [], 0, 0
     for p in paths:
         for g in spec["paths"]:
@@ -482,8 +589,11 @@ def evaluate(spec, paths, text, ctx=None):
             hits.append(k)
     if hits:
         reasons.append("keywords: " + ", ".join(hits))
-    score = 3 * pm + len(hits)
-    relevant = pm >= 1 or len(hits) >= 2
+    ch = content_hits(spec, ev) if ev.files else []
+    for _, why in ch:
+        reasons.append(why)
+    score = 3 * pm + len(hits) + 3 * len(ch)
+    relevant = pm >= 1 or len(hits) >= 2 or bool(ch)
     cand = ctx["cands"].get(spec.get("plugin")) if ctx else None
     if cand:
         try:
@@ -518,26 +628,208 @@ def rel_target(repo, target):
     return real, rel.replace(os.sep, "/")
 
 
+class Unavailable(Exception):
+    """The evidence to judge could not be read. It is reported and never treated as an empty diff."""
+
+
+class Evidence:
+    """What a stage reads: changed paths, text for keyword matching and, at review, the lines added per file."""
+
+    def __init__(self, paths, text, meta, files=None, loader=None):
+        self.paths, self.text, self.meta = paths, text, meta
+        self.files = files or {}
+        self._loader, self._cache = loader, {}
+
+    def file_lines(self, path, src):
+        key = (path, src)
+        if key not in self._cache:
+            self._cache[key] = self._loader(path, src) if self._loader else None
+        return self._cache[key]
+
+
 def design_evidence(repo, target, extra):
     real, rel = rel_target(repo, target)
-    body = read_text(real) or ""
+    body = read_text(real)
+    if body is None:
+        raise Unavailable("the design target %s could not be read" % clean(target, 120))
     text = body + "\n" + extra
     paths = [rel] + [p for p in mentioned_paths(text) if p != rel]
-    return paths, text
+    return Evidence(paths, text, {"status": "ok", "target": clean(rel, 120)})
 
 
-def review_evidence(repo, base, extra):
-    paths, added = [], []
+def git_run(top, args, timeout=60, ok=(0,)):
+    """Stdout of a git command in top. A failure or a timeout is Unavailable, never an empty result."""
+    label = "git " + args[0]
     try:
-        r = sh(["git", "diff", "--name-only", base + "...HEAD"], repo)
-        if r.returncode == 0:
-            paths = [p.strip() for p in r.stdout.splitlines() if p.strip()]
-        d = sh(["git", "diff", "--unified=0", base + "...HEAD"], repo, 60)
-        if d.returncode == 0:
-            added = [l[1:] for l in d.stdout.splitlines() if l.startswith("+") and not l.startswith("+++")]
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return paths, "\n".join(added) + "\n" + extra
+        r = sh(["git"] + args, top, timeout)
+    except subprocess.TimeoutExpired:
+        raise Unavailable("%s timed out" % label)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Unavailable("%s could not run (%s)" % (label, type(e).__name__))
+    if r.returncode not in ok:
+        raise Unavailable("%s failed: %s" % (label, clean(r.stderr, 120) or "exit %d" % r.returncode))
+    return r
+
+
+def resolve_commit(top, ref, what):
+    if not isinstance(ref, str) or not ref or ref.startswith("-"):
+        raise Unavailable("%s ref %r is not usable" % (what, clean(ref, 60)))
+    r = git_run(top, ["rev-parse", "--verify", "--quiet", ref + "^{commit}"], 20, ok=(0, 1))
+    sha = r.stdout.strip()
+    if r.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40,64}", sha):
+        raise Unavailable("%s ref %s is not a commit in this repository" % (what, clean(ref, 80)))
+    return sha
+
+
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def parse_added(diff_text, src, into):
+    """Add {(path, src): [(line number, text)]} for the lines a --unified=0 diff added."""
+    path, header, n = None, False, 0
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            path, header = None, True
+        elif header and line.startswith("+++ "):
+            name = line[4:].split("\t")[0]
+            if name == "/dev/null":
+                path = None
+            else:
+                if name.startswith('"') and name.endswith('"') and len(name) > 1:
+                    try:
+                        name = name[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
+                    except (UnicodeError, ValueError):
+                        name = ""
+                path = name[2:] if name[:2] in ("a/", "b/") else name
+                path = path or None
+        elif line.startswith("@@"):
+            header = False
+            m = HUNK.match(line)
+            n = int(m.group(1)) if m else 0
+        elif not header and path and line.startswith("+"):
+            into.setdefault((path, src), []).append((n, line[1:]))
+            n += 1
+
+
+def name_list(out):
+    return [x for x in out.split("\0") if x]
+
+
+def git_diff(top, args):
+    """(names, unified=0 text) for a git diff over args, or Unavailable."""
+    base = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"]
+    names = name_list(git_run(top, base + ["--name-only", "-z"] + args).stdout)
+    body = git_run(top, base + ["--unified=0"] + args).stdout
+    return names, body
+
+
+def review_evidence(repo, base, extra, head=None, since=None, uncommitted=False):
+    """Evidence for the change under review, read from git or reported unavailable.
+
+    The range is the merge base of base and head to head (the same as base...head), or since to head with
+    --since. head defaults to HEAD, so a PR or another branch can be reviewed from any checkout. With
+    uncommitted the changes of the work tree (staged and unstaged against HEAD, plus untracked files) are
+    added, but only when head is the checked-out commit."""
+    try:
+        top = git_run(repo, ["rev-parse", "--show-toplevel"], 10).stdout.strip()
+    except Unavailable:
+        raise Unavailable("%s is not inside a git repository" % clean(os.path.basename(os.path.normpath(repo)) or repo, 80))
+    if not top:
+        raise Unavailable("the repository root could not be found")
+    head_sha = resolve_commit(top, head or "HEAD", "head")
+    if since:
+        low = resolve_commit(top, since, "since")
+        anc = git_run(top, ["merge-base", "--is-ancestor", low, head_sha], 20, ok=(0, 1))
+        if anc.returncode != 0:
+            raise Unavailable("since %s is not an ancestor of the head, so the incremental range cannot be read" % clean(since, 60))
+    else:
+        if not base:
+            raise Unavailable("no base ref was given")
+        b = resolve_commit(top, base, "base")
+        mb = git_run(top, ["merge-base", b, head_sha], 20, ok=(0, 1))
+        low = mb.stdout.strip()
+        if mb.returncode != 0 or not low:
+            raise Unavailable("base %s and the head share no merge base" % clean(base, 60))
+    names, body = git_diff(top, [low, head_sha])
+    files = {}
+    parse_added(body, "head", files)
+    meta = {"status": "ok", "range": "%s..%s" % (low, head_sha), "since": bool(since), "uncommitted": "no"}
+    if uncommitted:
+        cur = git_run(top, ["rev-parse", "--verify", "HEAD"], 10).stdout.strip()
+        if cur != head_sha:
+            meta["uncommitted"] = "skipped: the head is not the checked-out commit"
+        else:
+            wn, wbody = git_diff(top, ["HEAD"])
+            parse_added(wbody, "work", files)
+            names += wn
+            untracked = name_list(git_run(top, ["ls-files", "--others", "--exclude-standard", "-z"]).stdout)[:200]
+            for u in untracked:
+                body_u = read_text(os.path.join(top, u), 65536)
+                files[(u, "work")] = [(i + 1, l) for i, l in enumerate(body_u.splitlines())] if body_u else []
+            names += untracked
+            meta["uncommitted"] = "included"
+            meta["untracked"] = len(untracked)
+    paths = list(dict.fromkeys(names))
+    meta["files"] = len(paths)
+    text = "\n".join(l for ls in files.values() for _, l in ls) + "\n" + extra
+
+    def loader(path, src):
+        if src == "head":
+            out = git_run(top, ["show", "%s:%s" % (head_sha, path)]).stdout
+        else:
+            out = read_text(os.path.join(top, path), 4 * MAX_BYTES)
+            if out is None:
+                raise Unavailable("%s could not be read from the work tree" % clean(path, 120))
+        return out.splitlines()
+
+    return Evidence(paths, text, meta, files, loader)
+
+
+def indent_of(line):
+    return len(line) - len(line.lstrip(" \t"))
+
+
+def enclosing_ok(lines, n, enc):
+    """True when the nearest earlier line less indented than line n that matches enc[0] also matches enc[1]."""
+    opener, match = enc
+    if not 1 <= n <= len(lines):
+        return False
+    cur = indent_of(lines[n - 1])
+    for i in range(n - 2, -1, -1):
+        l = lines[i]
+        if l.strip() and indent_of(l) < cur and opener.search(l):
+            return bool(match.search(l))
+    return False
+
+
+def content_hits(spec, ev):
+    """[(rule id, reason, count of files)] for the review.content rules the added lines trip."""
+    hits = []
+    for rule in spec.get("content") or []:
+        globs = [glob_re(g) for g in rule["paths"]]
+        first, nfiles = None, 0
+        for (path, src), added in ev.files.items():
+            if not any(g.match(path) for g in globs):
+                continue
+            hit = False
+            for n, line in added:
+                if len(line) > 4000 or not any(r.search(line) for r in rule["added"]):
+                    continue
+                if rule["enclosing"] and not enclosing_ok(ev.file_lines(path, src) or [], n, rule["enclosing"]):
+                    continue
+                hit = True
+                break
+            if hit:
+                nfiles += 1
+                first = first or path
+        if first:
+            why = "content %s in %s" % (rule["id"], first)
+            if nfiles > 1:
+                why += " (+%d more)" % (nfiles - 1)
+            if rule["reason"]:
+                why += ": " + rule["reason"]
+            hits.append((rule["id"], why))
+    return hits
 
 
 # ---------- commands ----------
@@ -558,32 +850,39 @@ def cmd_list(repo):
     return out
 
 
-def cmd_select(repo, stage, target, base, extra, limit):
+def cmd_select(repo, stage, target, base, extra, limit, head=None, since=None, uncommitted=False):
     source, found = discover(repo)
     ok, invalid = installed_specialists(found)
-    paths, text = design_evidence(repo, target, extra) if stage == "design" else review_evidence(repo, base, extra)
+    try:
+        ev = design_evidence(repo, target, extra) if stage == "design" else \
+            review_evidence(repo, base, extra, head, since, uncommitted)
+    except Unavailable as e:
+        return unavailable(stage, str(e), invalid)
     cat, avail = catalog_specialists(repo)
     ctx = discovery_context(ok + cat)
     chosen, notrel = [], []
-    for s in ok:
-        agent = s[stage]
-        score, reasons, rel = evaluate(s, paths, text, ctx)
-        if agent and rel:
-            chosen.append({"plugin": s["plugin"], "domain": s["domain"], "label": s["label"], "agent": agent,
-                           "dispatch": "%s:%s" % (s["plugin"], agent), "score": score, "reasons": reasons})
-        else:
-            notrel.append({"plugin": s["plugin"], "domain": s["domain"]})
-    chosen.sort(key=lambda c: (-c["score"], c["plugin"]))
-    selected, deferred = chosen[:limit], chosen[limit:]
-    have = {s["plugin"] for s in ok} | {n for n, _ in found}
-    missing = []
-    for s in cat:
-        if s["plugin"] in have or not s[stage]:
-            continue
-        score, reasons, rel = evaluate(s, paths, text, ctx)
-        if rel:
-            missing.append((score, {"plugin": s["plugin"], "domain": s["domain"], "label": s["label"],
-                                    "reasons": reasons}))
+    try:
+        for s in ok:
+            agent = s[stage]
+            score, reasons, rel = evaluate(s, ev, ctx)
+            if agent and rel:
+                chosen.append({"plugin": s["plugin"], "domain": s["domain"], "label": s["label"], "agent": agent,
+                               "dispatch": "%s:%s" % (s["plugin"], agent), "score": score, "reasons": reasons})
+            else:
+                notrel.append({"plugin": s["plugin"], "domain": s["domain"]})
+        chosen.sort(key=lambda c: (-c["score"], c["plugin"]))
+        selected, deferred = chosen[:limit], chosen[limit:]
+        have = {s["plugin"] for s in ok} | {n for n, _ in found}
+        missing = []
+        for s in cat:
+            if s["plugin"] in have or not s[stage]:
+                continue
+            score, reasons, rel = evaluate(s, ev, ctx)
+            if rel:
+                missing.append((score, {"plugin": s["plugin"], "domain": s["domain"], "label": s["label"],
+                                        "reasons": reasons}))
+    except Unavailable as e:
+        return unavailable(stage, str(e), invalid)
     missing.sort(key=lambda t: (-t[0], t[1]["plugin"]))
     missing = [m for _, m in missing]
     if selected or deferred:
@@ -605,7 +904,9 @@ def cmd_select(repo, stage, target, base, extra, limit):
             summary += ". Not installed: none relevant"
     elif missing:
         summary += ". Not installed: " + ", ".join(m["domain"] for m in missing)
-    out = {"schemaVersion": SCHEMA, "stage": stage, "selected": selected, "deferred": deferred,
+    if stage == "review" and ev.meta.get("files") == 0 and not extra.strip():
+        summary += ". The reviewed range changed no files"
+    out = {"schemaVersion": SCHEMA, "stage": stage, "evidence": ev.meta, "selected": selected, "deferred": deferred,
            "notRelevant": notrel, "notInstalled": missing, "catalog": "found" if avail else "unavailable",
            "summary": summary + "."}
     if invalid:
@@ -613,6 +914,19 @@ def cmd_select(repo, stage, target, base, extra, limit):
     if SETTINGS_BAD:
         out["settings"] = "unreadable"
         out["summary"] += " A settings file could not be read, so plugins may be treated as disabled."
+    return out
+
+
+def unavailable(stage, reason, invalid):
+    """The result when the evidence could not be read: nothing chosen, and said so. Never 'none relevant'."""
+    reason = clean(reason, 200)
+    out = {"schemaVersion": SCHEMA, "stage": stage, "evidence": {"status": "unavailable", "reason": reason},
+           "selected": [], "deferred": [], "notRelevant": [], "notInstalled": [], "catalog": "unavailable",
+           "summary": "Specialists: %s evidence unavailable (%s); no specialist was chosen." % (stage, reason)}
+    if invalid:
+        out["invalid"] = invalid
+    if SETTINGS_BAD:
+        out["settings"] = "unreadable"
     return out
 
 
@@ -625,9 +939,11 @@ def build_parser():
     se = sub.add_parser("select")
     se.add_argument("--stage", required=True, choices=["design", "review"])
     se.add_argument("--repo", default=None)
-    g = se.add_mutually_exclusive_group(required=True)
-    g.add_argument("--target")
-    g.add_argument("--base")
+    se.add_argument("--target")
+    se.add_argument("--base")
+    se.add_argument("--head")
+    se.add_argument("--since")
+    se.add_argument("--uncommitted", action="store_true")
     se.add_argument("--text", default="")
     se.add_argument("--max", type=int, default=3)
     return ap
@@ -639,8 +955,11 @@ def main(argv):
         if a.cmd == "select":
             if a.max < 1:
                 raise Args("--max must be at least 1")
-            if (a.stage == "design") != bool(a.target):
-                raise Args("--stage design takes --target and --stage review takes --base")
+            if a.stage == "design":
+                if not a.target or a.base or a.head or a.since or a.uncommitted:
+                    raise Args("--stage design takes --target and nothing about a diff")
+            elif a.target or not a.base:
+                raise Args("--stage review takes --base (with optional --head, --since and --uncommitted), not --target")
     except Args as e:
         sys.stderr.write("specialists.py: %s\n" % e)
         return 2
@@ -649,12 +968,12 @@ def main(argv):
             return 0
         return 2
     repo = find_repo(a.repo)
-    global WORK_REPO
-    WORK_REPO = repo
+    global WORK_ROOTS
+    WORK_ROOTS = project_roots(repo)
     if a.cmd == "list":
         out = cmd_list(repo)
     else:
-        out = cmd_select(repo, a.stage, a.target, a.base, a.text, a.max)
+        out = cmd_select(repo, a.stage, a.target, a.base, a.text, a.max, a.head, a.since, a.uncommitted)
     print(json.dumps(out, indent=2))
     return 0
 
