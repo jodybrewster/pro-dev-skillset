@@ -1185,3 +1185,232 @@ test("currency: economics and pacing refuse a currency symbol in a money input a
   assert.equal(json(["pacing", "--budget", "3000", "--days-total", "30", "--days-elapsed", "15", "--spend-to-date", "1500"]).currency, null);
   assert.equal(run(["economics", "--aov", "100", "--gross-margin", "50%", "--currency", "dollars"]).status, 2);
 });
+
+// ---------------------------------------------------------------- currency hardening: separators, symbols, headers
+
+const skippedReasons = (d) => d.current.meta.rows_skipped.map((s) => s.reason);
+
+test("currency: a lone dot followed by three digits is ambiguous and the row is refused, whatever the marker position", () => {
+  for (const raw of ["1.500 €", "EUR 1.500", "1.500 EUR", "kr 1.500", "€1.500", "$1.500", "1.500"]) {
+    const d = rep(["campaign,spend", `A,"${raw}"`, "B,USD 5"], ["--group", "none"]);
+    assert.equal(d.current.meta.rows_skipped.length, 1, raw);
+    assert.match(skippedReasons(d)[0], /^ambiguous decimal separator/, raw);
+    assert.ok(codesOf(d).includes("ambiguous_decimal_separator"), raw);
+    assert.doesNotMatch(JSON.stringify(d.current.currencies), /"spend": 1\.5\b/, `${raw} must not be read as 1.5`);
+  }
+});
+
+test("currency: other values in the file establish the separator convention", () => {
+  // a comma decimal elsewhere makes the dot a thousands mark
+  const eu = rep(["campaign,spend", "A,\"1.234,56 EUR\"", "B,1.500 EUR", "C,\"12,5 EUR\""], ["--group", "none"]);
+  assert.equal(eu.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(eu, "EUR").total.sums.spend, round6(1234.56 + 1500 + 12.5));
+  assert.equal(eu.current.meta.decimal_convention, "comma-decimal");
+  // a dot with a not-three digit tail makes the dot a decimal point
+  const us = rep(["campaign,spend", "A,12.5 EUR", "B,1.500 EUR", "C,\"1,234.56 EUR\""], ["--group", "none"]);
+  assert.equal(us.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(us, "EUR").total.sums.spend, round6(12.5 + 1.5 + 1234.56));
+  assert.equal(us.current.meta.decimal_convention, "dot-decimal");
+  // both conventions in one file establish nothing: the ambiguous value is still refused
+  const mixed = rep(["campaign,spend", "A,12.5 EUR", "B,\"1.234,56 EUR\"", "C,1.500 EUR"], ["--group", "none"]);
+  assert.equal(mixed.current.meta.rows_skipped.length, 1);
+  assert.match(skippedReasons(mixed)[0], /ambiguous decimal separator/);
+  // forms that are unambiguous on their own need no convention
+  const own = rep(["campaign,spend", "A,1.234.567 EUR", "B,\"1,234,567 EUR\"", "C,\"1.234,56 EUR\""], ["--group", "none"]);
+  assert.equal(own.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(own, "EUR").total.sums.spend, round6(1234567 + 1234567 + 1234.56));
+});
+
+test("currency: a comma and three digits is read as thousands unless the file uses comma decimals", () => {
+  const en = rep(["campaign,spend", "A,\"1,500 USD\""], ["--group", "none"]);
+  assert.equal(bucket(en, "USD").total.sums.spend, 1500);
+  const eu = rep(["campaign,spend", "A,\"1,500 EUR\"", "B,\"2,5 EUR\""], ["--group", "none"]);
+  assert.equal(bucket(eu, "EUR").total.sums.spend, 4);
+});
+
+test("currency: a symbol or code the cell names that is not in the closed list does not drop the row", () => {
+  for (const [sym, cur] of [["$", "JMD"], ["$", "TTD"], ["$", "BSD"], ["$", "FJD"], ["$", "XCD"], ["¥", "RMB"], ["£", "JMD"], ["kr", "SEK"], ["₩", "KRW"]]) {
+    const d = rep(["campaign,spend,currency", `A,${sym}100,${cur}`], ["--group", "none"]);
+    assert.ok(!codesOf(d).includes("currency_conflict"), `${sym} with ${cur}`);
+    assert.equal(d.current.meta.rows_skipped.length, 0, `${sym} with ${cur}`);
+    assert.equal(d.current.currencies[0].total.sums.spend, 100);
+  }
+  assert.equal(rep(["campaign,spend,currency", "A,¥100,RMB"], ["--group", "none"]).current.currencies[0].currency, "CNY", "RMB is CNY");
+  assert.equal(rep(["campaign,spend,currency", "A,100,rmb"], ["--group", "none"]).current.currencies[0].currency, "CNY");
+  // a symbol conflicts with a currency whose own symbol is a different one
+  for (const [sym, cur] of [["$", "EUR"], ["$", "GBP"], ["$", "SEK"], ["£", "USD"], ["¥", "KRW"], ["€", "USD"], ["€", "JMD"], ["₹", "EUR"], ["R$", "USD"], ["CA$", "USD"], ["kr", "USD"]]) {
+    const d = rep(["campaign,spend,currency", `A,${sym}100,${cur}`], ["--group", "none"]);
+    assert.ok(codesOf(d).includes("currency_conflict"), `${sym} with ${cur}`);
+  }
+});
+
+test("currency: a three-letter cell must be an ISO 4217 code, else it is unrecognised and not basis iso", () => {
+  const d = rep(["campaign,spend,currency", "A,100,TBD"], ["--group", "none"]);
+  assert.equal(d.current.currencies[0].basis, "label");
+  assert.equal(d.current.currencies[0].known, false);
+  assert.ok(codesOf(d).includes("unrecognised_currency"));
+  const ok = rep(["campaign,spend,currency", "A,100,XCD"], ["--group", "none"]);
+  assert.equal(ok.current.currencies[0].basis, "iso");
+  assert.ok(!codesOf(ok).includes("unrecognised_currency"));
+  // a made-up code written in the value is not a marker either
+  const v = rep(["campaign,spend", "A,ABC 100", "B,USD 5"], ["--group", "none"]);
+  assert.equal(v.current.meta.rows_skipped.length, 1);
+  assert.match(skippedReasons(v)[0], /non-numeric spend/);
+});
+
+test("currency: KRW parses as a prefix and a suffix", () => {
+  for (const raw of ["KRW 50000", "krw 50000", "50000 KRW", "₩50000"]) {
+    const d = rep(["campaign,spend", `A,${raw}`], ["--group", "none"]);
+    assert.equal(d.current.meta.rows_skipped.length, 0, raw);
+    assert.equal(d.current.currencies[0].total.sums.spend, 50000, raw);
+  }
+  assert.equal(rep(["campaign,spend", "A,kr 100"], ["--group", "none"]).current.currencies[0].currency, "kr (symbol only)", "kr alone still works");
+  assert.equal(rep(["campaign,spend", "A,kr. 100"], ["--group", "none"]).current.currencies[0].currency, "kr (symbol only)");
+});
+
+test("currency: a currency declared in the column header applies to unmarked values", () => {
+  const d = rep(["campaign,Amount spent (USD),Conversion value (USD)", "A,100,300"], ["--group", "none"]);
+  const c = d.current.currencies[0];
+  assert.equal(c.currency, "USD");
+  assert.equal(c.basis, "header");
+  assert.equal(c.known, true);
+  assert.equal(d.current.money.grand_total.currency, "USD");
+  assert.equal(c.total.metrics.roas.value, 3);
+  assert.ok(!codesOf(d).includes("currency_unstated"));
+  assert.ok(!codesOf(d).includes("currency_inherited"), "a header declaration is not an inherited label");
+  const e = rep(["campaign,Spend (EUR)", "A,100"], ["--group", "none"]);
+  assert.equal(e.current.currencies[0].currency, "EUR");
+  assert.equal(e.current.currencies[0].basis, "header");
+  assert.equal(rep(["campaign,Spend [GBP]", "A,100"], ["--group", "none"]).current.currencies[0].currency, "GBP");
+  // a value that disagrees with its column header is a conflict
+  const x = rep(["campaign,Spend (EUR)", "A,$100", "B,50"], ["--group", "none"]);
+  assert.ok(codesOf(x).includes("currency_conflict"));
+  assert.equal(bucket(x, "EUR").total.sums.spend, 50);
+  // two columns declared in two currencies give no ROAS
+  const m = rep(["campaign,Spend (USD),Revenue (EUR)", "A,100,300"], ["--group", "none"]);
+  assert.equal(m.current.currencies[0].total.metrics.roas.value, null);
+  assert.ok(codesOf(m).includes("spend_revenue_currency_mismatch"));
+  // a currency column outranks nothing: a header that disagrees with it is a conflict
+  assert.ok(codesOf(rep(["campaign,Spend (USD),currency", "A,100,EUR"], ["--group", "none"])).includes("currency_conflict"));
+});
+
+test("currency: a free-text currency cell is normalised when known and flagged when not", () => {
+  for (const [name, code] of [["Euro", "EUR"], ["euros", "EUR"], ["US dollar", "USD"], ["Pound sterling", "GBP"], ["Renminbi", "CNY"], ["Swedish krona", "SEK"]]) {
+    const d = rep(["campaign,spend,currency", `A,100,${name}`], ["--group", "none"]);
+    assert.equal(d.current.currencies[0].currency, code, name);
+    assert.equal(d.current.currencies[0].basis, "iso", name);
+    assert.ok(!codesOf(d).includes("unrecognised_currency"), name);
+  }
+  // a normalised name still conflicts with a marked value that names another currency
+  assert.ok(codesOf(rep(["campaign,spend,currency", "A,$100,Euro"], ["--group", "none"])).includes("currency_conflict"));
+  const u = rep(["campaign,spend,currency", "A,100,Zorkmids"], ["--group", "none"]);
+  assert.equal(u.current.currencies[0].basis, "label");
+  assert.ok(codesOf(u).includes("unrecognised_currency"));
+});
+
+test("currency: an unrecognised or bare-symbol currency cell still checks the money cells against each other", () => {
+  for (const cur of ["$", "TBD", "Zorkmids"]) {
+    const d = rep(["campaign,spend,revenue,currency", `A,USD 100,CAD 500,${cur}`], ["--group", "none"]);
+    const c = d.current.currencies[0];
+    assert.equal(c.basis, "mixed_columns", cur);
+    assert.equal(c.total.metrics.roas.value, null, `USD spend and CAD revenue give no ROAS under "${cur}"`);
+    assert.ok(codesOf(d).includes("spend_revenue_currency_mismatch"), cur);
+    assert.equal(d.current.money.grand_total.status, "withheld", cur);
+  }
+  // compatible cells keep the cell's bucket and the ratio
+  const ok = rep(["campaign,spend,revenue,currency", "A,USD 100,USD 300,$"], ["--group", "none"]);
+  assert.equal(ok.current.currencies[0].total.metrics.roas.value, 3);
+});
+
+test("currency: an unmarked cell that takes the currency of a marked cell in its row is flagged", () => {
+  const d = rep(["campaign,spend,revenue", "A,USD 100,300", "B,USD 10,USD 30"], ["--group", "none"]);
+  const f = d.flags.find((x) => x.code === "currency_inherited");
+  assert.ok(f);
+  assert.equal(f.severity, "warning");
+  assert.deepEqual(f.rows, [2]);
+  assert.match(f.message, /revenue/);
+  assert.match(f.message, /USD/);
+  assert.equal(d.current.currencies[0].total.metrics.roas.value, round6(330 / 110));
+  assert.match(repMd(["campaign,spend,revenue", "A,USD 100,300"], ["--group", "none"]), /currency_inherited/);
+  assert.ok(!codesOf(rep(["campaign,spend,revenue", "A,USD 10,USD 30"])).includes("currency_inherited"));
+  assert.ok(!codesOf(rep(["campaign,spend,revenue,currency", "A,10,30,USD"])).includes("currency_inherited"), "a currency cell is a statement, not an inheritance");
+});
+
+test("currency: a blank currency cell is named as such, a missing column is named as such", () => {
+  const blank = rep(["campaign,spend,currency", "A,100,"], ["--group", "none"]);
+  const w = blank.flags.find((f) => f.code === "currency_unstated");
+  assert.match(w.message, /currency cell is blank/);
+  assert.doesNotMatch(w.message, /no currency column/);
+  const none = rep(["campaign,spend", "A,100"], ["--group", "none"]);
+  assert.match(none.flags.find((f) => f.code === "currency_unstated").message, /no currency column/);
+});
+
+test("currency: bulk-diff computes no budget percentage when the row's currency column changes", () => {
+  const oldS = csv(["campaign,daily_budget,currency", "A,100,USD", "B,100,USD"]);
+  const newS = csv(["campaign,daily_budget,currency", "A,300,EUR", "B,300,USD"]);
+  const d = json(["bulk-diff", "--input", newS, "--compare", oldS, "--key", "campaign"]);
+  const f = (code, row) => d.flags.filter((x) => x.code === code && x.row === row);
+  assert.equal(f("currency_change", 2).length, 1);
+  assert.equal(f("large_budget_change", 2).length, 0, "no percentage across a currency change");
+  assert.equal(f("learning_reset_risk", 2).length, 0);
+  assert.ok(f("budget_currency_change", 2).length === 1);
+  assert.equal(f("large_budget_change", 3).length, 1, "the same move in one currency is still a size change");
+  assert.equal(f("learning_reset_risk", 3).length, 1);
+  assert.doesNotMatch(JSON.stringify(f("budget_currency_change", 2)), /\+200/);
+});
+
+test("currency: bulk-diff refuses an ambiguous dot-grouped budget instead of reading 1.500 as 1.5", () => {
+  const oldS = csv(["campaign,daily_budget", "A,1.500 €"]);
+  const newS = csv(["campaign,daily_budget", "A,3.000 €"]);
+  const d = json(["bulk-diff", "--input", newS, "--compare", oldS, "--key", "campaign"]);
+  assert.ok(d.flags.some((x) => x.code === "budget_unreadable" && /ambiguous decimal separator/.test(x.message)));
+  assert.ok(!d.flags.some((x) => x.code === "large_budget_change"));
+});
+
+test("currency: bulk-check respects a currency column when it looks for conflicting budgets", () => {
+  const spec = writeSpec({ budget: { column: "daily_budget", group_by: "campaign" } });
+  const clash = csv(["campaign,ad_group,daily_budget,currency", "A,g1,100,USD", "A,g2,100,EUR"]);
+  const d = json(["bulk-check", "--input", clash, "--spec", spec]);
+  assert.ok(d.findings.some((x) => x.code === "conflicting_budget" && /currenc/.test(x.message)));
+  const same = csv(["campaign,ad_group,daily_budget,currency", "A,g1,100,USD", "A,g2,$100,USD"]);
+  assert.ok(!json(["bulk-check", "--input", same, "--spec", spec]).findings.some((x) => x.code === "conflicting_budget"));
+  const generic = json(["bulk-check", "--input", clash]);
+  assert.ok(generic.findings.some((x) => x.code === "conflicting_budget"));
+});
+
+test("report: counts follow the same separator rule as money, and fractional counts keep working", () => {
+  const head = "campaign,spend,impressions,clicks,conversions";
+  // a lone dot and three digits in a count is ambiguous unless the file shows its convention
+  const a = rep([head, "A,USD 10,1.500,100,5", "B,USD 10,2000,100,5"], ["--group", "none"]);
+  assert.equal(a.current.meta.rows_skipped.length, 1);
+  assert.match(skippedReasons(a)[0], /^ambiguous decimal separator/);
+  assert.match(skippedReasons(a)[0], /impressions/);
+  assert.ok(codesOf(a).includes("ambiguous_decimal_separator"));
+  assert.equal(bucket(a, "USD").total.sums.impressions, 2000, "1.5 impressions is never added");
+  // other dot-grouped counts show thousands
+  const g = rep([head, "A,USD 10,1.500,100,5", "B,USD 10,1.234.567,100,5"], ["--group", "none"]);
+  assert.equal(g.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(g, "USD").total.sums.impressions, 1500 + 1234567);
+  // a comma decimal in a money cell shows the same convention for the counts
+  const c = rep([head, "A,\"1.234,56 EUR\",1.500,100,5"], ["--group", "none"]);
+  assert.equal(c.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(c, "EUR").total.sums.impressions, 1500);
+  // a dot with another number of digits shows a decimal point, so a fractional count stays fractional as before
+  const f = rep([head, "A,USD 10.50,12.5,100,5", "B,USD 10,1.500,100,5"], ["--group", "none"]);
+  assert.equal(f.current.meta.rows_skipped.length, 0);
+  assert.equal(bucket(f, "USD").total.sums.impressions, 14);
+  // plain and comma-grouped counts are unchanged
+  const p = rep([head, "A,USD 10,\"12,345\",100,5", "B,USD 10,2000,100,5"], ["--group", "none"]);
+  assert.equal(bucket(p, "USD").total.sums.impressions, 14345);
+});
+
+test("decompose: business counts match their currency bucket when the currency is declared in a header", () => {
+  const head = "date,campaign,Spend (USD),impressions,clicks,conversions,business_conversions";
+  const week = (start, conv, biz) => [head, ...[0, 1, 2, 3, 4, 5, 6].map((d) => `2025-03-${String(start + d).padStart(2, "0")},A,100,10000,500,${conv},${biz}`)];
+  const cur = csv(week(10, 20, 10));
+  const prev = csv(week(3, 20, 18));
+  const d = json(["decompose", "--input", cur, "--compare", prev, "--group", "none"]);
+  assert.equal(d.currencies[0].currency, "USD");
+  assert.ok(d.currencies[0].tracking_check, "platform against business counts is checked in the declared currency");
+  assert.equal(d.currencies[0].tracking_check.platform_conversions.current, 140);
+});

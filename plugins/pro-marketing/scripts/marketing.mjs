@@ -46,11 +46,14 @@ Commands:
   report --input <csv> [--compare <csv>] [--group campaign|channel|none]
          [--min-clicks 100] [--min-conversions 10] [--as-of YYYY-MM-DD]
       Totals by summing raw counts, then CTR, CPC, CPA, ROAS and CVR. Flags: mixed_currency,
-      ambiguous_currency_symbol, currency_unstated, currency_conflict, low_volume, unequal_periods,
-      partial_period (warning), over-claim vs business numbers. Money is never summed across
-      currencies: a currency column, an ISO code in a value or a symbol that names one currency (the
-      euro sign) sets the bucket; "$", yen, pound and kr stay "symbol only" and are never turned into
-      an ISO code; values with no marker total as an unknown currency with a warning. With more than
+      ambiguous_currency_symbol, currency_unstated, currency_inherited, currency_conflict,
+      ambiguous_decimal_separator, low_volume, unequal_periods, partial_period (warning), over-claim
+      vs business numbers. Money is never summed across currencies: a currency column, a currency in
+      a money column header ("Spend (EUR)"), an ISO code in a value or a symbol that names one
+      currency (the euro sign) sets the bucket; "$", yen, pound, kr and the won sign stay "symbol
+      only" and are never turned into an ISO code; values with no marker total as an unknown currency
+      with a warning. A value such as 1.500 is refused unless the file shows whether a dot is a
+      decimal point or a thousands mark (see docs/marketing.md). With more than
       one bucket the grand total is withheld with a remedy. --compare matches currencies by label and
       shows a currency missing from one period as "no observations", never as zero.
   utm --input <csv> [--out <csv>] [--case lower|upper|keep] [--separator -|_|.]
@@ -195,12 +198,15 @@ function parseCSV(text) {
 const norm = (h) => String(h).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // aliasMap: canonical -> [aliases]; returns table with canonical index map.
-function toTable(text, aliasMap, label) {
+function toTable(text, aliasMap, label, { headerCurrency = false } = {}) {
   const { rows, unterminated } = parseCSV(text);
   if (rows.length === 0) throw new UsageError(`${label} has no header row`);
   const headers = rows[0].map((h) => h.trim());
   const byNorm = new Map();
   headers.forEach((h, i) => { const n = norm(h); if (n && !byNorm.has(n)) byNorm.set(n, i); });
+  // "Spend (EUR)" also answers to "spend" when no header is plainly that, and its declared currency is kept
+  const declared = headers.map((h) => (headerCurrency ? headerCurrencyMarker(h) : null));
+  if (headerCurrency) headers.forEach((h, i) => { if (declared[i]) { const n = norm(h.replace(/\s*([(\[][^()\[\]]*[)\]]|\s[A-Z]{3})\s*$/, "")); if (n && !byNorm.has(n)) byNorm.set(n, i); } });
   const col = {}; // canonical -> index
   const mapped = {}; // canonical -> header text
   const used = new Set();
@@ -211,10 +217,12 @@ function toTable(text, aliasMap, label) {
     }
   }
   const unmapped = headers.filter((h, i) => h !== "" && !used.has(i));
+  const headerMarkers = {};
+  for (const [canon, i] of Object.entries(col)) if (declared[i]) headerMarkers[canon] = declared[i];
   const records = rows.slice(1).map((cells, i) => ({ row: i + 2, cells }));
   const warnings = [];
   if (unterminated) warnings.push("input ends inside a quoted field; the last cell may be truncated");
-  return { headers, col, mapped, unmapped, records, warnings, byNorm };
+  return { headers, col, mapped, unmapped, records, warnings, byNorm, headerCurrency: headerMarkers };
 }
 
 const cell = (t, rec, canon) => {
@@ -256,13 +264,13 @@ function writeCsvSafely(outPath, inputPath, lines) {
 
 const round6 = (n) => (n === null || n === undefined || !Number.isFinite(n) ? null : Math.round(n * 1e6) / 1e6);
 
-function parseNumber(raw) {
+// A count or other plain number. It follows the separator rule of parseMoney (a lone "1.500" is ambiguous without a
+// convention), and a fractional value such as 12.5 stays valid.
+function parseNumber(raw, convention = null) {
   let s = String(raw).trim();
   if (s === "") return { empty: true };
   s = s.replace(/^[$€£¥]\s*/, "");
-  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
-  if (!NUMERIC_CELL.test(s)) return { bad: true };
-  return { value: Number(s) };
+  return readMoneyNumber(s, convention);
 }
 
 // ---------------------------------------------------------------- money and currency
@@ -271,19 +279,57 @@ function parseNumber(raw) {
 // A symbol names one currency only when this table lists exactly one code for it. Every other symbol is
 // ambiguous and is never turned into an ISO code; it keeps its own bucket labelled "<symbol> (symbol only)".
 // The tool never converts between currencies and never sums across them.
+//
+// A symbol that lists several codes is compatible with a currency cell naming any code on its own list and with any
+// code that no symbol in this table claims ("$" with JMD is fine). It conflicts with a code that another symbol
+// claims ("$" with EUR or GBP is not). A symbol that lists one code conflicts with every other code.
 const SYMBOL_CODES = {
-  "\u20ac": ["EUR"], "\u20b9": ["INR"], "\u20aa": ["ILS"], "\u20ab": ["VND"], "\u20ba": ["TRY"], "\u20bd": ["RUB"], "\u20b4": ["UAH"],
+  "€": ["EUR"], "₹": ["INR"], "₪": ["ILS"], "₫": ["VND"], "₺": ["TRY"], "₽": ["RUB"], "₴": ["UAH"],
   "US$": ["USD"], "CA$": ["CAD"], "AU$": ["AUD"], "NZ$": ["NZD"], "HK$": ["HKD"], "R$": ["BRL"],
   "$": ["USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN", "ARS", "CLP", "COP", "UYU", "TWD"],
-  "\u00a5": ["JPY", "CNY"],
-  "\u00a3": ["GBP", "EGP", "GIP", "FKP", "SHP", "SSP", "SYP", "LBP"],
-  "\u20a9": ["KRW", "KPW"],
+  "¥": ["JPY", "CNY"],
+  "£": ["GBP", "EGP", "GIP", "FKP", "SHP", "SSP", "SYP", "LBP"],
+  "₩": ["KRW", "KPW"],
   "kr": ["SEK", "NOK", "DKK", "ISK"],
+};
+const CODES_WITH_A_SYMBOL = new Set(Object.values(SYMBOL_CODES).flat());
+// ISO 4217 active currency codes (funds, precious metals and test codes left out). The list below was written by hand and
+// checked against Node's Intl.supportedValuesOf("currency") (Node 22.22, ICU) on 2026-12-29: every code here is in Intl except
+// VED, which Intl lacks. Intl also lists six codes that are not active (CUC HRK SLL ZWL are retired, XDR and XSU are not currencies),
+// so it is not used as the list. It is added only for codes that are not in the hand list and not in NOT_ACTIVE, so a code newer than
+// this list still reads as a currency on a newer Node. No offline copy of the ISO table itself was available (babel is not installed).
+const ISO_HAND_LIST = new Set(("AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG").split(" "));
+const NOT_ACTIVE = new Set(["CUC", "HRK", "SLL", "XDR", "XSU", "ZWL"]);
+let intlCodes = new Set();
+try { intlCodes = new Set(Intl.supportedValuesOf("currency")); } catch { /* an older Node: the hand list stands alone */ }
+const ISO_CODES = new Set([...ISO_HAND_LIST, ...[...intlCodes].filter((c) => !NOT_ACTIVE.has(c))]);
+const CODE_ALIASES = { RMB: "CNY" };
+// the ISO code of a three-letter string, or null when it is not an active ISO 4217 code
+function normalizeCode(raw) {
+  const c = String(raw).trim().toUpperCase();
+  const code = CODE_ALIASES[c] || c;
+  return ISO_CODES.has(code) ? code : null;
+}
+// Currency names written as free text in a currency cell. A bare "dollar" or "pound" names no single currency and stays unrecognised.
+const CURRENCY_NAMES = {
+  euro: "EUR", "us dollar": "USD", "u s dollar": "USD", "american dollar": "USD", "united states dollar": "USD", "canadian dollar": "CAD", "australian dollar": "AUD",
+  "new zealand dollar": "NZD", "hong kong dollar": "HKD", "singapore dollar": "SGD", "pound sterling": "GBP", "british pound": "GBP", "sterling": "GBP",
+  "japanese yen": "JPY", yen: "JPY", "chinese yuan": "CNY", yuan: "CNY", renminbi: "CNY", "swiss franc": "CHF", "indian rupee": "INR",
+  "swedish krona": "SEK", "swedish kronor": "SEK", "norwegian krone": "NOK", "norwegian kroner": "NOK", "danish krone": "DKK", "danish kroner": "DKK",
+  "icelandic krona": "ISK", "south korean won": "KRW", "korean won": "KRW", "mexican peso": "MXN", "brazilian real": "BRL", "israeli shekel": "ILS",
+  "israeli new shekel": "ILS", "turkish lira": "TRY", "polish zloty": "PLN", "south african rand": "ZAR", "russian ruble": "RUB", "russian rouble": "RUB",
+  "ukrainian hryvnia": "UAH", "vietnamese dong": "VND",
+};
+const currencyNameCode = (raw) => {
+  const n = String(raw).toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+  return CURRENCY_NAMES[n] || CURRENCY_NAMES[n.replace(/s$/, "")] || null;
 };
 const MONEY_COLS = ["spend", "revenue", "business_revenue"];
 const ISO_RE = /^[A-Za-z]{3}$/;
-const SYMBOL_PREFIX = /^(US\$|CA\$|AU\$|NZ\$|HK\$|R\$|[$\u20ac\u00a3\u00a5\u20b9\u20aa\u20ab\u20ba\u20bd\u20b4\u20a9]|kr\.?)\s*/i;
-const SYMBOL_SUFFIX = /\s*([\u20ac\u00a3\u00a5\u20b9\u20aa\u20ab\u20ba\u20bd\u20b4\u20a9$]|kr\.?)$/i;
+const SYMBOL_ALT = "US\\$|CA\\$|AU\\$|NZ\\$|HK\\$|R\\$|[$€£¥₹₪₫₺₽₴₩]|kr(?![A-Za-z])\\.?";
+const SYMBOL_PREFIX = new RegExp(`^(${SYMBOL_ALT})\\s*`, "i");
+const SYMBOL_SUFFIX = /\s*([€£¥₹₪₫₺₽₴₩$]|kr\.?)$/i;
+const SYMBOL_ONLY_RE = new RegExp(`^(${SYMBOL_ALT})$`, "i");
 const UNSTATED = "(unspecified)";
 
 function symbolMarker(sym) {
@@ -295,71 +341,150 @@ function symbolMarker(sym) {
 }
 const isoMarker = (code) => ({ label: code.toUpperCase(), basis: "iso", code: code.toUpperCase(), codes: [code.toUpperCase()] });
 
-// The currency cell of a row: an ISO code, a bare symbol, or free text kept as written.
+// The currency cell of a row: an ISO code, a known currency name, a bare symbol, or free text kept as written.
 function currencyCellMarker(raw) {
   const s = String(raw).trim();
   if (s === "") return null;
-  if (ISO_RE.test(s)) return isoMarker(s);
-  const sym = /^(US\$|CA\$|AU\$|NZ\$|HK\$|R\$|[$\u20ac\u00a3\u00a5\u20b9\u20aa\u20ab\u20ba\u20bd\u20b4\u20a9]|kr\.?)$/i.test(s) ? symbolMarker(s) : null;
-  return sym || { label: s, basis: "label" };
+  if (ISO_RE.test(s)) { const code = normalizeCode(s); return code ? isoMarker(code) : { label: s, basis: "label" }; }
+  if (SYMBOL_ONLY_RE.test(s)) return symbolMarker(s);
+  const named = currencyNameCode(s);
+  return named ? isoMarker(named) : { label: s, basis: "label" };
 }
 
-// Two markers are compatible when they could name the same currency. A "$" is compatible with USD or CAD, not with EUR.
+// A currency declared in a money column's header: "Spend (EUR)", "Revenue [USD]", "Amount spent ($)" or "Spend USD".
+function headerCurrencyMarker(header) {
+  const h = String(header).trim();
+  let m = /[(\[]\s*([^()\[\]]{1,6}?)\s*[)\]]\s*$/.exec(h);
+  if (!m) m = /\s([A-Z]{3})$/.exec(h);
+  if (!m) return null;
+  const inner = m[1].trim();
+  if (ISO_RE.test(inner)) { const code = normalizeCode(inner); return code ? isoMarker(code) : null; }
+  return SYMBOL_ONLY_RE.test(inner) ? symbolMarker(inner) : null;
+}
+
+// Two markers are compatible when they could name the same currency. See the rule above SYMBOL_CODES.
 function markersCompatible(a, b) {
   if (!a || !b) return true;
   if (a.basis === "label" || b.basis === "label") return a.basis === b.basis ? a.label.toLowerCase() === b.label.toLowerCase() : true;
-  return a.codes.some((c) => b.codes.includes(c));
+  const aSym = a.basis === "symbol_only", bSym = b.basis === "symbol_only";
+  if (aSym && bSym) return a.codes.some((c) => b.codes.includes(c));
+  if (aSym || bSym) {
+    const [sym, other] = aSym ? [a, b] : [b, a];
+    return sym.codes.includes(other.code) || !CODES_WITH_A_SYMBOL.has(other.code);
+  }
+  return a.code === b.code;
 }
 
 // A money value: the number plus the marker written in the cell (null when there is none).
-function parseMoney(raw) {
+//
+// Separators. 1,234.56 and 1.234,56 both read as 1234.56, as do 1,234,567 and 1.234.567. A comma followed by
+// one or two digits, or four or more, is a decimal comma (12,5). A single dot followed by exactly three digits
+// (1.500) is ambiguous: it is 1500 where the dot groups thousands and 1.5 where it is the decimal point. It reads
+// only when "convention" says which: "dot" (decimal point, set by a value such as 12.5 or 1,234.56) or "comma"
+// (decimal comma, set by a value such as 1.234,56 or 12,5). Without one it comes back { ambiguous: true } with no value.
+// A comma and three digits (1,500) reads as thousands unless the convention is "comma".
+// "evidence" is the convention this one value shows, or null when it shows none; moneyConvention() collects it.
+function readMoneyNumber(body, convention) {
+  const m = /^([+-]?)(.*)$/.exec(body);
+  const sign = m[1] === "-" ? -1 : 1, n = m[2];
+  const done = (v, evidence) => ({ value: sign * v, evidence });
+  if (/^\d*\.?\d*$/.test(n) && /\d/.test(n)) {
+    if (/^[1-9]\d{0,2}\.\d{3}$/.test(n)) {
+      if (convention === "dot") return done(Number(n), null);
+      if (convention === "comma") return done(Number(n.replace(".", "")), null);
+      return { ambiguous: true, candidates: [sign * Number(n.replace(".", "")), sign * Number(n)] };
+    }
+    return done(Number(n), /\.\d/.test(n) ? "dot" : null);
+  }
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(n)) {
+    if (n.includes(".") || n.split(",").length > 2) return done(Number(n.replace(/,/g, "")), "dot");
+    return convention === "comma" ? done(Number(n.replace(",", ".")), null) : done(Number(n.replace(",", "")), null);
+  }
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(n) || /^\d+,\d+$/.test(n)) return done(Number(n.replace(/\./g, "").replace(",", ".")), "comma");
+  return { bad: true };
+}
+
+function parseMoney(raw, convention = null) {
   let s = String(raw).trim();
   if (s === "") return { empty: true };
   let marker = null;
   let m = SYMBOL_PREFIX.exec(s);
+  const codeAt = (re) => { const x = re.exec(s); return x && normalizeCode(x[1]) ? x : null; };
   if (m) { marker = symbolMarker(m[1]); s = s.slice(m[0].length); }
-  else if ((m = /^([A-Za-z]{3})\s*(?=[+-]?[\d.])/.exec(s))) { marker = isoMarker(m[1]); s = s.slice(m[0].length); }
-  else if ((m = /(?<=[\d.])\s*([A-Za-z]{3})$/.exec(s))) { marker = isoMarker(m[1]); s = s.slice(0, s.length - m[0].length); }
+  else if ((m = codeAt(/^([A-Za-z]{3})\s*(?=[+-]?[\d.])/))) { marker = isoMarker(normalizeCode(m[1])); s = s.slice(m[0].length); }
+  else if ((m = codeAt(/(?<=[\d.])\s*([A-Za-z]{3})$/))) { marker = isoMarker(normalizeCode(m[1])); s = s.slice(0, s.length - m[0].length); }
   else if ((m = SYMBOL_SUFFIX.exec(s)) && /\d/.test(s.slice(0, m.index))) { marker = symbolMarker(m[1]); s = s.slice(0, m.index); }
-  s = s.trim();
-  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
-  if (!NUMERIC_CELL.test(s)) return { bad: true };
-  return { value: Number(s), marker };
+  const r = readMoneyNumber(s.trim(), convention);
+  return { ...r, marker };
 }
 
-// Decide the currency of one row from its currency cell and the markers written in its money cells.
-// Returns { conflict } when a value disagrees with the currency cell; otherwise a bucket key, its basis and the label of each money column.
-function resolveRowCurrency(t, rec, moneyCols) {
+// The separator convention a set of raw money cells establishes: "dot", "comma", "mixed" (both shown) or null (none shown).
+function moneyConvention(raws) {
+  let dot = false, comma = false;
+  for (const raw of raws) {
+    const e = parseMoney(raw).evidence;
+    if (e === "dot") dot = true;
+    else if (e === "comma") comma = true;
+  }
+  return dot && comma ? "mixed" : dot ? "dot" : comma ? "comma" : null;
+}
+// The separator convention of a report file, from every numeric column: money and counts show it alike.
+const reportConvention = (t) => moneyConvention(t.records.flatMap((rec) => REPORT_NUMERIC.filter((c) => t.col[c] !== undefined).map((c) => cell(t, rec, c))));
+const CONVENTION_NAMES = { dot: "dot-decimal", comma: "comma-decimal", mixed: "mixed" };
+const ambiguousMessage = (what, raw, p) => `ambiguous decimal separator: ${what} "${String(raw).slice(0, 40)}" is ${p.candidates.map((v) => round6(v)).join(" or ")}, depending on whether the dot groups thousands or marks the decimal; no other value in the file settles it. Write it as 1500.00 or 1.500,00`;
+
+// Decide the currency of one row from its currency cell, its money columns' headers and the markers written in its money cells.
+// Returns { conflict } when a value disagrees with the currency cell or its column header; otherwise a bucket key, its basis, the label of each money column
+// and the columns whose cell named no currency and took one from another cell in the row ("inherited").
+function resolveRowCurrency(t, rec, moneyCols, convention) {
   const explicitRaw = t.col.currency === undefined ? "" : cell(t, rec, "currency");
   const explicit = currencyCellMarker(explicitRaw);
   const cells = {};
   for (const c of moneyCols) {
     const raw = cell(t, rec, c);
     if (raw === "") continue;
-    const pm = parseMoney(raw);
-    if (pm.bad || pm.empty) continue;
-    cells[c] = { raw, marker: pm.marker };
+    const pm = parseMoney(raw, convention);
+    if (pm.bad || pm.empty || pm.ambiguous) continue;
+    const head = t.headerCurrency?.[c] || null;
+    const written = pm.marker;
+    const headerText = t.mapped[c] || c;
+    const against = (kind, text) => ({ conflict: { column: c, value: raw, currency: text, reason: `currency conflict: ${c} "${raw.slice(0, 40)}" disagrees with the ${kind} "${text.slice(0, 20)}"` }, cells });
+    if (written && head && !markersCompatible(written, head)) return against("column header", headerText);
+    if (explicit && head && !markersCompatible(explicit, head)) return against("currency cell", explicitRaw);
+    // the more specific marker wins: a code or a one-currency symbol over a header or a many-currency symbol
+    const marker = written && written.basis === "iso" ? written : head || written;
+    cells[c] = { raw, marker, source: marker === head ? "header" : "cell" };
   }
   const marked = Object.entries(cells).filter(([, v]) => v.marker);
+  const allLabelled = (label) => Object.fromEntries(moneyCols.map((c) => [c, label]));
   if (explicit) {
     for (const [c, v] of marked) {
       if (!markersCompatible(explicit, v.marker)) return { conflict: { column: c, value: v.raw, currency: explicitRaw, reason: `currency conflict: ${c} "${v.raw.slice(0, 40)}" disagrees with the currency cell "${explicitRaw.slice(0, 20)}"` }, cells };
     }
-    return { key: explicit.label, basis: explicit.basis, labels: Object.fromEntries(moneyCols.map((c) => [c, explicit.label])), cells, note: explicit.basis === "label" ? explicitRaw : null };
+    // a bare symbol or an unrecognised name does not settle the currency, so the money cells are still checked against each other
+    const apart = explicit.basis !== "iso" && marked.some(([, a]) => marked.some(([, b]) => !markersCompatible(a.marker, b.marker)));
+    if (!apart) return { key: explicit.label, basis: explicit.basis, labels: allLabelled(explicit.label), cells, inherited: [], note: explicit.basis === "label" ? explicitRaw : null };
+    const labels = Object.fromEntries(moneyCols.map((c) => [c, cells[c]?.marker?.label ?? explicit.label]));
+    return { key: Object.keys(cells).map((c) => `${c} ${labels[c]}`).join(", "), basis: "mixed_columns", labels, cells, inherited: [] };
   }
-  const best = marked.map(([, v]) => v.marker).find((mk) => mk.basis === "iso") || marked[0]?.[1].marker || null;
-  if (!best) return { key: UNSTATED, basis: "unstated", labels: Object.fromEntries(moneyCols.map((c) => [c, UNSTATED])), cells };
-  if (marked.every(([, v]) => markersCompatible(best, v.marker))) {
-    return { key: best.label, basis: best.basis, labels: Object.fromEntries(moneyCols.map((c) => [c, best.label])), cells };
+  const best = marked.map(([, v]) => v).find((v) => v.marker.basis === "iso") || marked[0]?.[1] || null;
+  if (!best) return { key: UNSTATED, basis: "unstated", labels: allLabelled(UNSTATED), cells, inherited: [] };
+  if (marked.every(([, a]) => marked.every(([, b]) => markersCompatible(a.marker, b.marker)))) {
+    const from = marked.find(([, v]) => v === best)[0];
+    const inherited = Object.keys(cells).filter((c) => !cells[c].marker).map((c) => ({ column: c, from_column: from, label: best.marker.label }));
+    const basis = best.source === "header" && best.marker.basis === "iso" ? "header" : best.marker.basis;
+    return { key: best.marker.label, basis, labels: allLabelled(best.marker.label), cells, inherited };
   }
   // the money cells of one row name different currencies: keep each column in its own currency
   const labels = Object.fromEntries(moneyCols.map((c) => [c, cells[c]?.marker?.label ?? UNSTATED]));
   const key = Object.keys(cells).map((c) => `${c} ${labels[c]}`).join(", ");
-  return { key, basis: "mixed_columns", labels, cells };
+  return { key, basis: "mixed_columns", labels, cells, inherited: [] };
 }
 
 const CURRENCY_REMEDY = "Add a currency column with ISO 4217 codes (such as USD or EUR) on every row or write the code in each value (USD 100). To get one total, convert to a single currency outside this tool, state the rate source and date, then run the report on the converted file.";
-const CURRENCY_FLAG_CODES = new Set(["mixed_currency", "ambiguous_currency_symbol", "currency_unstated", "currency_conflict", "spend_revenue_currency_mismatch", "unrecognised_currency"]);
+const CURRENCY_FLAG_CODES = new Set(["mixed_currency", "ambiguous_currency_symbol", "currency_unstated", "currency_conflict", "currency_inherited", "spend_revenue_currency_mismatch", "unrecognised_currency", "ambiguous_decimal_separator"]);
+// a bucket whose currency is an ISO code, written in the cell or declared in the column header
+const isoBasis = (basis) => basis === "iso" || basis === "header";
 
 // What the grand total across every currency bucket is allowed to be: one bucket totals under its own label, anything else is withheld.
 function buildMoney(result, hasMoneyCols, conflicts) {
@@ -374,9 +499,9 @@ function buildMoney(result, hasMoneyCols, conflicts) {
     return { grand_total: { status: "withheld", reason: why.join("; "), currencies: labels, remedy: CURRENCY_REMEDY } };
   }
   const b = result[0];
-  const g = { status: "ok", currency: b.basis === "iso" ? b.currency : null, label: b.basis === "unstated" ? "unknown currency" : b.currency, basis: b.basis };
+  const g = { status: "ok", currency: isoBasis(b.basis) ? b.currency : null, label: b.basis === "unstated" ? "unknown currency" : b.currency, basis: b.basis };
   for (const c of MONEY_COLS) if (c in b.total.sums) g[c] = b.total.sums[c];
-  if (b.basis !== "iso") g.warning = b.basis === "unstated" ? "no currency was stated, so these totals are in an unknown currency" : "the currency is not an ISO code, so the label is kept as written and nothing is converted";
+  if (!isoBasis(b.basis)) g.warning = b.basis === "unstated" ? "no currency was stated, so these totals are in an unknown currency" : "the currency is not an ISO code, so the label is kept as written and nothing is converted";
   return { grand_total: g };
 }
 
@@ -474,7 +599,7 @@ function lowVolume(sums, cols, opts) {
 }
 
 function analyseReport(text, label, opts, group) {
-  const t = toTable(text, REPORT_ALIASES, label);
+  const t = toTable(text, REPORT_ALIASES, label, { headerCurrency: true });
   const metricCols = REPORT_NUMERIC.filter((c) => t.col[c] !== undefined);
   if (!["spend", "impressions", "clicks", "conversions", "revenue"].some((c) => t.col[c] !== undefined)) {
     throw new UsageError(`${label}: no recognisable columns (need at least one of spend, impressions, clicks, conversions, revenue; found: ${t.headers.join(", ") || "none"})`);
@@ -493,14 +618,19 @@ function analyseReport(text, label, opts, group) {
   const byCurrency = new Map();
   const moneyCols = metricCols.filter((c) => MONEY_COLS.includes(c));
   const conflicts = [];
+  const ambiguous = [];
+  const inherited = [];
+  // the file's own values say whether a dot is a decimal point or a thousands mark
+  const convention = reportConvention(t);
   let used = 0;
   for (const rec of t.records) {
     const vals = {};
     let reason = null;
     for (const c of metricCols) {
-      const n = MONEY_COLS.includes(c) ? parseMoney(cell(t, rec, c)) : parseNumber(cell(t, rec, c));
+      const n = MONEY_COLS.includes(c) ? parseMoney(cell(t, rec, c), convention) : parseNumber(cell(t, rec, c), convention);
       if (n.empty && BUSINESS_COLS.includes(c)) continue; // not reported, not zero
       if (n.empty) { reason = `empty ${c}`; break; }
+      if (n.ambiguous) { reason = ambiguousMessage(c, cell(t, rec, c), n); ambiguous.push({ row: rec.row, column: c, value: cell(t, rec, c).slice(0, 40) }); break; }
       if (n.bad) { reason = `non-numeric ${c}: "${cell(t, rec, c).slice(0, 40)}"`; break; }
       if (n.value < 0) { reason = `negative ${c}`; break; }
       vals[c] = n.value;
@@ -510,7 +640,7 @@ function analyseReport(text, label, opts, group) {
       date = parseDate(cell(t, rec, "date"));
       if (!date) reason = `unparseable date: "${cell(t, rec, "date").slice(0, 40)}"`;
     }
-    const rc = reason ? null : resolveRowCurrency(t, rec, moneyCols);
+    const rc = reason ? null : resolveRowCurrency(t, rec, moneyCols, convention);
     if (rc?.conflict) {
       reason = rc.conflict.reason;
       conflicts.push({ row: rec.row, column: rc.conflict.column, value: rc.conflict.value, currency_cell: rc.conflict.currency });
@@ -519,6 +649,7 @@ function analyseReport(text, label, opts, group) {
     used++;
     for (const c of BUSINESS_COLS) if (metricCols.includes(c) && vals[c] === undefined) noBusiness[c]++;
     if (date) dates.add(date);
+    for (const i of rc.inherited) inherited.push({ row: rec.row, ...i, value: rc.cells[i.column].raw.slice(0, 40), from_value: rc.cells[i.from_column].raw.slice(0, 40) });
     const cur = rc.key;
     if (!byCurrency.has(cur)) byCurrency.set(cur, { total: newSums(metricCols), groups: new Map(), basis: rc.basis, labels: rc.labels, raw: {}, rows: 0 });
     const bucket = byCurrency.get(cur);
@@ -550,7 +681,7 @@ function analyseReport(text, label, opts, group) {
     return {
       currency: cur,
       basis: b.basis,
-      known: b.basis === "iso",
+      known: isoBasis(b.basis),
       money_labels: b.labels,
       evidence: { rows: b.rows, raw_samples: b.raw },
       total: mkEntry("(total)", b.total, b.labels),
@@ -567,7 +698,15 @@ function analyseReport(text, label, opts, group) {
     flags.push({ code: "ambiguous_currency_symbol", severity: "warning", message: `${lines.join("; ")} written without an ISO code; the symbol is not mapped to an ISO code and its rows are kept apart from every other currency marker${currencies.length === 1 ? ", so the total assumes all of them are one currency" : ""}` });
   }
   if (hasMoneyCols && byCurrency.has(UNSTATED)) {
-    flags.push({ code: "currency_unstated", severity: "warning", message: `${byCurrency.get(UNSTATED).rows} rows state no currency (no currency column and no symbol or ISO code in the money values); their totals are in an unknown currency and need the currency stated before they are quoted as money` });
+    const why = t.col.currency === undefined ? "no currency column, no currency in a money column header and no symbol or ISO code in the money values" : "the currency cell is blank and no money column header, symbol or ISO code names one";
+    flags.push({ code: "currency_unstated", severity: "warning", message: `${byCurrency.get(UNSTATED).rows} rows state no currency (${why}); their totals are in an unknown currency and need the currency stated before they are quoted as money` });
+  }
+  if (inherited.length) {
+    const rowsOf = [...new Set(inherited.map((i) => i.row))];
+    flags.push({ code: "currency_inherited", severity: "warning", rows: rowsOf, details: inherited.slice(0, 20), message: `${rowsOf.length} ${rowsOf.length === 1 ? "row has" : "rows have"} a money value with no currency of its own that took the currency written on another value in the same row (${inherited.slice(0, 5).map((i) => `row ${i.row}: ${i.column} "${i.value}" read as ${i.label} from ${i.from_column} "${i.from_value}"`).join("; ")}); confirm the two columns are in one currency or write the code in each value` });
+  }
+  if (ambiguous.length) {
+    flags.push({ code: "ambiguous_decimal_separator", severity: "issue", rows: ambiguous.map((a) => a.row), details: ambiguous.slice(0, 20), message: `${ambiguous.length} ${ambiguous.length === 1 ? "row has a value" : "rows have values"} with a single dot followed by exactly three digits (${ambiguous.slice(0, 5).map((a) => `row ${a.row}: ${a.column} "${a.value}"`).join("; ")}), which is 1500 where the dot groups thousands and 1.5 where it is the decimal point, and no other value in the file shows which; ${ambiguous.length === 1 ? "it is" : "they are"} left out of every total and listed under skipped rows. Write the value as 1500.00 or 1.500,00, or add a value such as 12.5 or 1.234,56 that shows the file's convention` });
   }
   const labelled = result.filter((r) => r.basis === "label");
   if (labelled.length) flags.push({ code: "unrecognised_currency", severity: "warning", message: `currency cell ${labelled.map((r) => `"${r.currency}"`).join(", ")} is not an ISO 4217 code; kept as written and not converted` });
@@ -589,6 +728,7 @@ function analyseReport(text, label, opts, group) {
       distinct_dates: t.col.date === undefined ? null : sortedDates.length,
       weekday_mix: weekdayMix,
       currencies,
+      decimal_convention: convention ? CONVENTION_NAMES[convention] : "not established",
       mapped_columns: t.mapped,
       unmapped_columns: t.unmapped,
       unsupported_columns: unsupported,
@@ -1264,16 +1404,20 @@ function runBulk(args) {
     try { ok = /^https?:$/.test(new URL(v).protocol); } catch { ok = false; }
     if (!ok) add("malformed_url", rec.row, t.headers[i], `not a valid http(s) URL: "${v.slice(0, 60)}"`);
   };
+  const currencyIdx = t.headers.findIndex((h) => /^currency( code)?$/.test(norm(h)));
   const checkBudget = (campaignIdx, budgetIdx) => {
+    const convention = moneyConvention(t.records.map((r) => val(r, budgetIdx)));
     const g = groupBy(t.records.filter((r) => val(r, campaignIdx).trim() && val(r, budgetIdx).trim()), (r) => val(r, campaignIdx).trim().toLowerCase());
     for (const [, members] of g) {
-      const nums = members.map((r) => { const n = parseMoney(val(r, budgetIdx)); return n.value ?? val(r, budgetIdx).trim(); });
+      const nums = members.map((r) => { const n = parseMoney(val(r, budgetIdx), convention); return n.value ?? val(r, budgetIdx).trim(); });
       const distinct = [...new Set(nums)];
-      // the same number written in two currencies is two different budgets
-      const marks = members.map((r) => parseMoney(val(r, budgetIdx)).marker).filter(Boolean);
+      // the same number written in two currencies is two different budgets, whether the currency sits in the cell or in a currency column
+      const written = members.map((r) => parseMoney(val(r, budgetIdx), convention).marker);
+      const column = currencyIdx < 0 ? members.map(() => null) : members.map((r) => currencyCellMarker(val(r, currencyIdx)));
+      const marks = [...written, ...column].filter(Boolean);
       const currencyClash = marks.some((a) => marks.some((b) => !markersCompatible(a, b)));
       if (currencyClash) {
-        const raws = [...new Set(members.map((r) => val(r, budgetIdx).trim()))];
+        const raws = [...new Set(members.map((r, i) => `${val(r, budgetIdx).trim()}${column[i] && !written[i] ? ` (${val(r, currencyIdx).trim()})` : ""}`))];
         for (const r of members) add("conflicting_budget", r.row, t.headers[budgetIdx], `campaign "${val(r, campaignIdx).trim()}" has budgets in different currencies on different rows: ${raws.join(", ")}; the amounts are not comparable`);
       } else if (distinct.length > 1) {
         for (const r of members) add("conflicting_budget", r.row, t.headers[budgetIdx], `campaign "${val(r, campaignIdx).trim()}" has different budgets on different rows: ${distinct.join(", ")}`);
@@ -1316,9 +1460,12 @@ function runBulk(args) {
       const bi = colIdx(spec.budget.column), gi = colIdx(spec.budget.group_by);
       if (bi === undefined || gi === undefined) add("missing_column", null, spec.budget.column, `budget check needs columns "${spec.budget.column}" and "${spec.budget.group_by}"`);
       else {
+        const convention = moneyConvention(t.records.map((r) => val(r, bi)));
         for (const rec of t.records) {
           const v = val(rec, bi).trim();
-          if (v && parseMoney(v).bad) add("invalid_value", rec.row, t.headers[bi], `budget is not a number: "${v.slice(0, 30)}"`);
+          const pm = v ? parseMoney(v, convention) : {};
+          if (pm.bad) add("invalid_value", rec.row, t.headers[bi], `budget is not a number: "${v.slice(0, 30)}"`);
+          else if (pm.ambiguous) add("invalid_value", rec.row, t.headers[bi], ambiguousMessage("budget", v, pm));
         }
         checkBudget(gi, bi);
       }
@@ -1548,7 +1695,8 @@ function cvrStep(days, { minSide = 3, minClicks = 100, minConversions = 30, alph
 // One record per usable row: date, currency, clicks, conversions and the business count (null when not reported).
 // Rows analyseReport skipped are left out here too, so these figures cover the same rows as the totals.
 function reportRows(text, label, skipped = []) {
-  const t = toTable(text, REPORT_ALIASES, label);
+  const t = toTable(text, REPORT_ALIASES, label, { headerCurrency: true });
+  const convention = reportConvention(t);
   if (t.col.clicks === undefined || t.col.conversions === undefined) return [];
   const skip = new Set(skipped.map((x) => x.row));
   const rows = [];
@@ -1556,15 +1704,15 @@ function reportRows(text, label, skipped = []) {
     if (skip.has(rec.row)) continue;
     const date = t.col.date === undefined ? null : parseDate(cell(t, rec, "date"));
     if (t.col.date !== undefined && !date) continue;
-    const clicks = parseNumber(cell(t, rec, "clicks")), conv = parseNumber(cell(t, rec, "conversions"));
-    if (clicks.bad || clicks.empty || conv.bad || conv.empty) continue;
+    const clicks = parseNumber(cell(t, rec, "clicks"), convention), conv = parseNumber(cell(t, rec, "conversions"), convention);
+    if (clicks.value === undefined || conv.value === undefined) continue;
     let business = null;
     if (t.col.business_conversions !== undefined) {
-      const b = parseNumber(cell(t, rec, "business_conversions"));
-      if (b.bad || (b.value ?? 0) < 0) continue;
+      const b = parseNumber(cell(t, rec, "business_conversions"), convention);
+      if (b.bad || b.ambiguous || (b.value ?? 0) < 0) continue;
       if (!b.empty) business = b.value;
     }
-    const rc = resolveRowCurrency(t, rec, MONEY_COLS.filter((c) => t.col[c] !== undefined));
+    const rc = resolveRowCurrency(t, rec, MONEY_COLS.filter((c) => t.col[c] !== undefined), convention);
     if (rc.conflict) continue;
     rows.push({ date, currency: rc.key, clicks: clicks.value, conversions: conv.value, business });
   }
@@ -2103,6 +2251,17 @@ function bulkDiff(newT, oldT, keyNames, opts) {
     return { m, dup };
   };
   const N = build(newT, nk), O = build(oldT, ok);
+  // a column's own values say whether a dot in a budget is a decimal point or a thousands mark
+  const conventions = new Map();
+  const conventionOf = (h) => {
+    if (!conventions.has(h)) {
+      const raws = [];
+      for (const T of [newT, oldT]) { const i = T.byNorm.get(norm(h)); if (i !== undefined) for (const r of T.records) raws.push(String(r.cells[i] ?? "")); }
+      conventions.set(h, moneyConvention(raws));
+    }
+    return conventions.get(h);
+  };
+  const isCurrencyColumn = (h) => SENSITIVE.find(([, re]) => re.test(norm(h)))?.[0] === "currency";
   const common = newT.headers.filter((h) => h !== "" && oldT.byNorm.has(norm(h)));
   const out = { adds: [], removes: [], changes: [], unchanged: 0, flags: [], columns_only_in_new: newT.headers.filter((h) => h !== "" && !oldT.byNorm.has(norm(h))), columns_only_in_old: oldT.headers.filter((h) => h !== "" && !newT.byNorm.has(norm(h))) };
   for (const d of N.dup) out.flags.push({ code: "duplicate_key", severity: "issue", row: d.row, message: `key ${d.key} appears more than once in the new sheet; a diff by key is unsafe until the key is unique` });
@@ -2117,6 +2276,7 @@ function bulkDiff(newT, oldT, keyNames, opts) {
     }
     if (!cols.length) { out.unchanged++; continue; }
     out.changes.push({ row: rec.row, key: show(k), columns: cols });
+    const currencyColumnChanged = cols.find((c) => isCurrencyColumn(c.column));
     for (const c of cols) {
       const n = norm(c.column);
       const kind = SENSITIVE.find(([, re]) => re.test(n))?.[0];
@@ -2124,20 +2284,29 @@ function bulkDiff(newT, oldT, keyNames, opts) {
       if (kind === "currency") {
         out.flags.push({ code: "currency_change", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}: every budget and bid on this row now reads in a different currency, so the amounts are not like for like` });
       } else if (kind === "budget") {
-        const a = parseMoney(c.from), b = parseMoney(c.to);
-        const ma = parseMoney(c.from).marker, mb = parseMoney(c.to).marker;
+        const conv = conventionOf(c.column);
+        const a = parseMoney(c.from, conv), b = parseMoney(c.to, conv);
+        const ma = a.marker, mb = b.marker;
+        if (currencyColumnChanged) {
+          out.flags.push({ code: "budget_currency_change", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"} on a row whose ${currencyColumnChanged.column} changed (${currencyColumnChanged.from || "(blank)"} to ${currencyColumnChanged.to || "(blank)"}); the two amounts are in different currencies and no percentage change is computed` });
+          continue;
+        }
         if (ma && mb && !markersCompatible(ma, mb)) {
           out.flags.push({ code: "budget_currency_change", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${c.from} to ${c.to} changes the currency (${ma.label} to ${mb.label}); the two amounts are not comparable and no percentage change is computed` });
           continue;
         }
-        if (!a.bad && !b.bad && !a.empty && !b.empty && (!ma !== !mb)) {
+        const readable = a.value !== undefined && b.value !== undefined;
+        if (readable && (!ma !== !mb)) {
           out.flags.push({ code: "budget_currency_unclear", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from} to ${c.to}: only one side names a currency, so a currency change cannot be ruled out; the size check below still runs on the numbers` });
         }
-        if (!a.bad && !b.bad && !a.empty && !b.empty && a.value > 0) {
+        if (readable && a.value > 0) {
           const rel = b.value / a.value - 1;
           if (Math.abs(rel) > opts.maxChange) out.flags.push({ code: "large_budget_change", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${c.from} to ${c.to} (${signedPct(rel)}) is over the ${pctS(opts.maxChange)} limit; confirm it is not a typo or a units slip` });
           if (rel > opts.learningReset) out.flags.push({ code: "learning_reset_risk", severity: "warning", row: rec.row, column: c.column, message: `a budget rise above ${pctS(opts.learningReset)} (this one is ${signedPct(rel)}) may send a smart-bidding campaign back into learning on some platforms; ${pctS(opts.learningReset)} is a working default set by --learning-reset-change and not a platform rule: confirm in the platform's own documentation and stage the change` });
-        } else if (a.bad || b.bad || a.empty || b.empty) out.flags.push({ code: "budget_unreadable", severity: "issue", row: rec.row, column: c.column, message: `${c.column} ${visible(c.from)} to ${visible(c.to)} is not a plain number` });
+        } else if (!readable) {
+          const amb = a.ambiguous ? a : b.ambiguous ? b : null;
+          out.flags.push({ code: "budget_unreadable", severity: "issue", row: rec.row, column: c.column, message: amb ? `${c.column} ${visible(c.from)} to ${visible(c.to)}: ${ambiguousMessage("value", amb === a ? c.from : c.to, amb)}; no percentage change is computed` : `${c.column} ${visible(c.from)} to ${visible(c.to)} is not a plain number` });
+        }
       } else if (kind === "budget_setting") {
         if (/\btype$/.test(n)) out.flags.push({ code: "budget_type_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}: a change between a shared and a standard budget changes which campaigns draw on the money` });
       } else if (kind === "status") out.flags.push({ code: "status_change", severity: "warning", row: rec.row, column: c.column, message: `${c.column} ${c.from || "(blank)"} to ${c.to || "(blank)"}` });

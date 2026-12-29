@@ -33,7 +33,24 @@ With `--compare` it sets a second file against the first and flags periods that 
 Two seven-day weeks that start on different weekdays are like for like.
 Money is never added across currencies.
 The currency of a row comes from the `currency` column, an ISO code written in the value (`USD 100`) or a symbol that names one currency (the euro sign).
-A `$`, yen, pound or `kr` symbol alone could be several currencies, so it is kept as "symbol only" and never turned into an ISO code.
+A `$`, yen, pound, won (`₩`) or `kr` symbol alone could be several currencies, so it is kept as "symbol only" and never turned into an ISO code.
+A currency can also be declared in a money column header, such as `Spend (EUR)`, `Revenue [USD]` or `Amount spent USD`.
+It applies to every unmarked value in that column (`basis` is `header`).
+A currency cell that holds a known currency name (`Euro`, `US dollar`, `RMB`) is read as its ISO code.
+A three-letter cell that is not an active ISO 4217 code (`TBD`) is kept as written and flagged `unrecognised_currency`.
+A multi-code symbol agrees with a currency cell that names any code on its list and with any code that no symbol in the tool claims, so `$` with `JMD` is fine.
+It conflicts with a code that another symbol claims, so `$` with `EUR` or `GBP` is a `currency_conflict`.
+A one-currency symbol such as the euro sign conflicts with every other code.
+When the currency cell is a bare symbol or an unrecognised name, the money cells of the row are still checked against each other, so USD spend and CAD revenue give no ROAS.
+An unmarked money cell that shares a row with a marked one takes the marked cell's currency and the report raises `currency_inherited` (a warning) with the rows.
+Separators follow one rule: `1,234.56` and `1.234,56` both read as 1234.56 and `12,5` reads as 12.5.
+A value whose only separator is a dot followed by exactly three digits (`1.500`) is 1500 where the dot groups thousands and 1.5 where it is the decimal point.
+The report refuses such a value (skipped row, reason "ambiguous decimal separator", flag `ambiguous_decimal_separator`) unless the other values in the file show the convention: a comma decimal (`1.234,56`) or a dot with another number of digits (`12.5`, `1,234.56`).
+A file that shows both conventions shows neither.
+A comma and three digits (`1,500`) reads as thousands unless the file uses comma decimals.
+The rule applies to counts (impressions, clicks, conversions) too, and the convention is read from every numeric column of the file together.
+A fractional count such as `12.5` is still accepted and shows a dot decimal.
+`meta.decimal_convention` reports what the file showed.
 When the file holds more than one currency the report prints one section per currency with its raw values as evidence, withholds the grand total and gives the remedy.
 A symbol that disagrees with the currency column is a `currency_conflict`: the row stays out of every total.
 A file with no currency information at all still totals, as an "unknown currency" with a warning.
@@ -86,17 +103,20 @@ A file with the header `campaign,spend` and the rows `A,$100` and `B,€100` pri
 
 ```
 - mixed_currency: more than one currency ($ (symbol only), EUR); figures are reported per currency and never summed across them, so there is no grand total
-- ambiguous_currency_symbol (warning): $ (could be USD, CAD, AUD, ...) written without an ISO code; the symbol is not mapped to an ISO code and its rows are kept apart from every other currency marker
+- ambiguous_currency_symbol (warning): $ (could be USD, CAD, AUD, NZD, HKD, SGD, MXN, ARS, CLP, COP, UYU, TWD) written without an ISO code; the symbol is not mapped to an ISO code and its rows are kept apart from every other currency marker
 
 Grand total: withheld - more than one currency ($ (symbol only), EUR). Figures stay per currency below.
 Remedy: Add a currency column with ISO 4217 codes (such as USD or EUR) on every row or write the code in each value (USD 100). To get one total, convert to a single currency outside this tool, state the rate source and date, then run the report on the converted file.
 ```
 
 Each currency section lists the raw cells it was built from.
-The JSON carries the same facts: `current.money.grand_total.status` is `ok` or `withheld` and each entry of `current.currencies` has a `basis` (`iso`, `symbol_only`, `unstated`, `label` or `mixed_columns`) and `evidence.raw_samples`.
+The JSON carries the same facts: `current.money.grand_total.status` is `ok` or `withheld` and each entry of `current.currencies` has a `basis` (`iso`, `header`, `symbol_only`, `unstated`, `label` or `mixed_columns`) and `evidence.raw_samples`.
 Spend and revenue written in two currencies on one row give ROAS `n/a` with the reason, never a ratio.
 `decompose` follows the same rules and flags a currency that is missing from either period (`currency_missing_in_previous`, `currency_missing_in_current`).
-`bulk-diff` does not compute a percentage between `$100` and `€100`: it raises `budget_currency_change`. It raises `budget_currency_unclear` when only one side names a currency.
+`bulk-diff` does not compute a percentage between `$100` and `€100`: it raises `budget_currency_change`.
+It raises the same flag and computes no percentage or learning-reset risk when the row's currency column changed, as in `A,100,USD` to `A,300,EUR`.
+It raises `budget_currency_unclear` when only one side names a currency.
+`bulk-check` compares budgets of one campaign across rows by their currency, whether it is written in the cell or held in a `currency` column.
 `economics` and `pacing` take plain numbers in one currency, refuse a value written with a symbol or code and take `--currency <ISO>` to name it in the output.
 
 A file with `business_conversions` and `business_revenue` columns (`business.csv`) adds the platform against business table.
