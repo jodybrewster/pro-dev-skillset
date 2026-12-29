@@ -59,7 +59,7 @@ All inside `skills/verification-strategy/`, each read only when its risk applies
 
 - Native: a project's own test runner. The worked example uses `node:test` on Node 22 and nothing else.
 - Optional through the `qa-skills` registry row (`/pro-core:pro-dev install`): `playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-reliability`, `test-strategy` and `risk-based-testing` (product and quarter level, not this plugin's per-change skill), `test-planning`, `qa-do`, `qa-start`, `qa-project-context`.
-- Proposed row additions at the same pin, not yet applied: `database-testing`, `test-data-management`, `performance-testing`, `chaos-engineering`. See `REGISTRY-ROW.proposed.json`.
+- Proposed row additions at the same pin, not yet applied: `database-testing`, `test-data-management`, `performance-testing`, `chaos-engineering`. They land in a separate registry PR.
 - Project dependencies the plan may recommend and the project must adopt: Pact, fast-check, Hypothesis, Stryker, mutmut, PIT, Testcontainers, k6, oasdiff.
 - Adjacent plugins: `pro-execution` (test-driven development, systematic debugging with `find-polluter.sh`, which finds the test file that creates an unwanted file and does not bisect order-dependent victims), `pro-quality` (the read-only `test-engineer` reviewer), `pro-ship` (the single-mutant check in `/pro-ship:pr-check`), `pro-database` (migration design).
 
