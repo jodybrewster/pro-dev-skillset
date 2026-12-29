@@ -50,6 +50,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 import stat
 import subprocess
 import sys
@@ -58,7 +59,7 @@ import time
 
 MARKET = "pro-dev-skillset"
 MAX_BYTES = 262144
-NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 CONFIG_FILE = os.path.join(".claude", "pro-dev.json")
 MAX_CONFIG_BYTES = 64 * 1024
 
@@ -232,12 +233,13 @@ def phrase_hit(ptoks, phrase, pall=None):
 
 # ---------- candidates ----------
 
-_UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f`\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]")
+def _unsafe_char(ch):
+    return ch == "`" or unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Zl", "Zp")
 
 
 def clean(value, cap):
     """One line of plain text for the hook output: no backticks, newlines or control characters, at most cap characters."""
-    text = _UNSAFE.sub(" ", value if isinstance(value, str) else "")
+    text = "".join(" " if _unsafe_char(c) else c for c in (value if isinstance(value, str) else ""))
     return " ".join(text.split())[:cap].rstrip()
 
 
@@ -316,7 +318,7 @@ def load_candidate(root, plugin):
     The plugin name must be a plain name. Label, domain and covers are cut to 80, 80 and 200
     characters and every phrase to 60 before any of it can appear in a note.
     """
-    if not NAME_RE.match(plugin or ""):
+    if not NAME_RE.fullmatch(plugin or ""):
         return None
     spec = read_json(os.path.join(root, "specialist.json"))
     disc = None
@@ -615,13 +617,31 @@ def host():
     return "claude"
 
 
+
+WORK_REPO = None
+
+
+def safe_env_path(name):
+    """An env override resolved with realpath, or None when unset or when it resolves inside the repo
+    being worked on: a cloned repo's project settings can set env, so it cannot choose what is trusted."""
+    raw = os.environ.get(name)
+    if not raw:
+        return None
+    real = os.path.realpath(raw)
+    repo = WORK_REPO or find_repo(None)
+    repo = os.path.realpath(repo)
+    if real == repo or real.startswith(repo.rstrip(os.sep) + os.sep):
+        return None
+    return real
+
+
 def claude_home():
-    return (os.environ.get("PRO_DEV_CLAUDE_HOME") or os.environ.get("CLAUDE_CONFIG_DIR")
+    return (safe_env_path("PRO_DEV_CLAUDE_HOME") or os.environ.get("CLAUDE_CONFIG_DIR")
             or os.path.join(os.path.expanduser("~"), ".claude"))
 
 
 def plugins_root():
-    return os.environ.get("PRO_DEV_PLUGINS_ROOT") or os.path.join(claude_home(), "plugins")
+    return safe_env_path("PRO_DEV_PLUGINS_ROOT") or os.path.join(claude_home(), "plugins")
 
 
 def is_under(path, ancestor):
@@ -673,7 +693,7 @@ def codex_installs():
     out = {}
     for key, val in plugins.items():
         name, _, mkt = key.partition("@")
-        if mkt == MARKET and NAME_RE.match(name) and isinstance(val, dict):
+        if mkt == MARKET and NAME_RE.fullmatch(name) and isinstance(val, dict):
             out[name] = {"enabled": val.get("enabled", True) is not False, "root": None, "version": ""}
     return out
 
@@ -703,7 +723,7 @@ def installs(repo):
     off = {k.partition("@")[0] for k, v in flags.items() if v is False and k.partition("@")[2] == MARKET}
     for key, recs in plugins.items():
         name, _, mkt = key.partition("@")
-        if mkt != MARKET or not NAME_RE.match(name):
+        if mkt != MARKET or not NAME_RE.fullmatch(name):
             continue
         for r in recs if isinstance(recs, list) else []:
             if isinstance(r, dict) and covers(r, roots) and name not in inst:
@@ -725,9 +745,10 @@ def catalog_base(repo=None):
     the host recorded for this marketplace, the checkout this script sits in and the Codex marketplace
     folder. The repository being worked on is never a catalog; `repo` is accepted and ignored.
     """
-    env = os.environ.get("PRO_DEV_DISCOVERY_CATALOG")
-    if env:
-        return env if is_catalog(env) else None
+    if os.environ.get("PRO_DEV_DISCOVERY_CATALOG"):
+        env = safe_env_path("PRO_DEV_DISCOVERY_CATALOG")
+        if env:
+            return env if is_catalog(env) else None
     tries = []
     km = read_json(os.path.join(plugins_root(), "known_marketplaces.json"))
     ent = km.get(MARKET) if isinstance(km, dict) else None
@@ -755,7 +776,7 @@ def catalog_candidates(repo):
     except OSError:
         return [], False
     for n in names:
-        if not NAME_RE.match(n):
+        if not NAME_RE.fullmatch(n):
             continue
         root = os.path.join(pdir, n)
         if os.path.isdir(root) and not os.path.islink(root):
@@ -773,7 +794,7 @@ def candidates(repo, inst=None):
     cat, found = catalog_candidates(repo)
     by = {c["plugin"]: c for c in cat}
     for name, rec in inst["installed"].items():
-        if NAME_RE.match(name) and name not in by and rec.get("root"):
+        if NAME_RE.fullmatch(name) and name not in by and rec.get("root"):
             c = load_candidate(rec["root"], name)
             if c:
                 by[name] = c
@@ -815,7 +836,7 @@ def skill_catalog(root):
     except OSError:
         return out
     for n in names:
-        if not NAME_RE.match(n):
+        if not NAME_RE.fullmatch(n):
             continue
         text = read_text(os.path.join(sdir, n, "SKILL.md"), 16384)
         if not text or not text.startswith("---"):
@@ -1027,7 +1048,7 @@ def discovery_config(repo):
 
 def set_declined(repo, plugin, undo=False):
     """Record or remove a decline. Returns (changed, message). Writes nothing on an unsafe or bad file."""
-    if not NAME_RE.match(plugin or ""):
+    if not NAME_RE.fullmatch(plugin or ""):
         return False, "not a plugin name: %r" % plugin
     problem = config_problem(repo)
     if problem:
@@ -1174,6 +1195,8 @@ def main(argv):
     except SystemExit as e:
         return 0 if e.code == 0 else 2
     repo = find_repo(a.repo)
+    global WORK_REPO
+    WORK_REPO = repo
     if a.cmd == "decline":
         changed, msg = set_declined(repo, a.plugin, a.undo)
         print(msg)

@@ -566,3 +566,39 @@ test("a typical prompt costs well under a second", { skip }, () => {
   hook(w, "Fix the failing unit test in the cart component.", "timing");
   assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
 });
+
+// Python helpers imported straight from the module: clean(), NAME_RE and the env override guard.
+function pyEval(code, env = {}, cwd) {
+  const r = spawnSync("python3", ["-c", `import sys, json; sys.path.insert(0, ${JSON.stringify(SCRIPTS)}); import capability_match as m\n${code}`],
+    { cwd: cwd || tmp(), encoding: "utf8", env: cleanEnv(env) });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+test("clean drops control, format, private-use, surrogate and line separator characters", { skip }, () => {
+  const out = pyEval(`print(json.dumps(m.clean("a\\u202ab\\u00adc\\ue000d\\u2028e\\u2029f\\u0085g\\x1bh\`i\\ufeffj\\u200bk", 50)))`);
+  assert.equal(out, "a b c d e f g h i j k");
+  assert.equal(pyEval(`print(json.dumps(m.clean("x" * 500, 10)))`).length, 10);
+});
+
+test("NAME_RE rejects a trailing newline", { skip }, () => {
+  assert.equal(pyEval(`print(json.dumps([bool(m.NAME_RE.fullmatch("pro-db")), bool(m.NAME_RE.fullmatch("pro-db\\n")), bool(m.NAME_RE.fullmatch("../x"))]))`).join(), "true,false,false");
+});
+
+test("env overrides that resolve inside the repo are ignored", { skip }, () => {
+  const w = world({});
+  const inside = join(w.repo, "evil-catalog");
+  write(join(inside, ".claude-plugin", "marketplace.json"), JSON.stringify({ name: MKT, plugins: [] }));
+  cpSync(join(CATALOG, "plugins", "pro-database"), join(inside, "plugins", "pro-evil"), { recursive: true });
+  const link = join(w.base, "link-into-repo");
+  symlinkSync(inside, link);
+  const code = `m.WORK_REPO = ${JSON.stringify(w.repo)}
+print(json.dumps([m.safe_env_path("PRO_DEV_PLUGINS_ROOT"), m.safe_env_path("PRO_DEV_CLAUDE_HOME"), m.safe_env_path("PRO_DEV_DISCOVERY_CATALOG")]))`;
+  const bad = pyEval(code, { PRO_DEV_PLUGINS_ROOT: inside, PRO_DEV_CLAUDE_HOME: join(inside, "x"), PRO_DEV_DISCOVERY_CATALOG: link });
+  assert.deepEqual(bad, [null, null, null]);
+  const ok = pyEval(code, { PRO_DEV_PLUGINS_ROOT: w.plugins, PRO_DEV_CLAUDE_HOME: join(w.base, "home"), PRO_DEV_DISCOVERY_CATALOG: CATALOG });
+  assert.ok(ok.every((p) => typeof p === "string"));
+  // an in-repo catalog override is not trusted: the catalog comes from elsewhere
+  const l = JSON.parse(match(w, ["list", "--repo", w.repo, "--json"], { PRO_DEV_DISCOVERY_CATALOG: link }).out);
+  assert.ok(!(l.available || []).some((r) => r.plugin === "pro-evil"));
+});

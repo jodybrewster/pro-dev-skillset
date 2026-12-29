@@ -47,6 +47,7 @@ import importlib.util
 import json
 import os
 import re
+import unicodedata
 import shutil
 import stat
 import subprocess
@@ -55,7 +56,7 @@ import sys
 MARKET = "pro-dev-skillset"
 SCHEMA = 1
 MAX_BYTES = 262144
-NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
 class Args(Exception):
@@ -96,6 +97,24 @@ def main_checkout(repo):
     return repo
 
 
+
+WORK_REPO = None
+
+
+def safe_env_path(name):
+    """An env override resolved with realpath, or None when unset or when it resolves inside the repo
+    being worked on: a cloned repo's project settings can set env, so it cannot choose what is trusted."""
+    raw = os.environ.get(name)
+    if not raw:
+        return None
+    real = os.path.realpath(raw)
+    repo = WORK_REPO or find_repo(None)
+    repo = os.path.realpath(repo)
+    if real == repo or real.startswith(repo.rstrip(os.sep) + os.sep):
+        return None
+    return real
+
+
 def read_text(path, limit=MAX_BYTES):
     """Text of a regular file that is not a symlink, else None. Capped at limit bytes."""
     try:
@@ -117,12 +136,13 @@ def read_json(path):
         return None
 
 
-_UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f`\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]")
+def _unsafe_char(ch):
+    return ch == "`" or unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Zl", "Zp")
 
 
 def clean(value, cap):
     """One line of plain text: no backticks, newlines or control characters, at most cap characters."""
-    text = _UNSAFE.sub(" ", value if isinstance(value, str) else "")
+    text = "".join(" " if _unsafe_char(c) else c for c in (value if isinstance(value, str) else ""))
     return " ".join(text.split())[:cap].rstrip()
 
 
@@ -161,11 +181,11 @@ def covers(entry, roots):
 # ---------- discovery ----------
 
 def plugins_root():
-    return os.environ.get("PRO_DEV_PLUGINS_ROOT") or os.path.join(os.path.expanduser("~"), ".claude", "plugins")
+    return safe_env_path("PRO_DEV_PLUGINS_ROOT") or os.path.join(os.path.expanduser("~"), ".claude", "plugins")
 
 
 def claude_home():
-    return os.environ.get("PRO_DEV_CLAUDE_HOME") or os.path.join(os.path.expanduser("~"), ".claude")
+    return safe_env_path("PRO_DEV_CLAUDE_HOME") or os.path.join(os.path.expanduser("~"), ".claude")
 
 
 def cli_installs(repo):
@@ -186,6 +206,9 @@ def cli_installs(repo):
     return [d for d in data if isinstance(d, dict) and isinstance(d.get("id"), str)]
 
 
+SETTINGS_BAD = []
+
+
 def settings_disabled(repo, key):
     """True when the merged enabledPlugins says false for key (user, project, local; later wins).
 
@@ -198,6 +221,7 @@ def settings_disabled(repo, key):
     for p in paths:
         data, ok = read_user_json(p)
         if not ok:
+            SETTINGS_BAD.append(p)
             return True
         ep = data.get("enabledPlugins") if isinstance(data, dict) else None
         if isinstance(ep, dict) and isinstance(ep.get(key), bool):
@@ -237,7 +261,7 @@ def discover(repo):
     for e in rows:
         name, _, mkt = e["id"].partition("@")
         ip = e.get("installPath")
-        if mkt != MARKET or not NAME_RE.match(name) or e.get("enabled") is False or name in seen:
+        if mkt != MARKET or not NAME_RE.fullmatch(name) or e.get("enabled") is False or name in seen:
             continue
         if not isinstance(ip, str) or not ip or not covers(e, roots):
             continue
@@ -286,7 +310,7 @@ def load_specialist(root):
             agents[stage] = None
             continue
         a = s.get("agent") if isinstance(s, dict) else None
-        if not isinstance(a, str) or not NAME_RE.match(a):
+        if not isinstance(a, str) or not NAME_RE.fullmatch(a):
             return None, "%s.agent must be an agent name" % stage
         if not os.path.isfile(os.path.join(root, "agents", a + ".md")):
             return None, "%s.agent %s has no agents/%s.md" % (stage, a, a)
@@ -321,9 +345,10 @@ def catalog_base():
     PRO_DEV_DISCOVERY_CATALOG (the only one tried when it is set), then the install location the host
     recorded for the marketplace, then the checkout this script ships in. The repository under review
     is never a catalog."""
-    env = os.environ.get("PRO_DEV_DISCOVERY_CATALOG")
-    if env:
-        return env if is_catalog(env) else None
+    if os.environ.get("PRO_DEV_DISCOVERY_CATALOG"):
+        env = safe_env_path("PRO_DEV_DISCOVERY_CATALOG")
+        if env:
+            return env if is_catalog(env) else None
     km = read_json(os.path.join(plugins_root(), "known_marketplaces.json"))
     ent = km.get(MARKET) if isinstance(km, dict) else None
     loc = ent.get("installLocation") if isinstance(ent, dict) else None
@@ -346,7 +371,7 @@ def catalog_specialists(repo):
     except OSError:
         return [], False
     for n in names:
-        if not NAME_RE.match(n):
+        if not NAME_RE.fullmatch(n):
             continue
         root = os.path.join(pdir, n)
         if os.path.isdir(root) and not os.path.islink(root):
@@ -528,6 +553,8 @@ def cmd_list(repo):
     out = {"schemaVersion": SCHEMA, "source": source, "installed": [entry(s) for s in ok]}
     if invalid:
         out["invalid"] = invalid
+    if SETTINGS_BAD:
+        out["settings"] = "unreadable"
     return out
 
 
@@ -583,6 +610,9 @@ def cmd_select(repo, stage, target, base, extra, limit):
            "summary": summary + "."}
     if invalid:
         out["invalid"] = invalid
+    if SETTINGS_BAD:
+        out["settings"] = "unreadable"
+        out["summary"] += " A settings file could not be read, so plugins may be treated as disabled."
     return out
 
 
@@ -619,6 +649,8 @@ def main(argv):
             return 0
         return 2
     repo = find_repo(a.repo)
+    global WORK_REPO
+    WORK_REPO = repo
     if a.cmd == "list":
         out = cmd_list(repo)
     else:

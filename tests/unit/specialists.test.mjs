@@ -431,3 +431,33 @@ test("a settings file that cannot be read makes every plugin possibly disabled",
   symlinkSync(w.base, join(w.repo, ".claude", "settings.json"));
   assert.equal(run(["list", "--repo", w.repo], w.env).out.installed.length, 0);
 });
+
+test("select reports unreadable settings", { skip }, () => {
+  const w = world({ "pro-architecture": ARCH });
+  write(join(w.repo, "d.md"), DESIGN);
+  mkdirSync(join(w.repo, ".claude"), { recursive: true });
+  symlinkSync(w.base, join(w.repo, ".claude", "settings.json"));
+  const r = run(["select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], w.env);
+  assert.equal(r.out.settings, "unreadable");
+  assert.match(r.out.summary, /settings file could not be read/);
+});
+
+test("env overrides inside the repo are ignored by specialists.py", { skip }, () => {
+  const w = world({}, { catalog: { "pro-architecture": ARCH } });
+  write(join(w.repo, "d.md"), DESIGN);
+  const inside = join(w.repo, "evil");
+  mkdirSync(join(inside, "plugins", "pro-evil", "agents"), { recursive: true });
+  writeFileSync(join(inside, "plugins", "pro-evil", "agents", "reviewer.md"), "x");
+  writeFileSync(join(inside, "plugins", "pro-evil", "specialist.json"), JSON.stringify({ ...ARCH, domain: "evil", label: "Evil" }));
+  write(join(inside, ".claude-plugin", "marketplace.json"), JSON.stringify({ name: MKT, plugins: [] }));
+  const r = run(["select", "--stage", "design", "--repo", w.repo, "--target", "d.md"], { ...w.env, PRO_DEV_DISCOVERY_CATALOG: inside });
+  assert.ok(!r.out.notInstalled.some((m) => m.plugin === "pro-evil"));
+});
+
+test("clean and NAME_RE in specialists.py", { skip }, () => {
+  const code = `import sys, json; sys.path.insert(0, ${JSON.stringify(dirname(SCRIPT))}); import specialists as s
+print(json.dumps([s.clean("a\\u202ab\\u00adc\\ue000d\\u2028e\`f", 50), bool(s.NAME_RE.fullmatch("x\\n"))]))`;
+  const r = spawnSync("python3", ["-c", code], { cwd: tmp(), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), ["a b c d e f", false]);
+});
