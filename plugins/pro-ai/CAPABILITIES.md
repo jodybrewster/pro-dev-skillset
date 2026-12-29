@@ -49,7 +49,7 @@ Prompt and model work for model training itself (pre-training, fine-tuning infra
 - `ai-reviewer`: a read-only fresh-context agent for designs and diffs.
 - `/pro-ai:design`, `/pro-ai:retrieval` and `/pro-ai:evals`: the three commands.
 - `security-architect` and `/pro-security:threat-model` for a full threat model of an LLM feature.
-- Optional upstream, proposed and not installed: `latitude-dev/eval-skills` as an opt-in error-analysis and judge-alignment workflow (see `REGISTRY-ROW.proposed.json` and the decision below).
+- Optional upstream: row `llm-eval-workflow` (four skills from `latitude-dev/eval-skills`), off by default, routed from `llm-evaluation-and-operations`; see the decision below.
 
 ## Authoritative references
 
@@ -65,10 +65,10 @@ Prompt and model work for model training itself (pre-training, fine-tuning infra
 `latitude-dev/eval-skills` (MIT, nine skills, last commit 2026-04-24, read at `6a5ad37`): a workflow of annotation, issue discovery, rule or judge selection, judge creation and alignment, golden set building and regression running.
 It covers error analysis from real traces, which the plugin's own references describe only briefly.
 The judge-alignment skill overlaps `judge-calibration.md` and is the more step-by-step of the two.
-Four of the nine skills end with an offer of the vendor's hosted product.
-Decision: propose an opt-in row (`REGISTRY-ROW.proposed.json`, default off) and do not vendor.
-The orchestrator still has to decide where the bridge text lives and bump `pro-ai`.
-Until the row is merged, the plugin does not mention these skills as installed.
+Five of the nine skills carry an offer of the vendor's hosted product or point to one that does.
+Decision: an opt-in row `llm-eval-workflow` (default off) installs only the four that do not promote it (`llm-eval-type-selector`, `llm-judge-creator`, `llm-golden-dataset-builder`, `llm-regression-runner`); nothing is vendored.
+The pointer text lives in `llm-evaluation-and-operations`.
+Error analysis from traces and annotation guides stay gaps because the skills that cover them are not installed.
 
 ## Coverage table
 
@@ -94,8 +94,9 @@ Until the row is merged, the plugin does not mention these skills as installed.
 | Monitoring, traces and privacy in logs | `monitoring-and-guardrails.md` | shipped | none | not yet |
 | Guardrails and incident handling | `monitoring-and-guardrails.md` | shipped | none | not yet |
 | Cost and latency engineering | `cost-and-latency.md` | shipped | none | not yet |
-| Error analysis from production traces | brief mention in `evaluation.md` | optional upstream (proposed row) | none | not yet |
-| Annotation guides and labelling operations | partly in `judge-calibration.md` | optional upstream (proposed row) | none | not yet |
+| Step-by-step eval type choice, judge writing, golden set building and regression runs | `llm-eval-workflow` upstream row through `llm-evaluation-and-operations` | optional upstream | none | not yet |
+| Error analysis from production traces | brief mention in `evaluation.md` | gap (upstream skill left out for vendor promotion) | none | not yet |
+| Annotation guides and labelling operations | partly in `judge-calibration.md` | gap (upstream skill left out for vendor promotion) | none | not yet |
 | Predictive ML on tabular data | not here | out of scope (`pro-ml`) | `pro-ai-embedding-wording-stays-quiet` | not yet |
 | Full security threat model | not here | out of scope (`pro-security`) | `agent-trifecta-red-herring-fires` (hand-off) | not yet |
 | Fine-tuning, distillation and training data | none | gap | none | not yet |
@@ -107,7 +108,7 @@ Until the row is merged, the plugin does not mention these skills as installed.
 | Safety policy and content moderation design | `monitoring-and-guardrails.md`, short | gap | none | not yet |
 | Compliance conclusions (privacy, AI regulation) | not here | out of scope (`software-counsel`) | `model-migration-constraint-fires` (hand-off) | not yet |
 
-Counts: 20 shipped, 2 optional upstream (proposed), 2 out of scope with an owner, 1 out of scope for legal conclusions, 7 gaps.
+Counts: 20 shipped, 1 optional upstream, 2 out of scope with an owner, 1 out of scope for legal conclusions, 9 gaps.
 
 ## Ranked gap list
 

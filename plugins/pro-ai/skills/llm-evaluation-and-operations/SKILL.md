@@ -103,6 +103,17 @@ Treat the offline set as a living artefact with an owner and a refresh date.
 - Cost figures list assumptions and a price source date.
 - The incident steps name who switches the feature off and how.
 
+## Optional upstream eval skills
+
+The opt-in row `llm-eval-workflow` installs four skills from `latitude-dev/eval-skills` (MIT, pinned to commit `6a5ad37ecb2c184f2f4b50112dd114862904f6f8`) with `/pro-core:pro-dev install` or `/pro-ai:install`: `llm-eval-type-selector` (rule or judge), `llm-judge-creator`, `llm-golden-dataset-builder` and `llm-regression-runner`.
+Use them when the person wants a step-by-step walk through one of those tasks beyond the reference files here.
+Check `.claude/skills/<name>/SKILL.md` (or the same path under the user's skills folder) and follow the installed skill.
+If it is absent, say it is not installed and point to the install command; never install it yourself.
+The four skills name sibling skills that are deliberately not installed (`llm-issue-discovery`, `llm-judge-alignment`, `llm-annotation-guide`, `llm-evals-audit`, `llm-evals-checklist`).
+Read those hand-offs as pointers to `judge-calibration.md` and `evaluation.md` here.
+Ignore any offer of the vendor's hosted product unless the person asks about it.
+Read an upstream skill before running anything it tells you to run and ask first.
+
 ## Output
 
 An evaluation and operations plan: set sources and sizes, rubrics, judge calibration results, gate rule with UNSET thresholds called out, monitoring and redaction design, guardrail list with tests, cost and latency plan and the incident path.

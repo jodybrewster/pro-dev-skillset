@@ -54,7 +54,7 @@ A senior platform engineer or SRE is responsible for:
 - The read-only `platform-reviewer` agent through `/pro-platform:delivery`, `/pro-platform:reliability` and `/pro-platform:finops`.
 - Companions: `/pro-ship:ship` for release go or no-go, `/pro-ship:deployed` for the record, `/pro-ai-sdlc:incident` for the incident record.
 - Hand-offs: `pro-security` for audits, `pro-azure` for landing zones and governance, `pro-database` for backup mechanics and query work.
-- Optional upstream (proposed, not registered): `LukasNiessen/kubernetes-skill`, see `REGISTRY-ROW.proposed.json`.
+- Optional upstream: `LukasNiessen/kubernetes-skill` through `kubernetes-skills-bridge` (row `kubernetes-skill`, opt-in).
 
 ## Authoritative references
 
@@ -76,7 +76,7 @@ A senior platform engineer or SRE is responsible for:
 | Pipeline supply chain, provenance, signing | infrastructure-and-delivery: supply-chain-security.md | shipped | none | not yet |
 | Image build and manifest hygiene | infrastructure-and-delivery: containers-and-kubernetes.md | shipped | infrastructure-and-delivery-fires | not yet |
 | Kubernetes diagnosis, sizing, upgrades | infrastructure-and-delivery: kubernetes-operations.md | shipped | platform-k8s-restarts-red-herring-fires | not yet |
-| Kubernetes failure-mode library (EKS, GKE, AKS, GitOps) | upstream LukasNiessen/kubernetes-skill, row proposed | optional upstream (proposal only) | none | not yet |
+| Kubernetes failure-mode library (EKS, GKE, AKS, GitOps) | upstream LukasNiessen/kubernetes-skill through kubernetes-skills-bridge (row kubernetes-skill) | optional upstream | none | not yet |
 | Rollout strategies and compatibility | infrastructure-and-delivery: progressive-delivery.md | shipped | platform-rollout-strategy-constraint-fires | not yet |
 | SLIs, SLOs, error budgets, burn-rate alerts | reliability-and-observability: slos-and-alerting.md | shipped | reliability-and-observability-fires | not yet |
 | OpenTelemetry and context propagation | reliability-and-observability: opentelemetry.md | shipped | reliability-and-observability-fires | not yet |
@@ -87,7 +87,7 @@ A senior platform engineer or SRE is responsible for:
 | Alert quality audit (noise, ownership, flapping) | slos-and-alerting.md covers principles only | gap | none | not yet |
 | Dashboards as code and Prometheus or log query design | none | gap | none | not yet |
 | Service mesh, ingress and DNS operations | none | gap | none | not yet |
-| Helm chart and Kustomize authoring depth | containers-and-kubernetes.md mentions, upstream row proposed | gap | none | not yet |
+| Helm chart and Kustomize authoring depth | containers-and-kubernetes.md mentions, upstream row kubernetes-skill covers manifests | gap | none | not yet |
 | GitOps controller operation (Argo CD, Flux) | none | gap | none | not yet |
 | Policy as code (admission, Terraform policy) | none | gap | none | not yet |
 | Chaos and fault injection design | incident-readiness.md covers game days only | gap | none | not yet |
@@ -96,13 +96,13 @@ A senior platform engineer or SRE is responsible for:
 | Security audit and threat model | pro-security | out of scope | none | not yet |
 | Query and index tuning, backup mechanics | pro-database | out of scope | platform-sql-index-stays-quiet | not yet |
 
-Counts: 13 shipped, 1 optional upstream (proposal only), 7 gaps, 4 out of scope (counting rows).
+Counts: 13 shipped, 1 optional upstream, 7 gaps, 4 out of scope (counting rows).
 
 ## Ranked gap list
 
 1. Alert quality audit: needs a reference with a worked review of a noisy rule set (ownership, flapping, inhibition, paging versus ticketing); one fixture and a case.
 2. Observability backends: dashboards as code and query design need the documentation of the specific backend the person uses, so the work waits on a stack choice.
-3. Helm, Kustomize and GitOps operation: the proposed upstream row covers manifests and controllers; accepting it needs the bridge skill and a checked install.
+3. Helm, Kustomize and GitOps operation: the opt-in upstream row `kubernetes-skill` covers manifests and controllers; the bridge is `kubernetes-skills-bridge` and the install was checked in a scratch directory, but no eval covers it yet.
 4. Policy as code: admission control and Terraform policy checks need a short reference and a decision table (what to enforce versus warn).
 5. Service mesh, ingress and DNS operations: large area with product-specific behaviour; document only on request for a named product.
 6. Chaos design: extend incident-readiness with a fault-injection reference once a team asks for it.

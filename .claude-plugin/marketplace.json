@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.134.0"
+    "version": "1.135.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -16,7 +16,7 @@
       "name": "pro-core",
       "source": "./plugins/pro-core",
       "description": "Universal base skills and guardrails: find-skills, using-pro-dev (the cross-lifecycle router that maps a task to the right phase and skill, including bridge skills like impeccable-bridge, qa-suite, and lavish), and dream (memory consolidation over Claude Code auto-memory: scans session transcripts for corrections, decisions, preferences, and patterns, merges the findings into the memory files, and rebuilds a lean MEMORY.md index under 200 lines). /pro-core:gh universal GitHub workflow command (briefing, new, commit, push, pr, ship, sync, resolve). /pro-core:dream runs a consolidation on demand, with dry-run and status modes. /pro-core:kaizen raises the bar one notch per run from a planning repo: it judges each tracked project against its own profile and current practice, red-teams it, applies one reversible improvement, briefs the rest and writes a dated ledger and HTML report; /pro-core:kaizen init scaffolds the planning repo. PreToolUse hook blocks dangerous Bash (force-push to main, rm -rf /, .env redirects, sudo, chmod 777, curl|bash) and reads each git push for the forms that block misses (a delete of a protected branch, refs/heads/main, a bare push on main, git -C, --all, the default branch or a declared one), which it flags under its own protected-push mode: warn by default, deny only when mode.protected-push says enforce. A second PreToolUse hook on Read, Grep and Bash flags a read of a dotenv file (not .env.example), a private SSH key, a .pem file, .npmrc, a credentials file or a service-account JSON under its own secret-read mode: warn by default, deny only when mode.secret-read says enforce. scripts/env-check.py says whether a key is set (present, empty or missing) and never prints its value. A second PreToolUse Bash hook flags rm, rmdir, unlink, find -delete, find -exec rm and git clean whose target resolves outside the project root, with the temp folders and the pro-dev state folder exempt, under its own delete-outside mode: warn by default, deny only when mode.delete-outside says enforce. SessionStart hook nudges parallel subagent dispatch. A Stop hook flags when a 24h memory consolidation is due, per project, and a SessionStart hook nudges the next session to run /dream. A UserPromptSubmit hook recalls the memories relevant to each prompt, ranking the project's memory notes with BM25 and injecting nothing when nothing clears the score floor. A second Stop hook keeps a dated session ledger under the memory directory so consolidation knows which transcripts to read. /pro-core:pro-dev (install, update, check) installs the engines, updates the plugins and health-checks an installed marketplace (plugin coverage, strict validation, routing smoke check).",
-      "version": "0.31.0",
+      "version": "0.32.0",
       "category": "development",
       "strict": true
     },
@@ -104,7 +104,7 @@
       "name": "pro-dotnet",
       "source": "./plugins/pro-dotnet",
       "description": "Opt-in C# and .NET expertise. /pro-dotnet:async covers async and cancellation, sync over async, BackgroundService and hosted services with graceful shutdown, Service Bus consumers that complete after commit and handle redelivery, and DI lifetimes. /pro-dotnet:web covers ASP.NET Core authentication and authorization with tenant isolation, IHttpClientFactory and resilience that never retries a non-idempotent call without a key, structured logging and OpenTelemetry, EF Core versus Dapper and API versioning. /pro-dotnet:modernise ports .NET Framework (System.Web, WCF, config) to modern .NET and carries a C# review checklist. The read-only dotnet-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. dotnet-skills-bridge routes to the official dotnet/skills (Web API, EF Core queries, refactoring, performance, test review; opt-in version migrations and diagnostics), pinned and installed with /pro-dotnet:install.",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "category": "development",
       "strict": true
     },
@@ -120,7 +120,7 @@
       "name": "pro-platform",
       "source": "./plugins/pro-platform",
       "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "category": "development",
       "strict": true
     },
@@ -144,7 +144,7 @@
       "name": "pro-mobile",
       "source": "./plugins/pro-mobile",
       "description": "Opt-in mobile expertise for Android, iOS and React Native. /pro-mobile:architecture covers platform-neutral design: offline-first data with sync queues, idempotency keys and conflict resolution, OAuth with PKCE and secure token storage, deep and universal links that never bypass auth, push, accessibility, performance and release readiness. /pro-mobile:android covers Kotlin and Jetpack Compose (ViewModel and StateFlow, coroutines, Compose state, Room, WorkManager, testing and Play release). /pro-mobile:ios covers Swift and SwiftUI (Observation, Swift concurrency, navigation, persistence, accessibility, testing and TestFlight). /pro-mobile:react-native covers React Native and Expo (Expo or bare, Expo Router, EAS Build and Update with runtime versions, config plugins, testing). The read-only mobile-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. mobile-skills-bridge routes to Callstack's React Native skills and Expo's official skills, pinned and installed with /pro-mobile:install.",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "category": "development",
       "strict": true
     },
@@ -160,7 +160,7 @@
       "name": "pro-ai",
       "source": "./plugins/pro-ai",
       "description": "Opt-in AI engineering for applications built on large language models, provider-neutral and kept apart from predictive ML (pro-ml). /pro-ai:design covers model and provider choice from the team's own evidence, prompt and context design, structured outputs with validation, tool use with least privilege and human approval for side effects, prompt injection through tool results and retrieved documents, agent design with bounded loops and budgets, and realtime voice latency budgets. /pro-ai:retrieval covers retrieval and grounding: chunking, embeddings, hybrid search and reranking, tenant filters enforced at query time, graph retrieval, citations and refusing when not grounded. /pro-ai:evals covers golden sets, judges calibrated against people, regression gates before a model switch, tracing with redaction, guardrails, cost and latency control and incidents. The read-only ai-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. No model prices or benchmark scores are stated as fact.",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "category": "development",
       "strict": true
     },
@@ -272,7 +272,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.2.0",
+      "version": "3.3.0",
       "category": "development",
       "strict": true
     },

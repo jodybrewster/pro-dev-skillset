@@ -2059,6 +2059,82 @@
       "note": "Pinned to commit 33c0c74 (the full sha is in the URL) so /pro-core:pro-dev update does not pull new upstream steps unreviewed; moving the pin is a reviewed PR that rereads each upstream SKILL.md. MIT licensed, Copyright (c) .NET Foundation and Contributors. --skill must stay last because it consumes every name after it. Off by default because trace and dump collection run local tools on a live process and the person opts in. Left out on purpose: csharp-expert (a router that tells the person to install other plugins), every Blazor, MAUI and WinForms skill, troubleshoot-binlog-mcp (needs a binlog MCP server) and the test framework migration skills. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
     },
     {
+      "id": "dotnet-build",
+      "owner": "pro-dotnet",
+      "bridges": [
+        "dotnet-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/msbuild-antipatterns/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/msbuild-modernization/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/directory-build-organization/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/incremental-build/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "msbuild-antipatterns",
+        "msbuild-modernization",
+        "directory-build-organization",
+        "incremental-build"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dotnet/skills/tree/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "msbuild-antipatterns",
+        "msbuild-modernization",
+        "directory-build-organization",
+        "incremental-build"
+      ],
+      "why": "Opt-in dotnet/skills MSBuild skills for build files: anti-pattern review, legacy to SDK-style conversion, Directory.Build organisation and incremental build faults. They need no binlog MCP server.",
+      "upstream": [
+        "gh api 'repos/dotnet/skills/git/trees/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412?recursive=1' --jq '.tree[] | select(.path | test(\"^plugins/dotnet-msbuild/skills/(msbuild-antipatterns|msbuild-modernization|directory-build-organization|incremental-build)/\")) | .path'"
+      ],
+      "note": "Pinned to commit 33c0c74 (same pin as dotnet-core; MIT, Copyright (c) .NET Foundation and Contributors, checked in the repo LICENSE). All four skills verified present under plugins/dotnet-msbuild/skills at the pinned commit on 2026-12-28. Off by default because only repos with hand-written MSBuild files need them. Left out: the binlog skills, which need a binlog MCP server or a generated .binlog. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
       "id": "python-development-skills",
       "owner": "pro-python",
       "bridges": [
@@ -2415,6 +2491,238 @@
         "gh api 'repos/expo/skills/git/trees/759923e0f388dbdab41d014a47fbf87a74bf6621?recursive=1' --jq '.tree[] | select(.path | startswith(\"plugins/expo/skills/\")) | .path' | grep 'SKILL.md$'"
       ],
       "note": "Pinned to commit 759923e (MIT, Copyright 650 Industries, Inc.). The URL names the plugins/expo subpath, where the 23 skills live; `skills@1.9.0 add <url> --list` finds them there. Some EAS skills use paid EAS services and say so; the bridge asks before any build or submit step. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+    },
+    {
+      "id": "react-native-tv",
+      "owner": "pro-mobile",
+      "bridges": [
+        "mobile-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/react-native-tv-best-practices/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "react-native-tv-best-practices"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "react-native-tv-best-practices"
+      ],
+      "why": "Opt-in Callstack skill for React Native TV apps: focus and D-pad navigation, 10-foot layout, playback and DRM integration and low-memory performance.",
+      "upstream": [
+        "gh api 'repos/callstackincubator/agent-skills/git/trees/59e9d17446a248b21d86f078fcd0bd2d36db1ca4?recursive=1' --jq '.tree[] | .path' | grep '^skills/.*SKILL.md$'"
+      ],
+      "note": "Pinned to commit 59e9d17 (same pin as react-native-core; MIT, Copyright (c) 2026 Callstack Incubator, checked in the repo LICENSE). Skill verified present at skills/react-native-tv-best-practices at the pinned commit on 2026-12-28. Narrow audience, so off by default. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "expo-data-brownfield",
+      "owner": "pro-mobile",
+      "bridges": [
+        "mobile-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/expo-data-fetching/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/expo-brownfield/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "expo-data-fetching",
+        "expo-brownfield"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "expo-data-fetching",
+        "expo-brownfield"
+      ],
+      "why": "Opt-in Expo skills for data fetching, caching and offline handling in Expo apps and for embedding Expo and React Native in an existing native iOS or Android app.",
+      "upstream": [
+        "gh api 'repos/expo/skills/git/trees/759923e0f388dbdab41d014a47fbf87a74bf6621?recursive=1' --jq '.tree[] | select(.path | startswith(\"plugins/expo/skills/\")) | .path' | grep 'SKILL.md$'"
+      ],
+      "note": "Pinned to commit 759923e (MIT, Copyright (c) 2025-present 650 Industries, Inc. (aka Expo), checked in the repo LICENSE). Both skills verified present under plugins/expo/skills at the pinned commit on 2026-12-28. expo-data-fetching states a preference for expo/fetch over axios, an upstream opinion the bridge presents as such. expo-brownfield complements Callstack's react-native-brownfield-migration (row react-native-migration) and does not replace its assess step. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "llm-eval-workflow",
+      "owner": "pro-ai",
+      "bridges": [
+        "llm-evaluation-and-operations"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/llm-eval-type-selector/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/llm-judge-creator/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/llm-golden-dataset-builder/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/llm-regression-runner/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/latitude-dev/eval-skills/tree/6a5ad37ecb2c184f2f4b50112dd114862904f6f8",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "llm-eval-type-selector",
+        "llm-judge-creator",
+        "llm-golden-dataset-builder",
+        "llm-regression-runner"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/latitude-dev/eval-skills/tree/6a5ad37ecb2c184f2f4b50112dd114862904f6f8",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "llm-eval-type-selector",
+        "llm-judge-creator",
+        "llm-golden-dataset-builder",
+        "llm-regression-runner"
+      ],
+      "why": "Opt-in eval-building skills from latitude-dev/eval-skills: choose rule or judge, write a judge, build a golden set and run regressions. They complement the reference files in llm-evaluation-and-operations.",
+      "upstream": [
+        "gh api 'repos/latitude-dev/eval-skills/git/trees/6a5ad37ecb2c184f2f4b50112dd114862904f6f8?recursive=1' --jq '.tree[] | .path' | grep 'SKILL.md$'"
+      ],
+      "note": "Pinned to commit 6a5ad37 (MIT, Copyright (c) 2025 Latitude Technologies, Inc., checked in the repo LICENSE). Off by default. Only the four skills that do not promote the vendor's hosted product are installed; llm-annotation-guide, llm-issue-discovery, llm-judge-alignment and llm-evals-checklist end with offers for Latitude and llm-evals-audit points to llm-evals-checklist, so they are left out. The four installed skills still name some left-out neighbours (llm-issue-discovery, llm-judge-alignment, llm-evals-audit) in their hand-off lines; llm-evaluation-and-operations says to read those as pointers to its own reference files. No installed skill reads secrets or calls a network service (grep for curl, api key and upload found nothing). All nine upstream names were checked at the pinned commit. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "kubernetes-skill",
+      "owner": "pro-platform",
+      "bridges": [
+        "kubernetes-skills-bridge"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/kubernetes-skill/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/LukasNiessen/kubernetes-skill/tree/34f93c1e409156958cc7c410ab1aa88ab512f10f",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "kubernetes-skill"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/LukasNiessen/kubernetes-skill/tree/34f93c1e409156958cc7c410ab1aa88ab512f10f",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "kubernetes-skill"
+      ],
+      "why": "KubeShark, a failure-mode-first Kubernetes skill (insecure workload defaults, resource starvation, network exposure, privilege sprawl, fragile rollouts, API drift) with provider and GitOps reference files that load on demand, for kubernetes-skills-bridge in pro-platform to route to.",
+      "upstream": [
+        "gh api 'repos/LukasNiessen/kubernetes-skill/git/trees/34f93c1e409156958cc7c410ab1aa88ab512f10f?recursive=1' --jq '.tree[] | .path' | grep -E '(^SKILL.md$|^references/)'"
+      ],
+      "note": "Pinned to commit 34f93c1 (2026-09-13, v1.0.0; MIT, Copyright 2025 Lukas Niessen, checked in the repo LICENSE). One SKILL.md at the repository root plus 26 markdown files under references/ and no scripts or hooks. Off by default. The skills CLI copies the whole repository folder (about 2.3 MB, including the docs site source) to .claude/skills/kubernetes-skill; the install was run in a scratch directory on 2026-12-28 and detect found skills/kubernetes-skill/SKILL.md. The project is young (one release, one maintainer), so moving the pin needs a full reread. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
     }
   ]
 }

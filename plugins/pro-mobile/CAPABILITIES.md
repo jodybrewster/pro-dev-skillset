@@ -54,7 +54,7 @@ They know the platform specifics of Android Compose and iOS SwiftUI and the trad
 
 Android Studio profilers and system trace, Perfetto, Macrobenchmark and Baseline Profiles, Android vitals, LeakCanary or the memory profiler, Accessibility Scanner and TalkBack.
 Instruments, Xcode Organizer, MetricKit, Accessibility Inspector and VoiceOver.
-React Native dev tools and profiling guide, Expo Doctor, EAS Build, EAS Update and (proposed) EAS Observe.
+React Native dev tools and profiling guide, Expo Doctor, EAS Build, EAS Update and EAS Observe.
 Crash and performance SDKs chosen by the team.
 
 ## Authoritative references
@@ -88,14 +88,14 @@ Crash and performance SDKs chosen by the team.
 | React Native Expo or bare decision | `react-native-expo` | shipped | `react-native-expo-fires`, `react-native-expo-native-sdk-constraint-fires` | not yet |
 | React Native New Architecture and native modules | `react-native-expo/new-architecture-and-native-modules.md` | shipped | none | not yet |
 | Expo Router, EAS Build and Update | `react-native-expo/expo-and-eas.md`, `expo-core` upstream row | shipped and optional upstream | `react-native-expo-fires` | not yet |
-| EAS Workflows (CI) | proposed row `expo-delivery` | optional upstream (proposed, not in the registry) | none | not yet |
-| EAS Observe and update insights | proposed row `expo-delivery` | optional upstream (proposed, not in the registry) | none | not yet |
+| EAS Workflows (CI) | `expo-delivery` drafted, not registered (paid EAS services, unpinned `eas-cli@latest`) | gap | none | not yet |
+| EAS Observe and update insights | `expo-delivery` drafted, not registered (paid EAS services, unpinned `eas-cli@latest`) | gap | none | not yet |
 | React Native upgrades | `react-native-core` upstream row (`upgrading-react-native`), `expo-core` (`expo-upgrade`) | optional upstream | none | not yet |
-| Brownfield adoption | `react-native-migration` upstream row, proposed `expo-data-brownfield` | optional upstream | none | not yet |
-| Data fetching and caching in Expo | proposed row `expo-data-brownfield` | optional upstream (proposed) | none | not yet |
+| Brownfield adoption | `react-native-migration` upstream row, `expo-data-brownfield` | optional upstream | none | not yet |
+| Data fetching and caching in Expo | row `expo-data-brownfield` | optional upstream | none | not yet |
 | React Native testing | `react-native-expo/rn-testing.md` | shipped | none | not yet |
 | Native UI components with Expo UI | not proposed (opinionated, overlaps design guidance) | gap | none | not yet |
-| TV apps | proposed row `react-native-tv` | optional upstream (proposed) | none | not yet |
+| TV apps | row `react-native-tv` | optional upstream | none | not yet |
 | Tablets, foldables and adaptive layouts | none | gap | none | not yet |
 | Wearables (Wear OS, watchOS) | none | gap | none | not yet |
 | Games and media apps | none | out of scope | none | not yet |
@@ -104,7 +104,7 @@ Crash and performance SDKs chosen by the team.
 | Mobile visual design and motion | `pro-design` and `pro-motion` | out of scope (hand off) | none | not yet |
 | Legal and store compliance conclusions | `pro-legal` | out of scope (hand off) | none | not yet |
 
-Counts over 33 rows: 18 shipped, 7 optional upstream (4 of them depend on proposed rows not yet in the registry), 3 gaps, 5 out of scope.
+Counts over 33 rows: 18 shipped, 5 optional upstream, 5 gaps, 5 out of scope.
 
 ## Upstream coverage check
 
@@ -136,7 +136,7 @@ Optional companions named elsewhere (latitude-dev/eval-skills, huggingface-track
    Closing it: a reference on window size classes and posture handling for Compose and SwiftUI, verified against current documentation.
 5. Wearables.
    Closing it: a separate decision on whether Wear OS and watchOS justify a plugin or only a reference.
-6. Registry rows for EAS Workflows, EAS Observe, data fetching, brownfield and TV.
-   Closing it: the orchestrator reviews `REGISTRY-ROW.proposed.json` and adds the rows to the pro-core registry with a pro-core bump.
+6. EAS Workflows and EAS Observe.
+   Closing it: a decision on the paid services and on the unpinned `eas-cli@latest` that the draft `expo-delivery` row would run; the data fetching, brownfield and TV rows are registered.
 7. A live eval run for every case above.
    Closing it: the maintainer approves the paid run (`node tests/run-evals.mjs pro-mobile`).
