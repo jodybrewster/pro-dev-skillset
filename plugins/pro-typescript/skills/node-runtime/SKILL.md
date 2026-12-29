@@ -1,6 +1,6 @@
 ---
 name: node-runtime
-description: Use for Node.js service and worker behaviour in TypeScript or JavaScript - "unhandled rejection", "floating promise", "Promise.all vs allSettled", "AbortController", "timeout", "event loop blocked", "stream backpressure", "ESM vs CommonJS", "package.json exports", "dual package", "nodenext", "graceful shutdown", "SIGTERM", "process.env config", "structured logging", "pino", "OpenTelemetry for Node". Covers async correctness, cancellation, streams, module format, shutdown, configuration and observability. Not for type design, strict config or Zod and Valibot schemas (typescript-modelling), workspace layout (typescript-monorepo), Next.js or Astro server behaviour (pro-nextjs, pro-astro), Prisma or Drizzle (pro-data), idempotency and distributed design (pro-architecture:technical), or a Python, CSS or "what is Node" question.
+description: Use for Node.js service and worker behaviour in TypeScript or JavaScript - "unhandled rejection", "floating promise", "Promise.all vs allSettled", "AbortController", "timeout", "event loop blocked", "stream backpressure", "ESM vs CommonJS", "package.json exports", "dual package", "nodenext", "graceful shutdown", "SIGTERM", "process.env config", "structured logging", "pino", "OpenTelemetry for Node", "memory leak in Node", "heap snapshot", "event loop delay". Covers async correctness, cancellation, streams, module format, shutdown, configuration and observability. Not for type design, strict config or Zod and Valibot schemas (typescript-modelling), workspace layout (typescript-monorepo), Next.js or Astro server behaviour (pro-nextjs, pro-astro), Prisma or Drizzle (pro-data), idempotency and distributed design (pro-architecture:technical) or a Python, CSS or "what is Node" question.
 ---
 
 # Node runtime
@@ -59,13 +59,12 @@ Threat modelling is `security-architect`.
 
 ## Worked example
 
-Fictional worker Heron Sync drains an offline mutation queue and posts each item to an orders API.
-`flush` loops over the queue and calls `await api.patchOrder` with no timeout.
-A network error returns silently and leaves the item at the head.
-The process has no `SIGTERM` handler, so a deploy kills it mid-request and the item is sent again on restart with no idempotency key.
+Fictional service Cobalt Mail has an `/export` endpoint that runs `Promise.all(ids.map(fetchRow))` for up to 5,000 ids against a database pool of 10.
+Under load the endpoint times out, other routes slow down and the logs show connection timeouts and a heap that grows during each export.
+The handler keeps running after the client disconnects.
 
-Fix order: give each mutation a stable key and send it as a header so a replay is safe; add `signal: AbortSignal.timeout(ms)` to the call with the number from configuration; catch only network errors and log the rest; on `SIGTERM` stop taking new work, wait for the in-flight call with a deadline shorter than the platform's grace period, then exit.
-Test with a server that accepts the request and then drops the connection and assert one applied mutation after two sends.
+Fix order: bound the concurrency to a number tied to the pool size from configuration; pass an `AbortSignal` that fires when the connection closes to each query so a disconnect stops the work; stream rows out in chunks instead of building the whole array; return a job id for exports above a size limit so the request does not wait.
+Test with a client that disconnects mid-export and assert that the query count stops growing and the pool returns to idle.
 
 ## Difficult case
 
@@ -73,6 +72,11 @@ A service calls three downstream APIs in parallel with `Promise.all`.
 One fails, the others keep running, their results are discarded and one of them has a side effect.
 `allSettled` does not cancel either.
 Pass one `AbortSignal` to all three, abort on the first failure and make the side-effecting call idempotent, because abort does not undo a request already accepted.
+
+## Deeper references
+
+- A live process with latency spikes, high CPU or growing memory and an unknown cause: [diagnosing-event-loop-and-memory.md](diagnosing-event-loop-and-memory.md).
+  Take the cheapest measurement first and say what it does not show.
 
 ## Failure modes to avoid
 

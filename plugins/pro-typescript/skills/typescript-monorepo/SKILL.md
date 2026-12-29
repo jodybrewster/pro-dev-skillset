@@ -1,6 +1,6 @@
 ---
 name: typescript-monorepo
-description: Use to design or repair package boundaries in a TypeScript monorepo - "pnpm workspace", "npm workspaces", "Turborepo", "Nx", "project references", "internal package", "published package", "shared tsconfig base", "app imports another app", "dependency direction", "circular dependency between packages", "build vs source exports", "changesets", "versioning in a monorepo". Covers workspace layout, what may depend on what, how packages build and export and how releases are versioned. Not for compiler strictness or type design (typescript-modelling), Node runtime behaviour or ESM packaging of one package (node-runtime), framework routing (pro-nextjs, pro-astro), system-level service boundaries (pro-architecture:solution) or a one-package repo.
+description: Use to design or repair package boundaries in a TypeScript monorepo - "pnpm workspace", "npm workspaces", "Turborepo", "Nx", "project references", "internal package", "published package", "shared tsconfig base", "app imports another app", "dependency direction", "circular dependency between packages", "build vs source exports", "changesets", "versioning in a monorepo", "turbo cache miss", "stale remote cache". Covers workspace layout, what may depend on what, how packages build and export and how releases are versioned. Not for compiler strictness or type design (typescript-modelling), Node runtime behaviour or ESM packaging of one package (node-runtime), framework routing (pro-nextjs, pro-astro), system-level service boundaries (pro-architecture:solution) or a one-package repo.
 ---
 
 # TypeScript monorepo
@@ -57,13 +57,13 @@ Service-to-service boundaries at runtime, data ownership and deployment topology
 
 ## Worked example
 
-Fictional repository Larkspur Platform has `apps/storefront`, `apps/admin` and `packages/pricing`.
-`apps/admin` imports `../storefront/src/lib/priceFormat.ts` because it was convenient.
-Now a storefront refactor breaks admin, the admin build pulls the storefront's server-only modules and TypeScript project references show a cycle once `storefront` imports an admin type.
+Fictional repository Fernhill Labs runs `turbo run build` on every pull request and the cache never hits in CI although the code did not change.
+`turbo run build --dry=json` on two runs of the same commit shows one package whose hash input differs: `packages/config/src/build-info.ts`, a file a postinstall script rewrites with the current time.
 
-Fix: move `priceFormat` into `packages/pricing` with an `exports` entry, add `workspace:*` dependencies from both apps, delete the relative import and add a lint rule that forbids importing from `apps/*` outside the app itself.
-`pricing` has no dependency on either app.
-CI runs the graph check and a build of everything affected by the change.
+Fix: stop writing the timestamp into a tracked source file.
+Generate it at deploy time into an ignored directory or read it from the CI environment, exclude the generated path from the task's inputs and keep the environment variables that really change output declared.
+Pin the Node version and the package manager version in CI so the global hash stays stable.
+Verify by running the dry run twice on one commit and seeing identical hashes, then by changing one source file and seeing only the affected tasks move.
 
 ## Difficult case
 
@@ -71,6 +71,10 @@ Two apps need the same data types, but those types also describe a database row 
 Putting the row type in a shared package couples both apps to the table.
 Define the contract once as a schema in a `contracts` package that describes the API, map the row to it in the backend and let the apps depend on the contract only.
 When teams disagree on ownership, name one owner in `CODEOWNERS` for the package.
+
+## Deeper references
+
+- Whether to have a monorepo at all, dependency drift, a cache that misses or serves stale results and CI strategy: [dependencies-and-ci-diagnosis.md](dependencies-and-ci-diagnosis.md).
 
 ## Failure modes to avoid
 

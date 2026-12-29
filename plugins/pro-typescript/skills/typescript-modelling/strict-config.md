@@ -7,6 +7,7 @@ Behaviour as documented on 2026-12-28; flag names and defaults change between re
 `"strict": true` turns on a family of flags.
 Set the family with `strict` and do not list its members one by one, so a new member added in a later release arrives with the upgrade.
 Turn a member off only with a comment naming the debt and a ticket.
+The tsconfig reference says `strict` is on by default from TypeScript 6.0; on 5.x it is off, so read the repo's version and its `tsconfig.json` before assuming.
 
 | Flag | What it catches |
 | --- | --- |
@@ -27,6 +28,10 @@ Turn a member off only with a comment naming the debt and a ticket.
 - `exactOptionalPropertyTypes` treats a missing property and a property set to `undefined` as different.
   It finds code that sends `{ name: undefined }` to an API that rejects it.
   It also breaks some library types, so enable it late and test the build.
+- `strictPropertyInitialization` and `exactOptionalPropertyTypes` cannot be turned on without `strictNullChecks` (the compiler stops with TS5052).
+  `noUncheckedIndexedAccess` reports nothing useful without it.
+  Schedule and count them together with `strictNullChecks` or after it.
+  Read an error count taken with them on as the errors beyond the `strictNullChecks` count.
 - `noImplicitOverride` requires the `override` keyword, so a renamed base method cannot leave a subclass method silently unused.
 - `noFallthroughCasesInSwitch` flags a case that runs into the next one.
 - `noImplicitReturns` flags a function that returns a value on some paths only.

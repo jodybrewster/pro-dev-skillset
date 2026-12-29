@@ -44,30 +44,35 @@ Next.js App Router work belongs to pro-nextjs.
 
 ## Worked example
 
-Fictional app Fieldnote has a `setProfileName` server function:
+Fictional app Quillon is a note-taking app on TanStack Start.
+It has a server route `/api/webhooks/billing` that parses the JSON body and sets the account's plan from it.
+The route reads `process.env.BILLING_SECRET` at module scope and replies only after a slow database write.
 
-```tsx
-export const setProfileName = createServerFn({ method: 'POST' })
-  .validator((d: { userId: string; name: string }) => d)
-  .handler(async ({ data }) => db.users.update(data.userId, { name: data.name }))
-```
+Problems: anyone can post a body that upgrades any account because nothing proves the sender, a server route has no validator so the body shape is unchecked, a redelivered event applies twice and the env read happens once at build or boot instead of per request.
 
-Problems: the type annotation is not validation, `userId` comes from the client so anyone can rename anyone and there is no check that the caller is signed in.
 Fix:
 
 ```tsx
-const Input = z.object({ name: z.string().trim().min(1).max(80) })
-
-export const setProfileName = createServerFn({ method: 'POST' })
-  .validator(Input)
-  .handler(async ({ data }) => {
-    const session = await requireSession() // throws 401 or redirects
-    return db.users.update(session.userId, { name: data.name })
-  })
+export const Route = createFileRoute('/api/webhooks/billing')({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const secret = process.env.BILLING_SECRET // read inside the handler
+        const raw = await request.text()
+        if (!verifySignature(raw, request.headers.get('signature'), secret)) return new Response(null, { status: 401 })
+        const event = EventSchema.parse(JSON.parse(raw))
+        if (await alreadyProcessed(event.id)) return new Response(null, { status: 200 })
+        await enqueuePlanChange(event) // do the slow write off the request
+        return new Response(null, { status: 202 })
+      },
+    },
+  },
+})
 ```
 
-`requireSession` reads the cookie on the server.
-The route's `beforeLoad` redirect stays, for the user's benefit.
+Verify the signature over the raw body before parsing, validate the parsed shape, store the event id so a replay is ignored and return quickly.
+Test with a bad signature, a replayed event and a body of the wrong shape.
+The route shape follows the Start server routes guide; check it against the installed version before copying.
 
 ## Difficult case
 
@@ -77,6 +82,11 @@ The loader runs in the browser during client navigation and calls the endpoint a
 The guard never runs for a direct call to the endpoint.
 Move the read behind a server function that derives the user from the session, delete the parameter and test it with no cookie.
 Add the resource check as well: a signed-in user can still request another user's order id.
+
+## Deeper references
+
+- Middleware order, request versus function middleware, client-sent context and server routes: [middleware-and-server-routes.md](middleware-and-server-routes.md).
+- Stale, duplicated or slow data across loaders, preloads, Query and HTTP caches, with a symptom table and procedure: [loader-and-cache-diagnosis.md](loader-and-cache-diagnosis.md).
 
 ## Failure modes to avoid
 

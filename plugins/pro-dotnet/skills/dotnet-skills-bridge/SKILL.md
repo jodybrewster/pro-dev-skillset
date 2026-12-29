@@ -56,6 +56,8 @@ Upstream has nothing for these as of the pinned commit (checked 2026-12-28).
 | async and await misuse, cancellation tokens, `BackgroundService`, `IHostedService`, DI lifetimes in hosted code | `dotnet-async-and-hosting` |
 | Dapper, resilience with Polly or `HttpClientFactory`, logging and OpenTelemetry, authentication and authorization in ASP.NET Core | `dotnet-web-and-data` |
 | .NET Framework 4.x to current .NET, System.Web, WCF, packages.config | `dotnet-modernisation` |
+| Reading counters, stacks, traces, gcdumps and dumps to find a cause (upstream only collects them), memory and GC behaviour, thread pool starvation | `dotnet-runtime-diagnosis` |
+| EF Core migrations in production, ASP.NET Core middleware order and limits, hardening beyond auth | `dotnet-web-and-data` |
 | a fresh-context review of a C# diff | the `dotnet-reviewer` agent |
 
 ## How to use the bridge

@@ -196,3 +196,5 @@
 {"prompt": "Build a golden set and calibrate an LLM-as-judge for our summarizer before we switch models.", "expect": "llm-evaluation-and-operations"}
 {"prompt": "Our LLM bill doubled and traces contain customer emails; what do we cache and how do we redact prompts in monitoring?", "expect": "llm-evaluation-and-operations"}
 {"prompt": "Have a fresh-context reviewer check this AI feature diff for prompt injection paths, tool permissions and unbounded agent loops.", "expect": ["ai-reviewer", "llm-application-design"]}
+{"prompt": "Our .NET API pod memory keeps climbing until Kubernetes kills it with exit code 137 and gen2 GCs are frequent; how do I find out whether it is a leak?", "expect": "dotnet-runtime-diagnosis"}
+{"prompt": "Latency spikes in our ASP.NET Core service while CPU stays at 15 percent and thread count keeps rising; what do we measure with dotnet-counters and dotnet-stack before changing anything?", "expect": "dotnet-runtime-diagnosis"}
