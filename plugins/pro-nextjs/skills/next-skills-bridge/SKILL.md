@@ -6,7 +6,7 @@ description: Bridge to the official Next.js agent skills in vercel/next.js (MIT)
 # next-skills-bridge
 
 This is a bridge, not a vendored skill.
-The engine is the set of agent skills the Next.js team publishes in [vercel/next.js `skills/`](https://github.com/vercel/next.js/tree/canary/skills) (MIT).
+The engine is the set of agent skills the Next.js team publishes in [vercel/next.js `skills/`](https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills) (MIT).
 They are installed with the [`npx skills add`](https://github.com/vercel-labs/skills) CLI and are deliberately not copied into this marketplace, so they update with Next.js itself.
 
 ## When to route here
@@ -34,6 +34,7 @@ Stay in pro-nextjs's own skills for everyday App Router conventions (`next-best-
 | `next-dev-loop` | Verify runtime behavior after an edit | A running `next dev` |
 
 The upstream skills hand off to each other by these names, so installing all six is the default.
+The registry row names these six with `-s`, so a later pin move installs no new skill until the list is changed in a reviewed PR.
 
 ## How to use the bridge
 
@@ -42,7 +43,8 @@ The upstream skills hand off to each other by these names, so installing all six
    - If present: follow that skill's `SKILL.md`.
    - If absent: tell the user this is a bridge and the skill is not installed, then run `/pro-core:pro-dev install` (all six).
 
-     The underlying command is `npx -y skills add https://github.com/vercel/next.js/tree/canary/skills -a claude-code -y`, with `-s <install-name>` added last for one skill.
+     The underlying command is `npx -y skills add https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills -a claude-code -y -s <install-name> ...`, with the six install names listed after `-s` (the registry row carries the full list).
+     Upstream also ships `next-performance`; the row leaves it out so a pin move cannot add skills unreviewed.
      In the meantime, `next-best-practices` covers the basics and the Next.js docs are the reference.
 2. Defer to the upstream skill for the work.
    Do not reimplement its steps here; the point of the bridge is that the skills track Next.js releases on their own cadence.
@@ -63,4 +65,4 @@ The trade-off: the skills do not exist in a project until `/pro-core:pro-dev ins
 
 ---
 
-_Bridge to the Next.js agent skills in [vercel/next.js](https://github.com/vercel/next.js/tree/canary/skills) (MIT, Copyright (c) 2025 Vercel, Inc.). No upstream content is vendored here; this file is an original pointer and router. Install and license terms are governed by the upstream repo._
+_Bridge to the Next.js agent skills in [vercel/next.js](https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills) (MIT, Copyright (c) 2025 Vercel, Inc.). No upstream content is vendored here; this file is an original pointer and router. Install and license terms are governed by the upstream repo._

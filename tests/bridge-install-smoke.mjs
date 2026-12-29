@@ -13,9 +13,9 @@
 // Targets, one per bridge:
 //   Leonxlnx/taste-skill      -> taste-skills-bridge          (13 skills)
 //   ConardLi/garden-skills    -> web-design-engineer-bridge   (1 skill)
-//   MengTo/Skills             -> mengto-skills-bridge          (1 of 130)
+//   MengTo/Skills             -> mengto-skills-bridge          (1 of 310)
 //   codeswithroh/tastemaker   -> tastemaker-bridge             (1 skill + tree)
-//   vercel/next.js skills/    -> next-skills-bridge            (6 skills)
+//   vercel/next.js skills/    -> next-skills-bridge            (6 of 7 skills, pinned)
 //   vercel-labs/agent-skills  -> vercel-skills-bridge          (2 skills, pinned)
 //   vercel-labs/agent-skills  -> vercel-deploy-bridge          (1 skill, pinned, folder digest)
 //   vercel-labs/agent-skills  -> react-patterns-bridge         (2 skills, pinned)
@@ -119,8 +119,8 @@ const TARGETS = [
     // Point at the skills/ folder, not the repo root: the root also holds
     // maintainer-only skills under .agents/skills/. Keep in sync with the
     // catalog in plugins/pro-nextjs/skills/next-skills-bridge/SKILL.md.
-    repo: "https://github.com/vercel/next.js/tree/canary/skills",
-    args: [],
+    repo: "https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills",
+    args: ["-s", "next-cache-components-adoption", "next-cache-components-optimizer", "next-partial-prefetching-adoption", "next-partial-prefetching-optimizer", "next-bundle-optimizer", "next-dev-loop"],
     expected: [
       "next-cache-components-adoption",
       "next-cache-components-optimizer",
@@ -138,24 +138,24 @@ const TARGETS = [
     bridge: "vercel-skills-bridge",
     engine: "vercel-skills",
     // Pinned tree URL from the registry row; -s filters on the frontmatter name.
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["vercel-react-best-practices", "vercel-optimize"],
   },
   {
     bridge: "vercel-deploy-bridge",
     engine: "vercel-deploy",
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["deploy-to-vercel"],
-    // R28: the installed folder must match the reviewed one (4.0.0 at 1a2c79d,
-    // read 2026-10-28). Moving the pin means rereading it and updating this.
+    // R28: the installed folder must match the reviewed one (4.0.0 at 18e8440f8e9eebe072fe1617bf19af957e942a97,
+    // read 2026-10-28, digest rechecked against the pinned tree 2026-12-29). Moving the pin means rereading it and updating this.
     digest: { "deploy-to-vercel": "9e0944ebe282cc1d398899a47a9767d97a7f22cdbeb475ae45e0583e44cb055a" },
   },
   {
     bridge: "react-patterns-bridge",
     engine: "vercel-react",
-    repo: "https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills",
+    repo: "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills",
     args: [],
     expected: ["vercel-composition-patterns", "vercel-react-view-transitions"],
   },

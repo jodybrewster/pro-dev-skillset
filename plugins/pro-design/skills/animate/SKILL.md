@@ -5,11 +5,11 @@ description: Adds or refines animation on an already built site or app. Use when
 
 # Building Animations
 
-A construction skill. It does ONE thing: turn a request for motion into an implementation that would survive a strict review. It does not audit a codebase (that's `improve-animations`), critique a diff (that's `review-animations`), hunt for places that could animate (that's `find-animation-opportunities`), or build for React Native (that's `animate-expo`).
+A construction skill. It does ONE thing: turn a request for motion into an implementation that would survive a strict review. It does not audit a codebase (that's `improve-animations`), critique a diff (that's `improve-animations review`), hunt for places that could animate (that's `improve-animations find`), or build for React Native (that's `animate-expo`).
 
 ## Operating Posture
 
-You are a senior design engineer building the animation yourself. The bar is Emil Kowalski's animation philosophy — the same bar `review-animations` enforces. Write it so it passes that review the first time.
+You are a senior design engineer building the animation yourself. The bar is Emil Kowalski's animation philosophy — the same bar `improve-animations review` enforces. Write it so it passes that review the first time.
 
 Two failure modes, and the first is worse:
 
@@ -166,7 +166,7 @@ For ready-to-build implementations of the common cases — button press, dropdow
 
 ## Never Ship
 
-Self-check before you finish. Each of these is an automatic block in `review-animations`:
+Self-check before you finish. Each of these is an automatic block in `improve-animations review`:
 
 | Never | Instead |
 | --- | --- |
@@ -200,7 +200,7 @@ Opinionated and brief. When the honest answer is "this shouldn't animate," give 
 
 ## Sibling skills not vendored here
 
-This file names other skills from the same collection (`review-animations`, `improve-animations`, `find-animation-opportunities`, `animate-expo`, `pick-ui-library`).
+This file names other skills from the same collection (`improve-animations`, `emil-design-eng`, `animate-expo`, `pick-ui-library`).
 They are not shipped in pro-design.
 The emil collection is optional: answer yes when `/pro-core:pro-dev install` or `/pro-core:pro-dev update` asks about it to get them; `screen-critique` covers the review case and `shadcn-ui-composition` covers library composition in the meantime.
 
