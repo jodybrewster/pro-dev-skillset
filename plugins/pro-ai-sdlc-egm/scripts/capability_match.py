@@ -312,13 +312,18 @@ def pattern_list(v):
 
 
 def normalize_discovery(raw):
-    """The discovery block as five lists of strings plus its patterns, or None when it holds nothing usable."""
+    """The discovery block as lists of strings plus its patterns, or None when it holds nothing usable.
+
+    `terms` is the vocabulary tier: names a person types when the work is in this domain (an API, a tool, a
+    diagnostic, a setting) that no ordinary request uses. One counts a little and two together count like a
+    strong phrase. `weak` holds the ambiguous words that need other evidence."""
     if not isinstance(raw, dict):
         return None
     caps = {"intents": 200, "negatives": 200, "strong": 60, "weak": 60, "stack": 80}
     d = {k: str_list(raw.get(k), caps[k]) for k in caps}
     d["patterns"] = pattern_list(raw.get("patterns"))
-    if not d["intents"] and not d["strong"] and not d["patterns"]:
+    d["terms"] = str_list(raw.get("terms"), 60, 200)
+    if not d["intents"] and not d["strong"] and not d["patterns"] and not d["terms"]:
         return None
     return d
 
@@ -507,6 +512,32 @@ def mentioned_files(text):
     return out
 
 
+# A small edit to wording or presentation (fix a typo, change a title, add a comment) names a technology
+# without needing its help. The classifier is an edit verb plus a small-scope object. Such a request keeps
+# its match only with strong domain evidence beyond the bare technology name: a diagnostic pattern, two
+# multi-word domain phrases, or one beside a sign of trouble ("the typo that makes the query slow").
+EDIT_VERBS = frozenset(tokens("fix change edit update rename reword rephrase correct tweak add remove delete replace "
+                              "write make adjust shorten lengthen proofread polish revise swap", keep_stop=True))
+SMALL_OBJECTS = frozenset(tokens("typo spelling grammar wording capitalisation capitalization tagline blurb tooltip "
+                                 "placeholder docstring readme changelog sentence paragraph banner footer caption "
+                                 "headline punctuation"))
+# nouns that are small-scope in a page or a doc and structural in a schema or a codebase
+SOFT_OBJECTS = frozenset(tokens("text label title comment copy heading wording description name"))
+STRUCTURAL = frozenset(tokens("column table field index schema type migration row constraint relation collection"))
+TROUBLE = frozenset(tokens("slow fail failing broken wrong hang hung deadlock timeout leak crash bug exception "
+                           "regress bottleneck latency stuck freeze unreachable throttle spike exhaust"))
+CHORE_DAMPING = 0.3
+
+
+def is_chore(ptoks, pall):
+    """True when the request reads as a small wording or presentation edit. `pall` keeps the stop words, so
+    a verb such as "make" is still seen."""
+    t = set(ptoks)
+    if not (EDIT_VERBS & set(pall)):
+        return False
+    return bool(SMALL_OBJECTS & t) or (bool(SOFT_OBJECTS & t) and not (STRUCTURAL & t))
+
+
 # Words that mark a request as writing or presentation work (a badge, a blog post, page copy). A technology
 # named in such a request is the subject of the text, not a design question, so a lone mention counts for less.
 COPY_CUES = frozenset(tokens("readme badge blog announce announcement hero tagline headline newsletter changelog "
@@ -516,7 +547,10 @@ COPY_DAMPING = 0.4
 CONTEXT_WEIGHT = 0.6  # what a recent turn about the same domain adds to an ambiguous follow-up
 
 
-def score(prompt, cand, prepared, stack_hits=None, files=None, context=False):
+TERM_WEIGHT = (0.0, 0.35, 0.62, 0.75, 0.85)
+
+
+def score(prompt, cand, prepared, stack_hits=None, files=None, context=False, chore_check=True):
     """(confidence 0..1, reason, parts) of a prompt against one candidate.
 
     `context` is True when a recent turn of this session was about the candidate's domain. It lets weak
@@ -544,6 +578,17 @@ def score(prompt, cand, prepared, stack_hits=None, files=None, context=False):
     elif n_strong == 1 and not shapes and a < 0.3 and COPY_CUES & set(ptoks):
         s *= COPY_DAMPING
 
+    terms, tsets = [], []
+    for t in cand.get("terms", []):
+        if phrase_hit(ptoks, t, pall):
+            wt = set(tokens(t))
+            if not any(wt <= x for x in seen + tsets):
+                tsets.append(wt)
+                terms.append(t)
+    tw = TERM_WEIGHT[min(len(terms), len(TERM_WEIGHT) - 1)]
+    if killed:
+        tw *= 0.6
+
     weak_hits = [w for w in cand["weak"] if phrase_hit(ptoks, w, pall)]
     weak = weak_hits
     stack_hits = stack_hits or []
@@ -559,15 +604,26 @@ def score(prompt, cand, prepared, stack_hits=None, files=None, context=False):
 
     footing = bool(weak_hits)
     cx = CONTEXT_WEIGHT if context and footing and not killed else 0.0
-    support = a >= 0.15 or s > 0 or fs > 0 or st > 0 or cx > 0
+    support = a >= 0.15 or s > 0 or tw > 0 or fs > 0 or st > 0 or cx > 0
     w = min(0.2, 0.1 * len(weak)) if support and weak and not killed else 0.0
 
-    parts = {"similarity": round(a, 3), "strong": strong, "patterns": shapes, "weak": weak if w else [],
+    # a small wording edit keeps its match only with strong evidence beyond a bare technology name
+    chore = chore_check and is_chore(ptoks, pall)
+    if chore:
+        domain = [p for p in strong if len(tokens(p)) >= 2]
+        trouble = bool(TROUBLE & set(ptoks))
+        keep = bool(shapes) or len(domain) >= 2 or ((domain or terms) and trouble)
+        chore = not keep
+
+    parts = {"similarity": round(a, 3), "strong": strong, "terms": terms, "chore": chore, "patterns": shapes, "weak": weak if w else [],
              "weakHits": weak_hits, "stack": stack_hits[:3], "files": fhits[:3], "negative": killed,
              "whole_negative": whole_neg, "context": cx > 0}
-    conf = 1.0 - (1.0 - 0.85 * a) * (1.0 - s) * (1.0 - w) * (1.0 - fs) * (1.0 - cx) * (1.0 - (st if (a > 0.1 or s or w) else 0.0))
+    conf = (1.0 - (1.0 - 0.85 * a) * (1.0 - s) * (1.0 - tw) * (1.0 - w) * (1.0 - fs) * (1.0 - cx)
+            * (1.0 - (st if (a > 0.1 or s or w or tw) else 0.0)))
     if killed and not n_strong:
         conf *= 0.6
+    if chore:
+        conf *= CHORE_DAMPING
     conf = round(max(0.0, min(1.0, conf)), 3)
 
     bits = []
@@ -575,6 +631,8 @@ def score(prompt, cand, prepared, stack_hits=None, files=None, context=False):
         bits.append("mentions " + ", ".join('"%s"' % x for x in strong[:3]))
     if shapes:
         bits.append("looks like " + ", ".join(shapes[:2]))
+    if terms:
+        bits.append("uses " + ", ".join('"%s"' % x for x in terms[:3]))
     if fhits:
         bits.append("names " + ", ".join(fhits[:2]))
     if intent and a >= 0.35:
@@ -615,7 +673,7 @@ def score_document(text, cand, prepared, stack_hits=None):
     text = (text or "")[:60000]
     best, reason, sig = 0.0, "", 0
     for chunk in doc_chunks(text):
-        c, r, parts = score(chunk, cand, prepared, stack_hits, files=[])
+        c, r, parts = score(chunk, cand, prepared, stack_hits, files=[], chore_check=False)
         if parts["whole_negative"]:
             continue
         n = len(parts["strong"]) + len(parts["patterns"]) + (1 if parts["stack"] else 0)
@@ -641,7 +699,7 @@ def is_chatter(prompt, prepared):
 CHORE_SIM = 0.2
 
 
-def is_chore(prompt, prepared):
+def is_ordinary_chore(prompt, prepared):
     """True when a prompt reads like an ordinary coding chore (a button, a rename, a typo): a clear signal
     that the subject is not a specialist domain."""
     q = prepared["corpus"].vec(tokens((prompt or "")[:300]))

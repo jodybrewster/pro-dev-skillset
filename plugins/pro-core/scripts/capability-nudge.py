@@ -332,7 +332,7 @@ def run(payload):
             # a coding chore or a request nearer a negative, with none of the domain's own words, is a new subject;
             # an acknowledgement or a vague follow-up is not
             gone = (mine is not None and not mine["parts"]["weakHits"] and not cm.is_chatter(stripped, prepared)
-                    and (mine["parts"]["whole_negative"] or cm.is_chore(stripped, prepared)))
+                    and (mine["parts"]["whole_negative"] or cm.is_ordinary_chore(stripped, prepared)))
             ctx_next = None if gone else {"plugin": ctx_plugin, "turn": ctx["turn"]}
         else:
             ctx_next = None

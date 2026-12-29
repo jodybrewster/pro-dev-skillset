@@ -21,7 +21,7 @@ const write = (p, body) => { mkdirSync(dirname(p), { recursive: true }); writeFi
 const CATALOG = (() => {
   const dir = tmp();
   write(join(dir, ".claude-plugin", "marketplace.json"), JSON.stringify({ name: MKT, plugins: [] }));
-  for (const name of ["pro-database", "pro-azure", "pro-architecture", "pro-python", "pro-platform", "pro-mobile", "pro-ml", "pro-dotnet", "pro-typescript", "pro-ai", "pro-marketing"]) {
+  for (const name of ["pro-database", "pro-azure", "pro-architecture", "pro-python", "pro-platform", "pro-mobile", "pro-ml", "pro-dotnet", "pro-typescript", "pro-ai", "pro-marketing", "pro-tanstack"]) {
     for (const f of ["specialist.json", "discovery.json"]) {
       const src = join(ROOT, "plugins", name, f);
       if (existsSync(src)) cpSync(src, join(dir, "plugins", name, f));
@@ -921,4 +921,94 @@ test("short chatter and a lone technology name in writing work do not trigger", 
   for (const p of ["ok sounds good, go ahead with that", "Add a Postgres badge to the README", "Write a blog post announcing our migration to Azure", "The marketing site hero text should mention our Kubernetes support"]) {
     assert.equal(suggest(w, p).results.filter((r) => r.confidence >= 0.62).length, 0, p);
   }
+});
+
+// ---------- chores that merely mention a technology ----------
+
+const top = (w, p) => suggest(w, p).results.filter((r) => r.confidence >= 0.62).map((r) => r.plugin);
+
+test("a small wording or presentation edit that names a technology does not fire", { skip }, () => {
+  const w = world();
+  for (const p of [
+    "Fix the typo in the Postgres section of the README",
+    "Change the page title to mention Kubernetes",
+    "Add a comment above the Terraform module explaining the variable names",
+    "Fix the grammar in the Azure setup guide",
+    "Rename the label on the MongoDB export button to Download",
+    "Reword the OpenTelemetry sentence in the docs",
+    "Make the Astro site tagline shorter",
+    "Edit the heading of the Django docs page so it says Getting started",
+    "Add a docstring to the Celery task that sends the welcome email",
+    "Update the blurb for our Terraform module in the registry listing",
+  ]) assert.deepEqual(top(w, p), [], p);
+});
+
+test("a chore keeps its match with strong evidence beyond the technology name", { skip }, () => {
+  const w = world();
+  assert.deepEqual(top(w, "Fix the typo in this SQL that makes the query slow."), ["pro-database"]);
+  assert.deepEqual(top(w, "Fix the typo in the Kubernetes manifest that keeps the pod in CrashLoopBackOff."), ["pro-platform"]);
+  assert.deepEqual(top(w, "Fix the typo in the SQL, it gives error TS2322: Type 'number' is not assignable to type 'string'."), ["pro-typescript"]);
+});
+
+test("a soft noun is a chore object only outside a schema: a text column or a type change is database work", { skip }, () => {
+  const w = world();
+  assert.deepEqual(top(w, "Change the column type to text on a Postgres table with millions of rows without blocking writes."), ["pro-database"]);
+  assert.deepEqual(top(w, "Add an index on the comments table to speed up the slow query."), ["pro-database"]);
+});
+
+test("the chore rule is off for long documents scored by the design loop", { skip }, () => {
+  const out = pyEval(`
+import importlib.util, json, os
+os.environ["PRO_DEV_DISCOVERY_CATALOG"] = ${JSON.stringify(CATALOG)}
+cands = m.catalog_candidates(None)[0]
+c = next(x for x in cands if x["plugin"] == "pro-database")
+prep = m.prepare([c])
+text = "Fix the schema so the deadlock between the two transactions stops. Add a comment to the isolation level choice."
+print(json.dumps([m.score(text, c, prep)[2]["chore"], m.score(text, c, prep, chore_check=False)[2]["chore"]]))`);
+  assert.deepEqual(out, [false, false]);
+});
+
+// ---------- vocabulary tier ----------
+
+test("two vocabulary terms count like a strong phrase and one term alone does not fire", { skip }, () => {
+  const w = world();
+  assert.deepEqual(top(w, "Which fillfactor and BRIN index would suit an append-only events table?"), ["pro-database"]);
+  assert.deepEqual(top(w, "Use a queryOptions helper with infiniteQueryOptions, and prefetch in the route loader with ensureQueryData."), ["pro-tanstack"]);
+  assert.deepEqual(top(w, "tsc --noEmit is slow; try incremental builds and skipLibCheck, or move to tsgo."), ["pro-typescript"]);
+  for (const p of ["The fillfactor of the pie chart is wrong in the report.", "Rename the ensureQueryData variable."]) assert.deepEqual(top(w, p), [], p);
+});
+
+test("ordinary words that share a plugin's vocabulary do not fire", { skip }, () => {
+  const w = world();
+  for (const p of [
+    "Add a vacuum cleaner product category to the shop and show the funnel chart on the dashboard",
+    "Show the epoch timestamp and the champion of the week on the leaderboard page",
+    "Add a slot for the sidecar widget in the layout and a load balancer diagram to the docs",
+    "Convert the Unix epoch to a date and show the sample size in the survey results footer",
+  ]) assert.deepEqual(top(w, p), [], p);
+});
+
+test("terms are cut like every other string a plugin supplies and a block of only terms is usable", { skip }, () => {
+  const out = pyEval(`
+d = m.normalize_discovery({"terms": ["good term", "\`rm -rf\` " + "x" * 200, 7, ""], "intents": [], "strong": []})
+print(json.dumps([d["terms"], m.normalize_discovery({"terms": []}) is None]))`);
+  assert.equal(out[0][0], "good term");
+  assert.ok(out[0][1].length <= 60 && !out[0][1].includes("`"));
+  assert.equal(out[0].length, 2);
+  assert.equal(out[1], true);
+});
+
+// ---------- the vocabulary proposal script ----------
+
+test("discovery-vocab proposes candidates from a plugin's own files and skips what the block lists", { skip }, () => {
+  const r = spawnSync("node", [join(ROOT, "tests", "discovery-vocab.mjs"), "pro-database", "--top", "30", "--json"], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.ok(out["pro-database"].sources >= 5);
+  const terms = out["pro-database"].candidates.map((c) => c.term.toLowerCase());
+  assert.ok(terms.length > 5);
+  const block = JSON.parse(readFileSync(join(ROOT, "plugins", "pro-database", "specialist.json"), "utf8")).discovery;
+  const known = new Set([...block.strong, ...block.weak, ...block.terms].map((t) => t.toLowerCase()));
+  assert.ok(terms.every((t) => !known.has(t)), "a term the block already lists is not proposed again");
+  assert.equal(spawnSync("node", [join(ROOT, "tests", "discovery-vocab.mjs"), "--bogus"], { encoding: "utf8" }).status, 2);
 });

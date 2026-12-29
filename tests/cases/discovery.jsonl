@@ -162,3 +162,89 @@
 {"prompt": "Update the Python version in the CI badge", "expect": null, "kind": "near-miss"}
 {"prompt": "How much did we spend on the office plants last quarter?", "expect": null, "kind": "general"}
 {"prompt": "ok sounds good, go ahead with that", "expect": null, "kind": "general"}
+{"prompt": "Fix the typo in the Postgres section of the README", "expect": null, "kind": "chore"}
+{"prompt": "Change the page title to mention Kubernetes", "expect": null, "kind": "chore"}
+{"prompt": "Add a comment above the Terraform module explaining the variable names", "expect": null, "kind": "chore"}
+{"prompt": "Fix the grammar in the Azure setup guide", "expect": null, "kind": "chore"}
+{"prompt": "Rename the label on the MongoDB export button to Download", "expect": null, "kind": "chore"}
+{"prompt": "Reword the error text shown when the Redis connection is down", "expect": null, "kind": "chore"}
+{"prompt": "Update the wording of the TypeScript migration banner", "expect": null, "kind": "chore"}
+{"prompt": "Edit the heading of the Django docs page so it says Getting started", "expect": null, "kind": "chore"}
+{"prompt": "Fix the spelling of Kubernetes in the footer", "expect": null, "kind": "chore"}
+{"prompt": "Add a tooltip to the Electron settings button saying Reload", "expect": null, "kind": "chore"}
+{"prompt": "Change the placeholder text in the Next.js search box", "expect": null, "kind": "chore"}
+{"prompt": "Fix the typo in the SwiftUI view title", "expect": null, "kind": "chore"}
+{"prompt": "Correct the capitalisation of PostgreSQL in the changelog line", "expect": null, "kind": "chore"}
+{"prompt": "Shorten the description of the FastAPI package in pyproject", "expect": null, "kind": "chore"}
+{"prompt": "Update the copy on the pricing page to say Kubernetes-ready", "expect": null, "kind": "chore"}
+{"prompt": "Add a docstring to the Celery task that sends the welcome email", "expect": null, "kind": "chore"}
+{"prompt": "Write a one line comment for the TanStack Query hook", "expect": null, "kind": "chore"}
+{"prompt": "Fix the typo in the Dockerfile comment", "expect": null, "kind": "chore"}
+{"prompt": "Rename the Azure resource group label in the diagram caption", "expect": null, "kind": "chore"}
+{"prompt": "Make the Astro site tagline shorter", "expect": null, "kind": "chore"}
+{"prompt": "Fix the grammar in the MLflow tutorial intro paragraph", "expect": null, "kind": "chore"}
+{"prompt": "Edit the title of the Prometheus dashboard panel", "expect": null, "kind": "chore"}
+{"prompt": "Fix a typo in the Kotlin class name in the README example", "expect": null, "kind": "chore"}
+{"prompt": "Add a comment to the dotnet csproj explaining the target framework", "expect": null, "kind": "chore"}
+{"prompt": "Reword the OpenTelemetry sentence in the docs", "expect": null, "kind": "chore"}
+{"prompt": "Change the label on the Stripe button on the checkout page", "expect": null, "kind": "chore"}
+{"prompt": "Fix the typo in the SQL file header comment", "expect": null, "kind": "chore"}
+{"prompt": "Update the blurb for our Terraform module in the registry listing", "expect": null, "kind": "chore"}
+{"prompt": "Our agent keeps calling the search tool with malformed arguments; tighten the tool schema and add an eval for argument validity.", "expect": "pro-ai", "kind": "vocab"}
+{"prompt": "pass@k and groundedness scores dropped after the reranker swap, can we gate the rollout on them?", "expect": "pro-ai", "kind": "vocab"}
+{"prompt": "Chunk size, top-k and the embedding model all changed in the last release. How do I isolate which one hurt recall@10?", "expect": "pro-ai", "kind": "vocab"}
+{"prompt": "Add a system prompt guardrail for prompt injection and cap the tool call budget per turn.", "expect": "pro-ai", "kind": "vocab"}
+{"prompt": "Draft the ADR for splitting the monolith, with the bounded contexts, the C4 container view and the fitness functions.", "expect": "pro-architecture", "kind": "vocab"}
+{"prompt": "We need a strangler fig plan, an anti-corruption layer and an RTO and RPO per tier before the architecture review board.", "expect": "pro-architecture", "kind": "vocab"}
+{"prompt": "Which quality attributes drive the tradeoff here: availability, consistency or cost? Capture it in a decision record.", "expect": "pro-architecture", "kind": "vocab"}
+{"prompt": "Why does my astro:content getCollection call return an empty array in the dev server?", "expect": "pro-astro", "kind": "vocab"}
+{"prompt": "Convert this React widget to an island with client:idle and pass props through Astro.props.", "expect": "pro-astro", "kind": "vocab"}
+{"prompt": "astro.config.mjs needs the output server setting and the node adapter for the middleware.", "expect": "pro-astro", "kind": "vocab"}
+{"prompt": "Our Bicep module for the APIM instance fails with a RoleAssignmentExists on the managed identity.", "expect": "pro-azure", "kind": "vocab"}
+{"prompt": "Set up Front Door with a WAF policy and private link to the App Service.", "expect": "pro-azure", "kind": "vocab"}
+{"prompt": "az containerapp up is failing with a Log Analytics workspace error; check the revision and ingress settings.", "expect": "pro-azure", "kind": "vocab"}
+{"prompt": "Key Vault references in App Service settings show as unresolved after the managed identity change.", "expect": "pro-azure", "kind": "vocab"}
+{"prompt": "pg_stat_statements shows the mean_exec_time of the reporting query tripled after the autovacuum settings changed.", "expect": "pro-database", "kind": "vocab"}
+{"prompt": "VACUUM FULL took the table lock for an hour; can we use pg_repack or a logical replica instead?", "expect": "pro-database", "kind": "vocab"}
+{"prompt": "Which fillfactor and BRIN index would suit an append-only events table?", "expect": "pro-database", "kind": "vocab"}
+{"prompt": "Replication slot lag is growing on the primary and WAL is filling the disk.", "expect": "pro-database", "kind": "vocab"}
+{"prompt": "Convert this controller to a minimal API endpoint group with IResult and typed results.", "expect": "pro-dotnet", "kind": "vocab"}
+{"prompt": "EF Core is generating a cartesian explosion on Include; should I use AsSplitQuery?", "expect": "pro-dotnet", "kind": "vocab"}
+{"prompt": "dotnet publish with ReadyToRun and trimming warns about IL2026 in the reflection code.", "expect": "pro-dotnet", "kind": "vocab"}
+{"prompt": "My IOptionsSnapshot values do not refresh after appsettings changes.", "expect": "pro-dotnet", "kind": "vocab"}
+{"prompt": "ipcRenderer.invoke returns undefined after we moved the handler into a utilityProcess.", "expect": "pro-electron", "kind": "vocab"}
+{"prompt": "Set sandbox true and contextIsolation for the BrowserWindow, then expose a narrow preload API.", "expect": "pro-electron", "kind": "vocab"}
+{"prompt": "electron-updater fails on the squirrel windows build with a signature error.", "expect": "pro-electron", "kind": "vocab"}
+{"prompt": "ROAS looks fine in Meta but GA4 attribution shows the last click going to branded search; reconcile.", "expect": "pro-marketing", "kind": "vocab"}
+{"prompt": "Set up a holdout test for the retargeting audience and compute the incremental lift.", "expect": "pro-marketing", "kind": "vocab"}
+{"prompt": "Our MQL to SQL conversion fell while the CPL dropped; check the lead scoring and the UTM hygiene.", "expect": "pro-marketing", "kind": "vocab"}
+{"prompt": "The precision recall curve looks great but the calibration curve is off; try isotonic regression or Platt scaling.", "expect": "pro-ml", "kind": "vocab"}
+{"prompt": "The validation loss diverges after epoch 5 with the AdamW learning rate warmup; check gradient clipping.", "expect": "pro-ml", "kind": "vocab"}
+{"prompt": "Use time series cross validation with a purged gap, and watch for target leakage in the lag features.", "expect": "pro-ml", "kind": "vocab"}
+{"prompt": "Add a feature store with point-in-time joins so training serving skew goes away.", "expect": "pro-ml", "kind": "vocab"}
+{"prompt": "The FlatList janks on Android because renderItem recreates closures; add getItemLayout and memoize.", "expect": "pro-mobile", "kind": "vocab"}
+{"prompt": "Our Jetpack Compose screen recomposes on every scroll; check remember and derivedStateOf.", "expect": "pro-mobile", "kind": "vocab"}
+{"prompt": "Configure the Info.plist usage descriptions and the entitlements for background fetch on iOS.", "expect": "pro-mobile", "kind": "vocab"}
+{"prompt": "generateStaticParams plus dynamicParams false still renders at request time in my route segment; why?", "expect": "pro-nextjs", "kind": "vocab"}
+{"prompt": "Use unstable_cache with revalidateTag from a server action instead of fetch caching.", "expect": "pro-nextjs", "kind": "vocab"}
+{"prompt": "The proxy.ts matcher is blocking _next/static; fix the config.matcher regex.", "expect": "pro-nextjs", "kind": "vocab"}
+{"prompt": "Add a PodDisruptionBudget and a HorizontalPodAutoscaler with a stabilization window for the API deployment.", "expect": "pro-platform", "kind": "vocab"}
+{"prompt": "terraform plan shows a forced replacement on the node pool; use moved blocks or lifecycle ignore_changes.", "expect": "pro-platform", "kind": "vocab"}
+{"prompt": "Alertmanager routes are paging at 3am for burn rate alerts on a 99.5 SLO; tune the multi-window thresholds.", "expect": "pro-platform", "kind": "vocab"}
+{"prompt": "Switch the settings to pydantic-settings and validate with model_validator in v2.", "expect": "pro-python", "kind": "vocab"}
+{"prompt": "async SQLAlchemy raises MissingGreenlet when I touch a lazy relationship after the session closes.", "expect": "pro-python", "kind": "vocab"}
+{"prompt": "ruff and pyright disagree about the Protocol and TypedDict here; configure pyproject accordingly.", "expect": "pro-python", "kind": "vocab"}
+{"prompt": "useSuspenseQuery refetches on every mount even with staleTime Infinity; check the queryKey factory.", "expect": "pro-tanstack", "kind": "vocab"}
+{"prompt": "createFileRoute with a loaderDeps and validateSearch zod schema is not narrowing the search params.", "expect": "pro-tanstack", "kind": "vocab"}
+{"prompt": "Use a queryOptions helper with infiniteQueryOptions, and prefetch in the route loader with ensureQueryData.", "expect": "pro-tanstack", "kind": "vocab"}
+{"prompt": "Infer the return type with a conditional type and a mapped type over keyof, then use satisfies on the config.", "expect": "pro-typescript", "kind": "vocab"}
+{"prompt": "verbatimModuleSyntax and isolatedModules complain about the re-exported type; use export type.", "expect": "pro-typescript", "kind": "vocab"}
+{"prompt": "tsc --noEmit is slow; try incremental builds and skipLibCheck, or move to tsgo.", "expect": "pro-typescript", "kind": "vocab"}
+{"prompt": "Fix the typo in this SQL that makes the query slow.", "expect": "pro-database", "kind": "positive"}
+{"prompt": "Fix the typo in the Kubernetes manifest that keeps the pod in CrashLoopBackOff.", "expect": "pro-platform", "kind": "positive"}
+{"prompt": "Add a vacuum cleaner product category to the shop and show the funnel chart on the dashboard", "expect": null, "kind": "near-miss"}
+{"prompt": "Show the epoch timestamp and the champion of the week on the leaderboard page", "expect": null, "kind": "near-miss"}
+{"prompt": "Add a slot for the sidecar widget in the layout and a load balancer diagram to the docs", "expect": null, "kind": "near-miss"}
+{"prompt": "Convert the Unix epoch to a date and show the sample size in the survey results footer", "expect": null, "kind": "near-miss"}
+{"prompt": "Create a hash router and a search params helper in the vanilla JS app", "expect": null, "kind": "near-miss"}
+{"prompt": "Update the vitest config and the tsx file to use the new utility type", "expect": null, "kind": "near-miss"}

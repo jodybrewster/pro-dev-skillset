@@ -41,6 +41,11 @@ A reader that does not know the block ignores it, so `schemaVersion` stays 1.
 - `strong`: phrases that alone indicate the domain, such as "slow query" or "execution plan".
 - `weak`: ambiguous terms that count only beside other evidence, such as "index", "rollback", "migration" or "partition".
 - `stack`: repository file globs that show the project uses the technology.
+- `terms`: optional.
+  The vocabulary tier: names a person types when the work is in this domain and that ordinary requests do not use, such as an API (`generateStaticParams`, `useSuspenseQuery`), a tool (`pg_repack`, `dotnet-counters`), a setting (`verbatimModuleSyntax`), a diagnostic or a metric (`brier score`).
+  One term counts a little, two together count like a strong phrase and more count more.
+  Keep out words an ordinary request uses ("epoch", "champion", "slot").
+  Derive them from the plugin's own content, not from memory: `node tests/discovery-vocab.mjs <plugin>` proposes candidates (see "Deriving the vocabulary").
 - `patterns`: optional.
   Regular expressions for formats a phrase list cannot express, such as a compiler error code (`TS2322`, `CS8618`, `AADSTS50058`), a pod status (`CrashLoopBackOff`) or the lines of a query plan (`Seq Scan on`, `cost=0.00..35.50`).
   Each entry is a string or `{"re": ..., "why": ...}`; `why` is the short description that appears in the note.
@@ -56,7 +61,7 @@ Write negatives from the near misses you can think of: "Add a rollback button to
 
 `plugins/pro-core/scripts/capability_match.py` uses the standard library only.
 It makes no network call and runs no model.
-Six signals are combined as a noisy-or, so no single weak signal reaches the floor:
+Seven signals are combined as a noisy-or, so no single weak signal reaches the floor:
 
 1. Similarity.
    TF-IDF cosine of the request to each intent, with unigrams and unordered bigrams, set against the nearest negative of the plugin and a built-in set of generic coding requests.
@@ -67,9 +72,22 @@ Six signals are combined as a noisy-or, so no single weak signal reaches the flo
 4. Stack globs that match a file the repository tracks, read once with `git ls-files` and cached per repository, HEAD and index time in the temp folder.
    A project that tracks `.sql` files raises the plugin a little for a request that is already about databases and does nothing for one that is not.
 5. Files the request names that match a stack or trigger glob.
-6. Session context: a weak term in a follow-up counts when a recent turn of the same session was about the same domain (see "Session context").
+6. Vocabulary terms: 0.35 for one distinct term, 0.62 for two, 0.75 for three and 0.85 for four or more.
+   A term whose words a strong phrase already used adds nothing.
+7. Session context: a weak term in a follow-up counts when a recent turn of the same session was about the same domain (see "Session context").
 
 A diagnostic pattern is evidence of the same weight as a strong phrase.
+
+### Chores that only mention a technology
+
+A request that edits wording or presentation and happens to name a technology does not need its plugin: "fix the typo in the Postgres section of the README", "change the page title to mention Kubernetes", "add a comment above the Terraform module".
+The classifier is an edit verb (fix, change, edit, update, rename, reword, add, remove, make and similar) plus a small-scope object.
+Some objects are small anywhere: typo, spelling, grammar, wording, capitalisation, tagline, blurb, tooltip, placeholder, docstring, README, changelog, sentence, paragraph, banner, footer, caption.
+Others count only when the request holds no structural word: text, label, title, comment, copy, heading, description and name are small in a page and structural in a schema, so "change the column type to text" is database work and "add an index on the comments table" is too.
+A chore keeps its match, and loses the 0.3 damping, only with strong evidence beyond the bare technology name: a diagnostic pattern, two multi-word domain phrases, or one multi-word phrase or term beside a sign of trouble (slow, fail, crash, deadlock, timeout and similar).
+"Fix the typo in this SQL that makes the query slow" still reaches the database plugin.
+The rule applies to prompts and not to the design documents the loop scores, which routinely contain such words.
+
 A lone strong phrase in a request about writing (a README badge, a blog post, hero text) is discounted, because a technology named in copy is the subject of the text and not a design question.
 Acknowledgements and go-aheads ("ok sounds good, go ahead") are a shared negative class, so they match no plugin.
 
@@ -106,6 +124,16 @@ A pending note holds an entry for each session that suggested the plugin, so one
 The excerpt is cut to 140 characters.
 The stack cache keeps what one prompt computed and marks it partial, so the next prompt finishes the remaining globs.
 Nothing is written into the repository except a decline.
+
+## Deriving the vocabulary
+
+`node tests/discovery-vocab.mjs [plugin] [--top N] [--json]` proposes candidate terms from each plugin's own files: the `SKILL.md` frontmatter, headings and backticked names, the sidecar files next to each skill, `CAPABILITIES.md` and the agent and command descriptions.
+It extracts identifier-shaped names (camelCase, PascalCase, snake_case, dotted APIs, kebab tool names, error codes, acronyms), scores them by how often the plugin uses them and how few other plugins do, and leaves out whatever the block already lists.
+A person then curates the proposal.
+A candidate stays when someone would type it asking for this domain's help.
+A word that ordinary coding requests use is dropped, even when the plugin uses it a lot.
+The curated lists were checked against the plugins' own Markdown: 527 of 724 terms occur in the plugin's skills, sidecars, `CAPABILITIES.md` or agents.
+The rest are public names of the same tools and APIs that the plugin's content covers without spelling them out.
 
 ## Session context
 
@@ -272,10 +300,24 @@ Fixed by the change: the sequential scan prompt, the `Type 'string | undefined' 
 
 ### Development set, before and after
 
-The development set grew from 123 to 145 prompts and now holds the brief's prompts.
-Before the matcher changes, on the new set: precision 93.8 percent (75/80), recall 89.3 percent (75/84), false-positive rate 6.6 percent (4/61); the false positives were a Postgres badge in a README, a blog post about moving to Azure and marketing copy that mentions Kubernetes, and the misses were plan, compiler-error and Entra vocabulary and the acquisition-cost question.
-After: precision 100.0 percent (83/83), recall 98.8 percent (83/84), false-positive rate 0.0 percent (0/61).
-The development set is the set the blocks are tuned on, so these numbers are optimistic.
+The development set grew from 123 to 231 prompts: the brief's cases, 28 chores that mention a technology across fifteen technologies, 52 prompts written in a domain's own vocabulary (three or four per plugin) and six ordinary requests that reuse a domain's words.
+It is the set the blocks are tuned on, so every number here is optimistic.
+The vocabulary prompts were written before the term lists, but by the same author from the same domain knowledge.
+
+| Dev set | Prompts | Precision | Recall | False positives on negatives |
+|---|---|---|---|---|
+| Original, before the first change | 123 | 98.6 percent (72/73) | 98.6 percent (72/73) | 2.0 percent (1/50) |
+| Brief's cases, before the matcher changes | 145 | 93.8 percent (75/80) | 89.3 percent (75/84) | 6.6 percent (4/61) |
+| Brief's cases, after the first change | 145 | 100.0 percent (83/83) | 98.8 percent (83/84) | 0.0 percent (0/61) |
+| With chores and vocabulary, before the second change | 225 | 86.9 percent (119/137) | 87.5 percent (119/136) | 18.0 percent (16/89) |
+| With chores and vocabulary, after | 231 | 99.3 percent (134/135) | 98.5 percent (134/136) | 0.0 percent (0/95) |
+
+Before the second change, 16 of the 28 chores fired for the technology they named and 16 of the 52 vocabulary prompts were missed.
+After it, the chore classifier removed every chore false positive and the vocabulary tier recovered 15 of the 16 missed vocabulary prompts.
+The two misses left on the development set are a service-split question with no domain words and an `az containerapp` prompt that the platform plugin also claims.
+
+On the frozen set the second change took recall from 85.3 percent (64/75) to 86.7 percent (65/75) with precision 97.0 percent (65/67) and one false positive on 42 negatives.
+A separate blind set of 150 prompts scored precision 91.0 percent, recall 74.0 and false positives 9.3 percent (5/54) on the first change, which is what the chore classifier and the vocabulary tier were written to address.
 
 ### Conversation expectations changed by the new behaviour
 
