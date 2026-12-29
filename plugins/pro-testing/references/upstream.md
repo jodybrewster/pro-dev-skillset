@@ -25,7 +25,8 @@ re-pull/re-copy/version-bump sync tax. See `docs/plans/QA-SKILLS-BRIDGE-PLAN.md`
 
 `qa-do`, `qa-start`, `qa-project-context`, `playwright-automation`, `visual-testing`,
 `api-testing`, `contract-testing`, `test-reliability`, `test-strategy`, `risk-based-testing`,
-`test-planning`. The full upstream library has 50 skills at the pinned commit (5087a34).
+`test-planning`, `database-testing`, `test-data-management`, `performance-testing`,
+`chaos-engineering` (fifteen). The full upstream library has 50 skills at the pinned commit (8dc687d).
 
 ## Native pro-testing skills (NOT bridged)
 

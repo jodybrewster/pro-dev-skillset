@@ -11,7 +11,7 @@ Limits, modes and defaults change often: check current documentation before use.
 
 | Candidate | Licence | Last commit read | Decision | Reason |
 | --- | --- | --- | --- | --- |
-| dbt-labs/dbt-agent-skills `building-dbt-semantic-layer` and `working-with-dbt-mesh` | Apache-2.0 | b8facde (2026-10-21) | Accepted as optional registry row | Authoritative for MetricFlow YAML and model versions; this skill defers for file shapes (see `REGISTRY-ROW.proposed.json` in the plugin root) |
+| dbt-labs/dbt-agent-skills `building-dbt-semantic-layer` and `working-with-dbt-mesh` | Apache-2.0 | b8facde (2026-10-21) | Accepted as optional registry row | Authoritative for MetricFlow YAML and model versions; this skill defers for file shapes (the `dbt-agent-skills` row in `plugins/pro-core/registry/engines.json`, installed with `/pro-data-engineering:install`) |
 | microsoft/powerbi-modeling-mcp | MIT | (repo pushed 2026-12-21) | Rejected | An MCP server that edits a live model, not a skill; this plugin never opens a workspace |
 | MicrosoftDocs/Agent-Skills (azure-data-factory, azure-synapse-analytics, azure-analysis-services) | CC-BY-4.0 | 245898a (2026-12-21) | Rejected for vendoring | Generated URL indexes needing network access; no Fabric or Power BI semantic modelling skill exists in the tree, only Azure Analysis Services |
 | microsoft/skills | MIT | a50fc3f (2026-12-14) | Rejected | Azure SDK skills; a Fabric management SDK skill exists but covers provisioning, not modelling |

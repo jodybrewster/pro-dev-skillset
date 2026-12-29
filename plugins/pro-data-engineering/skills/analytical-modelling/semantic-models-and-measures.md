@@ -40,7 +40,7 @@ Rules:
 A metric layer defines measures in code that several tools read.
 dbt's semantic layer (MetricFlow) is one; the warehouse and BI vendors ship others.
 The questions are the same: entities and keys that set the grain, dimensions, metrics with types (simple, ratio, derived, cumulative) and a time spine.
-When the upstream dbt agent skills are installed, use them for the YAML specs and validation commands.
+When the upstream dbt agent skills are installed, use them for the semantic layer YAML specs and the MetricFlow validation steps they describe.
 Do not write a spec version from memory; the file shape differs between dbt versions: check the installed one.
 
 ## Testing measures

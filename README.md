@@ -134,7 +134,7 @@ A SessionStart nudge tells you to run `/pro-core:pro-dev update` when a plugin u
 ### Install one plugin on its own
 
 A plugin that owns engine rows also ships `/<plugin>:install`, which sets up only that plugin's engines and asks first.
-The seven are `/pro-design:install`, `/pro-nextjs:install`, `/pro-testing:install`, `/pro-pdd:install`, `/pro-egm:install`, `/pro-ship:install` and `/pro-speckit:install`.
+The fifteen are `/pro-ai:install`, `/pro-azure:install`, `/pro-data-engineering:install`, `/pro-design:install`, `/pro-dotnet:install`, `/pro-egm:install`, `/pro-electron:install`, `/pro-mobile:install`, `/pro-nextjs:install`, `/pro-pdd:install`, `/pro-platform:install`, `/pro-python:install`, `/pro-ship:install`, `/pro-speckit:install` and `/pro-testing:install`.
 Add `update` to update them.
 They need `pro-core` installed and enabled and print one line saying so when it is not.
 Codex users keep the install lines in each bridge skill.
