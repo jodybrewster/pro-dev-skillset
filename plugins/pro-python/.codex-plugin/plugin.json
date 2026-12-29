@@ -1,6 +1,6 @@
 {
   "name": "pro-python",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Opt-in Python expertise. /pro-python:typing covers typing with mypy or pyright strict, Protocols, TypedDict versus dataclass versus Pydantic, Any leaks, pyproject.toml, uv and lock files, src layout and ruff. /pro-python:web designs and reviews FastAPI and Django services: Pydantic v2 at boundaries, per-route and object-level authorisation, blocking calls inside async views, SQLAlchemy 2.0 sessions and N+1, Django select_related and prefetch_related, migrations and settings. /pro-python:workers covers task queues (Celery, RQ, Arq, asyncio TaskGroup) with idempotent retries, graceful shutdown, pytest, profiling and production operation with logging and OpenTelemetry. The read-only python-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. python-skills-bridge routes to eight pinned community Python skills from wshobson/agents, installed with /pro-python:install.",
   "skills": "./skills/"
 }

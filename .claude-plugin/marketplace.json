@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.144.0"
+    "version": "1.145.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -16,7 +16,7 @@
       "name": "pro-core",
       "source": "./plugins/pro-core",
       "description": "Universal base skills and guardrails: find-skills, using-pro-dev (the cross-lifecycle router that maps a task to the right phase and skill, including bridge skills like impeccable-bridge, qa-suite, and lavish), and dream (memory consolidation over Claude Code auto-memory: scans session transcripts for corrections, decisions, preferences, and patterns, merges the findings into the memory files, and rebuilds a lean MEMORY.md index under 200 lines). /pro-core:gh universal GitHub workflow command (briefing, new, commit, push, pr, ship, sync, resolve). /pro-core:dream runs a consolidation on demand, with dry-run and status modes. /pro-core:kaizen raises the bar one notch per run from a planning repo: it judges each tracked project against its own profile and current practice, red-teams it, applies one reversible improvement, briefs the rest and writes a dated ledger and HTML report; /pro-core:kaizen init scaffolds the planning repo. PreToolUse hook blocks dangerous Bash (force-push to main, rm -rf /, .env redirects, sudo, chmod 777, curl|bash) and reads each git push for the forms that block misses (a delete of a protected branch, refs/heads/main, a bare push on main, git -C, --all, the default branch or a declared one), which it flags under its own protected-push mode: warn by default, deny only when mode.protected-push says enforce. A second PreToolUse hook on Read, Grep and Bash flags a read of a dotenv file (not .env.example), a private SSH key, a .pem file, .npmrc, a credentials file or a service-account JSON under its own secret-read mode: warn by default, deny only when mode.secret-read says enforce. scripts/env-check.py says whether a key is set (present, empty or missing) and never prints its value. A second PreToolUse Bash hook flags rm, rmdir, unlink, find -delete, find -exec rm and git clean whose target resolves outside the project root, with the temp folders and the pro-dev state folder exempt, under its own delete-outside mode: warn by default, deny only when mode.delete-outside says enforce. SessionStart hook nudges parallel subagent dispatch. A Stop hook flags when a 24h memory consolidation is due, per project, and a SessionStart hook nudges the next session to run /dream. A UserPromptSubmit hook recalls the memories relevant to each prompt, ranking the project's memory notes with BM25 and injecting nothing when nothing clears the score floor. A second Stop hook keeps a dated session ledger under the memory directory so consolidation knows which transcripts to read. /pro-core:pro-dev (install, update, check) installs the engines, updates the plugins and health-checks an installed marketplace (plugin coverage, strict validation, routing smoke check).",
-      "version": "0.33.0",
+      "version": "0.34.0",
       "category": "development",
       "strict": true
     },
@@ -32,7 +32,7 @@
       "name": "pro-ai-sdlc-egm",
       "source": "./plugins/pro-ai-sdlc-egm",
       "description": "Experimental: the AI-native SDLC loop with Google's Elephant-Goldfish Model as the design step, in three commands. /pro-ai-sdlc:intent records what a person wants (an idea, a bug, a brief or a PRD), with an optional EGM brainstorm first. /pro-ai-sdlc-egm:design writes one living design file per feature under docs/designs/ through EGM's draft, has the goldfish review it and records approvals by role against the exact version approved. /pro-ai-sdlc:execute writes the build ticket from the approved design, builds it test-first in its own worktree and opens the pull request, never merging. A started copy of pro-ai-sdlc: /pro-ai-sdlc:review, /pro-ai-sdlc:pr-babysit, /pro-ai-sdlc:adr, /pro-ai-sdlc:incident, /pro-ai-sdlc:plan and /pro-ai-sdlc:auto ship too, with the same hooks, so enable this plugin or pro-ai-sdlc in a repo and never both. Needs pro-egm and egm@egm for the brainstorm, draft and goldfish review. Installed specialist plugins (ADR-0031) that ship a specialist.json are chosen by relevance at /pro-ai-sdlc-egm:design and /pro-ai-sdlc-egm:review through scripts/specialists.py: at most three, none on an ordinary change, missing ones named and never required. After the build, /pro-ai-sdlc-egm:execute stage 7b runs scripts/design-drift.py and the design-drift-check skill, an advisory scoped comparison of the linked design and touched contracts with the diff that never edits the design or its approvals.",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "category": "development",
       "strict": true
     },
@@ -56,7 +56,7 @@
       "name": "pro-nextjs",
       "source": "./plugins/pro-nextjs",
       "description": "Next.js skills: next-best-practices (App Router conventions written from the Next.js docs: file conventions, Server and Client Components, async request APIs, data, errors, metadata, images, fonts), next-upgrade (structured upgrade workflow with the official codemods), next-skills-bridge (routes to the MIT Next.js agent skills in vercel/next.js for Cache Components, Partial Prefetching, bundles and the dev loop; /pro-core:pro-dev install installs them), shadcn (component installation, theming, composition patterns). Also installs vercel and figma from claude-plugins-official via install-companions.sh. vercel-skills-bridge routes React and Next.js performance and Vercel cost tuning to two pinned vercel-labs skills. /pro-nextjs:install sets up its engines when pro-core is installed.",
-      "version": "0.13.0",
+      "version": "0.13.1",
       "category": "development",
       "strict": true
     },
@@ -64,7 +64,7 @@
       "name": "pro-astro",
       "source": "./plugins/pro-astro",
       "description": "Astro skills: astro-best-practices (auto-applied guardrails for routing, output modes, islands and server islands, the content layer, actions, sessions, astro:env, images, view transitions and agent-friendly dev servers), astro-upgrade (major-version upgrade workflow for Astro 5 to 6 to 7 and its adapters), astro-on-cloudflare (@astrojs/cloudflare on Workers: cloudflare:workers env, wrangler bindings, sessions on KV, Pages-to-Workers migration) and astro-on-vercel (@astrojs/vercel: on-demand routes, maxDuration, ISR, redirects, images). Points agents at the official Astro Docs MCP for lookups. Pairs with the optional cloudflare/skills and vercel@claude-plugins-official companions.",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "category": "development",
       "strict": true
     },
@@ -72,7 +72,7 @@
       "name": "pro-electron",
       "source": "./plugins/pro-electron",
       "description": "Electron skills: electron-skills-bridge (routes Electron work to two pinned upstream engines installed with /pro-core:pro-dev install: jwynia electron-best-practices for architecture, security, IPC and packaging; laststance electron-release for signing, notarization and publishing), electron-upgrade (major-version upgrade workflow for Electron and its tooling) and electron-security-audit (read-only audit of an Electron app against the official security checklist). Driving the running app through Playwright MCP over CDP is a manual setup the skills describe, not something the plugin installs.",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "category": "development",
       "strict": true
     },
@@ -80,7 +80,7 @@
       "name": "pro-architecture",
       "source": "./plugins/pro-architecture",
       "description": "Opt-in architecture expertise with four entry points. /pro-architecture:enterprise maps business capabilities to systems, owners, data and costs across explicitly scoped repositories, finds duplication and portfolio risk and writes current, target and transition states with retirement criteria. /pro-architecture:solution turns outcomes and constraints into compared options (keeping the existing system is always one), boundaries, integration contracts, data ownership, quality targets, recovery objectives and rollout. /pro-architecture:technical works at module and runtime level: dependencies, API compatibility, concurrency, failure handling, consistency, idempotency, observability and deployability. /pro-architecture:review dispatches the read-only architecture-reviewer agent to challenge a proposal, repository or diff with evidence, severity, remediation and a verification step per finding, listing unknowns apart from defects and never approving. References cover domain modelling, distributed systems, API and event design, sync versus async integration, idempotency, modernisation, technology selection, capacity estimates, fitness checks and C4-style Mermaid diagrams. Decisions are recorded with /pro-ai-sdlc:adr and designs feed /pro-ai-sdlc-egm:design when those are installed; neither is required. Ships specialist.json so pro-ai-sdlc-egm can choose its reviewer when a design or diff is relevant.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -88,7 +88,7 @@
       "name": "pro-azure",
       "source": "./plugins/pro-azure",
       "description": "Opt-in Azure expertise. /pro-azure:design assesses a workload and compares Azure options against stated constraints: compute (App Service, Container Apps, Functions, AKS, VMs), messaging (Service Bus, Event Grid, Event Hubs, Storage Queues) with delivery semantics and duplicate handling, data and storage services, regions and residency, resilience mapped to stated RTO and RPO, a monitoring baseline and cost trade-offs labelled as estimates. /pro-azure:identity designs Entra ID, managed identity, workload identity federation and least-privilege RBAC and finds secrets that should not exist. /pro-azure:landing-zone reviews management groups, policy, networking, private endpoints and DNS, diagnostics and IaC from the repository with file evidence. The read-only azure-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. azure-skills-bridge routes to Microsoft's pinned cloud-solution-architect skill and, opt-in, its tenant planning skills, installed with /pro-azure:install. Nothing here provisions, deploys or changes a tenant.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "development",
       "strict": true
     },
@@ -96,7 +96,7 @@
       "name": "pro-database",
       "source": "./plugins/pro-database",
       "description": "Opt-in database architecture, engineering and administration across engines. /pro-database:design chooses a store and models data from access patterns: relational, document and graph in depth, then key-value, search, vector, time-series and analytical stores, with partition and shard keys, hot partitions, consistency, tenant isolation and the case where one relational store beats adding another. /pro-database:engineering drafts indexes, reads query plans, untangles locking, isolation and deadlocks, sizes connection pools and plans safe expand-and-contract migrations and batched backfills with rollback. /pro-database:operations reviews backups and restore drills against RTO and RPO, replication and failover, monitoring, maintenance, least privilege, ownership and retention. Engine notes cover SQL Server and Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. The read-only database-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Drafts only: nothing here runs DDL or changes a database. Prisma and Drizzle schema work stays in pro-data.",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "category": "development",
       "strict": true
     },
@@ -120,7 +120,7 @@
       "name": "pro-dotnet",
       "source": "./plugins/pro-dotnet",
       "description": "Opt-in C# and .NET expertise. /pro-dotnet:async covers async and cancellation, sync over async, BackgroundService and hosted services with graceful shutdown, Service Bus consumers that complete after commit and handle redelivery, and DI lifetimes. /pro-dotnet:web covers ASP.NET Core authentication and authorization with tenant isolation, IHttpClientFactory and resilience that never retries a non-idempotent call without a key, structured logging and OpenTelemetry, EF Core versus Dapper and API versioning. /pro-dotnet:modernise ports .NET Framework (System.Web, WCF, config) to modern .NET and carries a C# review checklist. The read-only dotnet-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. dotnet-skills-bridge routes to the official dotnet/skills (Web API, EF Core queries, refactoring, performance, test review; opt-in version migrations and diagnostics), pinned and installed with /pro-dotnet:install.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "development",
       "strict": true
     },
@@ -128,7 +128,7 @@
       "name": "pro-python",
       "source": "./plugins/pro-python",
       "description": "Opt-in Python expertise. /pro-python:typing covers typing with mypy or pyright strict, Protocols, TypedDict versus dataclass versus Pydantic, Any leaks, pyproject.toml, uv and lock files, src layout and ruff. /pro-python:web designs and reviews FastAPI and Django services: Pydantic v2 at boundaries, per-route and object-level authorisation, blocking calls inside async views, SQLAlchemy 2.0 sessions and N+1, Django select_related and prefetch_related, migrations and settings. /pro-python:workers covers task queues (Celery, RQ, Arq, asyncio TaskGroup) with idempotent retries, graceful shutdown, pytest, profiling and production operation with logging and OpenTelemetry. The read-only python-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. python-skills-bridge routes to eight pinned community Python skills from wshobson/agents, installed with /pro-python:install.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "development",
       "strict": true
     },
@@ -136,7 +136,7 @@
       "name": "pro-platform",
       "source": "./plugins/pro-platform",
       "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "development",
       "strict": true
     },
@@ -144,7 +144,7 @@
       "name": "pro-typescript",
       "source": "./plugins/pro-typescript",
       "description": "Opt-in TypeScript and Node.js expertise. /pro-typescript:model sets strict compiler options and models data so the compiler catches mistakes: discriminated unions, branded types, exhaustiveness, unknown at boundaries, satisfies, no unchecked assertions, and runtime validation with Zod or Valibot at every trust boundary with types inferred from the schema. /pro-typescript:node covers Node.js service behaviour: floating promises and unhandled rejections, AbortController and timeouts, event loop blocking, streams and backpressure, ESM versus CommonJS and exports maps, graceful shutdown, configuration, logging and OpenTelemetry. /pro-typescript:monorepo designs package boundaries in pnpm, npm, Turborepo or Nx workspaces with project references and dependency direction. The read-only typescript-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Framework guidance stays in pro-nextjs and pro-astro.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "development",
       "strict": true
     },
@@ -152,7 +152,7 @@
       "name": "pro-tanstack",
       "source": "./plugins/pro-tanstack",
       "description": "Opt-in TanStack stack plugin. /pro-tanstack:query designs TanStack Query v5 usage: query keys scoped by tenant and user so caches never leak across accounts, staleTime versus gcTime, invalidation, optimistic updates with rollback, SSR hydration, retry policy that never retries a non-idempotent mutation and tests with a fresh client. /pro-tanstack:start covers TanStack Start and Router: server functions and the execution model, auth checks that run on the server (route guards are only UX), loaders with Query, validated search params, hydration mismatches and deployment, with short notes on Form, Table and Virtual. tanstack-choose says which TanStack library fits a problem and when to add none. tanstack-intent-bridge explains how to read the version-matched skills that installed TanStack packages ship through TanStack Intent, asking before anything edits package.json or AGENTS.md.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "development",
       "strict": true
     },
@@ -160,7 +160,7 @@
       "name": "pro-mobile",
       "source": "./plugins/pro-mobile",
       "description": "Opt-in mobile expertise for Android, iOS and React Native. /pro-mobile:architecture covers platform-neutral design: offline-first data with sync queues, idempotency keys and conflict resolution, OAuth with PKCE and secure token storage, deep and universal links that never bypass auth, push, accessibility, performance and release readiness. /pro-mobile:android covers Kotlin and Jetpack Compose (ViewModel and StateFlow, coroutines, Compose state, Room, WorkManager, testing and Play release). /pro-mobile:ios covers Swift and SwiftUI (Observation, Swift concurrency, navigation, persistence, accessibility, testing and TestFlight). /pro-mobile:react-native covers React Native and Expo (Expo or bare, Expo Router, EAS Build and Update with runtime versions, config plugins, testing). The read-only mobile-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. mobile-skills-bridge routes to Callstack's React Native skills and Expo's official skills, pinned and installed with /pro-mobile:install.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -168,7 +168,7 @@
       "name": "pro-ml",
       "source": "./plugins/pro-ml",
       "description": "Opt-in predictive machine learning engineering, kept apart from generative AI application work (pro-ai). /pro-ml:frame decides whether ML is needed, sets a rules baseline and the cost of each error, checks data quality and prevents leakage with time-based and group splits, preprocessing fitted on training data only and features shared between training and serving. /pro-ml:validate makes experiments reproducible (seeds, data and environment versions, tracking), ties metrics to the decision and the operating threshold, analyses errors by slice, checks fairness across groups and writes model cards. /pro-ml:deploy covers batch or online serving, registry and promotion, shadow and canary releases, rollback, data and concept drift with delayed labels, retraining triggers and runbooks. The read-only ml-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "development",
       "strict": true
     },
@@ -176,7 +176,7 @@
       "name": "pro-ai",
       "source": "./plugins/pro-ai",
       "description": "Opt-in AI engineering for applications built on large language models, provider-neutral and kept apart from predictive ML (pro-ml). /pro-ai:design covers model and provider choice from the team's own evidence, prompt and context design, structured outputs with validation, tool use with least privilege and human approval for side effects, prompt injection through tool results and retrieved documents, agent design with bounded loops and budgets, and realtime voice latency budgets. /pro-ai:retrieval covers retrieval and grounding: chunking, embeddings, hybrid search and reranking, tenant filters enforced at query time, graph retrieval, citations and refusing when not grounded. /pro-ai:evals covers golden sets, judges calibrated against people, regression gates before a model switch, tracing with redaction, guardrails, cost and latency control and incidents. The read-only ai-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. No model prices or benchmark scores are stated as fact.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -288,7 +288,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.9.0",
+      "version": "3.10.0",
       "category": "development",
       "strict": true
     },
@@ -296,7 +296,7 @@
       "name": "pro-marketing",
       "source": "./plugins/pro-marketing",
       "description": "Opt-in marketing analytics for exported or pasted ad data, with no connector, account or developer stack. /pro-marketing:report writes a weekly campaign report (spend, impressions, clicks, conversions, revenue, CTR, CPC, CPA, ROAS) from summed raw counts with an equivalent-period comparison and a disclosure block, keeping platform claims apart from deduplicated business results. /pro-marketing:ads-audit diagnoses changes in spend, efficiency and creative performance with evidence, confidence, confounders and one prioritised test, and never changes spend or campaign state. /pro-marketing:tracking checks event naming, duplicate ids and overlapping attribution across an events export. /pro-marketing:utm builds and validates a batch of tagged links that keeps query strings and fragments and refuses personal data. /pro-marketing:bulk-check preflights an ad sheet against a supplied spec with row numbers and labels platform compatibility unverified without one; it never uploads or publishes. A zero-dependency local script does the arithmetic and validation, escapes spreadsheet formulas on export and never modifies the input. Adapted in part from Insightful-Pipe/marketing-skills and coreyhaines31/marketingskills (MIT). /pro-marketing:experiment designs and reads tests (power, sample ratio, peeking), /pro-marketing:economics computes break-even and contribution from owner-supplied margins and /pro-marketing:measurement plans attribution and incrementality work.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "category": "productivity",
       "strict": true
     }
