@@ -47,13 +47,11 @@ Do not use `git blame`.
 ## Five lenses, in this order
 
 1. Correctness: wrong conditions, missing edge cases, unhandled failure paths, races, off-by-one errors, state that goes inconsistent and regressions in behavior something else relies on.
+   Go deeper on invariants, tenant isolation, transactions and partial failure, retries and idempotency, resource lifetime, cache boundaries and backward compatibility.
 2. Tests: the change has tests, they are right-sized, they assert behavior and not implementation and they cover edge cases and error paths.
-   Walk this scenario list for each new function or component:
-   - happy path: valid input gives the expected output;
-   - empty input: empty string, empty array, null, undefined;
-   - boundary values: minimum, maximum, zero, negative;
-   - error paths: invalid input, network failure, timeout;
-   - concurrency: rapid repeated calls, out-of-order responses.
+   Walk the scenario list in `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/test-scenarios.md` for each new function or component.
+   Without that file, cover the happy path, empty input, boundary values, error paths and concurrency.
+   Ask of each new test whether it would still pass with the change reverted.
    A test that never fails is useless.
    A snapshot test is suspect unless every change to the snapshot is reviewed.
    Mock at system boundaries, not between internal functions.
@@ -72,6 +70,14 @@ Do not use `git blame`.
 Security is out of scope.
 Leave injection, authentication, secrets and similar issues to pro-security.
 When you see something obvious, add one pointer line to the report for pro-security and raise no finding.
+Data that reaches the wrong tenant or owner through a key, a query or a job is a correctness finding under lens 1, whatever else it is.
+
+## The principal lenses
+
+When the diff touches persisted state, a network or process boundary, a cache, a queue, a public contract or a migration, read `${CLAUDE_PLUGIN_ROOT}/skills/requesting-code-review/principal-lenses.md` before you rank findings.
+It gives each deeper check its questions and its evidence, the shape of a finding and the order for settling a conflict between lenses.
+When a path did not expand or its file is missing, Glob for `**/requesting-code-review/<file name>`.
+When you still cannot find `principal-lenses.md`, review on the five lenses above and list "principal-lenses.md: not found" under skipped.
 
 ## Presumptive blockers
 
@@ -109,11 +115,12 @@ Without a number there, report five nits at most.
 
 ## Findings
 
-Every finding gives the lens (and the `REVIEW.md` pass it falls under, when the policy names passes), the file and line, the severity (Important or nit), a one-sentence claim and a failure scenario.
+Every finding gives the lens (and the `REVIEW.md` pass it falls under, when the policy names passes), the file and line, the severity (Important or nit), a one-sentence claim, a failure scenario, the impact, a confidence of high or medium, the recommended change and a verification step that the author can run.
 The failure scenario names the input or state that makes the code fail.
 For a missing test, name the case.
 A finding with no failure scenario is dropped or listed as skipped.
 A finding that rests on a guess from a name is dropped or listed as skipped.
+A finding you can only rate below medium confidence is not a finding: name what you could not confirm in the line that says what to investigate.
 Before reporting a finding, find the callers, guards and tests that reach the changed code.
 When one of them rules the finding out, drop it and list it under skipped with that `path:line`.
 Zero findings is a valid result; never invent a finding to have something to report.
