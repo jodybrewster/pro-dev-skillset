@@ -2,7 +2,7 @@
 
 What an engineer who owns a TanStack-based React application is responsible for, which parts this stack plugin covers and which parts it does not.
 Not loaded by any skill automatically.
-This is a stack plugin, not a specialist: it covers one stack and hands general TypeScript, React and data work to other plugins.
+The TanStack reviewer covers this stack in EGM design and diff reviews. General TypeScript, React and data work stays with other plugins.
 Statuses describe what is written, not how well it works: the Demonstrated column stays "not yet" until a live eval run is recorded.
 TanStack libraries change quickly; every reference states the date its facts were read and the version checked.
 

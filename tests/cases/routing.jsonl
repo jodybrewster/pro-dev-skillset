@@ -222,3 +222,5 @@
 {"prompt": "How should integration tests isolate the database between tests? Transactions, truncation or containers?", "expect": "verification-strategy", "notOneOf": ["database-engineering", "vitest"], "note": "database isolation"}
 {"prompt": "Should the parser tests use property-based testing or mutation testing?", "expect": "verification-strategy", "notOneOf": ["vitest"], "note": "property and mutation"}
 {"prompt": "Write a risk-based test plan for this pull request and say which parts need tools we have not installed.", "expect": "verification-strategy", "notOneOf": ["qa-suite"], "note": "native vs optional vs unavailable"}
+{"prompt":"Give this EGM design an independent read-only marketing reviewer pass on campaign measurement and paid media calculations.","expect":"marketing-reviewer"}
+{"prompt":"Have an independent TanStack reviewer check this EGM implementation diff for TanStack Query cache isolation and TanStack Start server functions.","expect":"tanstack-reviewer"}

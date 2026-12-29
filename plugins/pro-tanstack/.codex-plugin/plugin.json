@@ -1,6 +1,6 @@
 {
   "name": "pro-tanstack",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Opt-in TanStack stack plugin. /pro-tanstack:query designs TanStack Query v5 usage: query keys scoped by tenant and user so caches never leak across accounts, staleTime versus gcTime, invalidation, optimistic updates with rollback, SSR hydration, retry policy that never retries a non-idempotent mutation and tests with a fresh client. /pro-tanstack:start covers TanStack Start and Router: server functions and the execution model, auth checks that run on the server (route guards are only UX), loaders with Query, validated search params, hydration mismatches and deployment, with short notes on Form, Table and Virtual. tanstack-choose says which TanStack library fits a problem and when to add none. tanstack-intent-bridge explains how to read the version-matched skills that installed TanStack packages ship through TanStack Intent, asking before anything edits package.json or AGENTS.md.",
   "skills": "./skills/"
 }

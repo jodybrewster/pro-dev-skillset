@@ -24,7 +24,8 @@
       "Build a form with plain React state.",
       "Fetch the data with fetch and useEffect.",
       "Create a router for the Express app.",
-      "Add a start button to the timer."
+      "Add a start button to the timer.",
+      "Use Apollo Client useQuery and useMutation for GraphQL."
     ],
     "strong": [
       "tanstack",
@@ -32,8 +33,6 @@
       "query key",
       "staletime",
       "gctime",
-      "usequery",
-      "usemutation",
       "invalidatequeries",
       "server functions",
       "tanstack router",
@@ -48,11 +47,41 @@
       "mutation",
       "loader",
       "hydration",
-      "retry"
+      "retry",
+      "usequery",
+      "usemutation"
     ],
     "stack": [
       "**/routeTree.gen.ts",
       "**/.tanstack/**"
     ]
+  },
+  "triggers": {
+    "paths": [
+      "**/routeTree.gen.ts",
+      "**/tanstack.config.*"
+    ],
+    "keywords": [
+      "TanStack Query",
+      "TanStack Start",
+      "TanStack Router",
+      "@tanstack/react-query",
+      "@tanstack/react-start",
+      "@tanstack/react-router",
+      "queryKey",
+      "query keys",
+      "QueryClient",
+      "createServerFn",
+      "createFileRoute",
+      "invalidateQueries",
+      "dehydrate",
+      "ensureQueryData"
+    ]
+  },
+  "design": {
+    "agent": "tanstack-reviewer"
+  },
+  "review": {
+    "agent": "tanstack-reviewer"
   }
 }

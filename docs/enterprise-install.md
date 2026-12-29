@@ -54,8 +54,8 @@ Example sets, one per kind of project:
 | TanStack SaaS | `pro-architecture`, `pro-typescript`, `pro-tanstack`, `pro-database` |
 | Analytics project | `pro-marketing` |
 
-`pro-tanstack` is a stack plugin, not a specialist.
-It is installed the same way and the loop does not choose it.
+Both `pro-tanstack` and `pro-marketing` provide optional reviewers for design and implementation.
+For example, a shared query cache can bring in `tanstack-reviewer`, while a campaign report that combines ROAS and ad spend can bring in `marketing-reviewer`.
 Check [capabilities.md](./capabilities.md) before you install: a plugin that has not landed on `main` yet is listed there as unavailable.
 
 Install each one with the same command as the rest:
