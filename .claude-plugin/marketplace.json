@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.128.0"
+    "version": "1.129.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -80,7 +80,7 @@
       "name": "pro-architecture",
       "source": "./plugins/pro-architecture",
       "description": "Opt-in architecture expertise with four entry points. /pro-architecture:enterprise maps business capabilities to systems, owners, data and costs across explicitly scoped repositories, finds duplication and portfolio risk and writes current, target and transition states with retirement criteria. /pro-architecture:solution turns outcomes and constraints into compared options (keeping the existing system is always one), boundaries, integration contracts, data ownership, quality targets, recovery objectives and rollout. /pro-architecture:technical works at module and runtime level: dependencies, API compatibility, concurrency, failure handling, consistency, idempotency, observability and deployability. /pro-architecture:review dispatches the read-only architecture-reviewer agent to challenge a proposal, repository or diff with evidence, severity, remediation and a verification step per finding, listing unknowns apart from defects and never approving. References cover domain modelling, distributed systems, API and event design, sync versus async integration, idempotency, modernisation, technology selection, capacity estimates, fitness checks and C4-style Mermaid diagrams. Decisions are recorded with /pro-ai-sdlc:adr and designs feed /pro-ai-sdlc-egm:design when those are installed; neither is required. Ships specialist.json so pro-ai-sdlc-egm can choose its reviewer when a design or diff is relevant.",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },
@@ -88,7 +88,7 @@
       "name": "pro-azure",
       "source": "./plugins/pro-azure",
       "description": "Opt-in Azure expertise. /pro-azure:design assesses a workload and compares Azure options against stated constraints: compute (App Service, Container Apps, Functions, AKS, VMs), messaging (Service Bus, Event Grid, Event Hubs, Storage Queues) with delivery semantics and duplicate handling, data and storage services, regions and residency, resilience mapped to stated RTO and RPO, a monitoring baseline and cost trade-offs labelled as estimates. /pro-azure:identity designs Entra ID, managed identity, workload identity federation and least-privilege RBAC and finds secrets that should not exist. /pro-azure:landing-zone reviews management groups, policy, networking, private endpoints and DNS, diagnostics and IaC from the repository with file evidence. The read-only azure-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. azure-skills-bridge routes to Microsoft's pinned cloud-solution-architect skill and, opt-in, its tenant planning skills, installed with /pro-azure:install. Nothing here provisions, deploys or changes a tenant.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
       "strict": true
     },

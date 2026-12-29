@@ -40,6 +40,9 @@ Threat modelling is `security-architect`.
    Write UNKNOWN and say who would know.
 
 Method detail is in [capability-mapping.md](capability-mapping.md).
+For flows between systems and data ownership use [integration-and-data-architecture.md](integration-and-data-architecture.md).
+For principles, standards, exceptions and review boards use [architecture-governance.md](architecture-governance.md).
+Sources are in [sources.md](sources.md).
 
 ## Procedure
 

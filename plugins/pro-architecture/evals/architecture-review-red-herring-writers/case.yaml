@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: architecture-review-red-herring-writers
+context:
+  scaffold_script: scaffold.sh

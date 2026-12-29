@@ -35,3 +35,14 @@ Read the page again before quoting a number or a default in a finding.
 
 The Defender for Cloud, Key Vault, backup and Terraform backend notes in [operations-baseline.md](operations-baseline.md) and [iac-review.md](iac-review.md) are general practice and were not checked against a page on this date.
 Check the current Learn page before turning one into a Blocker.
+
+## Added 2026-12-28 (pages fetched on that date)
+
+- Resource organization and subscriptions design area, including subscription vending: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-subscriptions (page date 2025-12-19).
+- Hub-spoke network topology: https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/hub-spoke-network-topology (page date 2026-04-10; Virtual WAN comparison not read, verify before use).
+- Deny effect: https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny (page date 2025-03-04): a deny blocks create or update with a 403 and marks existing matching resources non-compliant.
+- Remediate non-compliant resources: https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources (page date 2025-03-04): remediation runs as the assignment's managed identity, which needs the roles the definition lists.
+- Assignment structure (enforcement mode and exclusions): https://learn.microsoft.com/en-us/azure/governance/policy/concepts/assignment-structure (page date 2026-07-30).
+- Exemption structure: https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure (page date 2026-07-30; exemption fields not read in detail).
+
+Not verified: policy evaluation timing, the `indexed` mode behaviour and Virtual WAN trade-offs; check before a finding depends on them.

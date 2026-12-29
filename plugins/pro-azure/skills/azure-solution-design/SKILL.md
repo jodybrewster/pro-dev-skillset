@@ -48,7 +48,9 @@ AWS and GCP are out of scope.
 2. Messaging: pick per interaction, not per system, using [messaging-selection.md](messaging-selection.md).
 3. Data: choose one system of record per entity with [data-and-storage.md](data-and-storage.md).
 4. Regions and cost: apply [cost-and-regions.md](cost-and-regions.md).
-5. Recovery: map the stated RTO and RPO using [resilience-and-recovery.md](resilience-and-recovery.md).
+5. Recovery: map the stated RTO and RPO using [resilience-and-recovery.md](resilience-and-recovery.md) and choose the pattern and the drill with [dr-pattern-selection.md](dr-pattern-selection.md).
+   For a Well-Architected review use [well-architected-review.md](well-architected-review.md).
+   For a bill that moved or a cost practice use [cost-management-practice.md](cost-management-practice.md).
 6. Monitoring baseline: Application Insights (workspace-based) for the app, one Log Analytics workspace per environment and region policy, Azure Monitor alerts on the user-facing signal first, a dashboard of the availability target.
 7. Compare at least two Azure options plus keeping what exists, then recommend one.
    Use the weighted table from `solution-architecture` when pro-architecture is installed; otherwise score each option against the stated constraints in a plain table with one row per criterion.

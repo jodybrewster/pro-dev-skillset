@@ -44,8 +44,12 @@ Threat modelling is `security-architect`.
 2. For build, buy or reuse choices, apply [technology-selection.md](technology-selection.md).
 3. For the chosen option fix: system boundaries, integration contracts, data ownership (one system of record per entity), trust boundaries and failure behaviour.
 4. State quality targets, recovery objectives and operating cost with their assumptions.
-5. Plan the rollout and rollback; for replacing something that runs today use [modernisation.md](modernisation.md).
-6. Record the decisions that are costly to reverse as ADRs.
+5. Plan the rollout and rollback; for replacing something that runs today use [modernisation.md](modernisation.md) and for choosing a disposition per system and ordering waves use [migration-strategy.md](migration-strategy.md).
+6. Record the decisions that are costly to reverse as ADRs ([decision-records.md](decision-records.md)).
+
+When two options are close or a stakeholder will challenge the choice, run [tradeoff-analysis.md](tradeoff-analysis.md).
+For the cost and risk view of the recommendation use [cost-and-risk.md](cost-and-risk.md).
+Sources are in [sources.md](sources.md).
 
 ## Decision criteria
 
