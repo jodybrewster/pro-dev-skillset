@@ -1,11 +1,11 @@
 ---
 name: qa-suite
-description: Entry point for the broad QA-skills testing suite — use when the user wants to run the whole test suite and triage what's failing, run a full QA pass, set up testing for a project, or pick the right testing skill (playwright e2e, visual regression, API/contract testing, test strategy/planning, risk-based testing, flaky-test triage). This is a BRIDGE to the standalone `qa-skills` library (petrkindlmann/qa-skills); it routes to the installed suite and, when it's missing, installs it via /pro-dev. Not for focused Vitest unit tests (use `vitest`) or one-off interactive browser checks (use `agent-browser`).
+description: Entry point for the broad QA-skills testing suite — use when the user wants to run the whole test suite and triage what's failing, run a full QA pass, set up testing for a project, or pick the right testing skill (playwright e2e, visual regression, API/contract testing, product-level QA planning, flaky UI test triage). This is a BRIDGE to the standalone `qa-skills` library (petrkindlmann/qa-skills); it routes to the installed suite and, when it's missing, installs it via /pro-core:pro-dev. Not for choosing test levels for one change, races, retries, contracts, database isolation or flaky unit and integration tests (use `verification-strategy`), focused Vitest unit tests (use `vitest`) or one-off interactive browser checks (use `agent-browser`).
 ---
 
 # QA Suite — bridge to `qa-skills`
 
-This is a **bridge, not a vendored library.** The broad QA capability is the standalone [`qa-skills`](https://github.com/petrkindlmann/qa-skills) collection (43 skills, MIT) — its own router (`qa-do`, `qa-start`) plus the leaf skills (`playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-strategy`, `test-planning`, `risk-based-testing`, `test-reliability`, `qa-project-context`, …). That library is **not copied into this marketplace**; it's installed on demand via the `npx skills` ecosystem.
+This is a **bridge, not a vendored library.** The broad QA capability is the standalone [`qa-skills`](https://github.com/petrkindlmann/qa-skills) collection (50 skills at the pinned commit, MIT) — its own router (`qa-do`, `qa-start`) plus the leaf skills (`playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-strategy`, `test-planning`, `risk-based-testing`, `test-reliability`, `qa-project-context`, …). That library is **not copied into this marketplace**; it's installed on demand via the `npx skills` ecosystem.
 
 ## How to use the bridge
 
@@ -18,6 +18,7 @@ This is a **bridge, not a vendored library.** The broad QA capability is the sta
 
 These are **not** part of the bridge — they're first-class pro-testing skills, always available:
 
+- **`verification-strategy`** - the per-change plan: risk, the cheapest level that can see each failure, and an honest native, optional or unavailable label. Its sidecars cover contracts, integration and database isolation, races and idempotency, property and mutation testing, flaky-test diagnosis, performance baselines and resilience. The bridged `test-strategy` and `risk-based-testing` plan a product or a quarter; this one plans a change, so route "what tests does this PR need" and "why is this test flaky" here and hand a whole-project QA setup to the bridge.
 - **`vitest`** — focused Vitest v4 unit/component testing for TS React/Next.js.
 - **`agent-browser`** — interactive, one-off browser verification (durable axis: interactive vs. committed regression suite).
 - **`storybook-interactions`** — Storybook interaction tests.

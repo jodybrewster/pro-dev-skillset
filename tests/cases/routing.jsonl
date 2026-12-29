@@ -214,3 +214,11 @@
 {"prompt": "What expertise do I have installed in this project and what am I missing?", "expect": "capability-discovery", "notOneOf": ["find-skills", "using-pro-dev"]}
 {"prompt": "Which specialist plugin covers Azure and how do I install it for this project?", "expect": "capability-discovery"}
 {"prompt": "Review our Helm chart and Kustomize overlays for insecure workload defaults, missing resource limits and API drift using the community kubernetes-skill from upstream.", "expect": "kubernetes-skills-bridge"}
+{"prompt": "What tests does this change need? Should it be a unit test, an integration test or end-to-end?", "expect": "verification-strategy", "notOneOf": ["qa-suite", "vitest"], "note": "per-change test level choice"}
+{"prompt": "The test passes but the duplicate order bug still shipped. Why did our tests miss it?", "expect": "verification-strategy", "notOneOf": ["systematic-debugging", "vitest"], "note": "weak suite, retry duplicate"}
+{"prompt": "Two requests can buy the last item at the same time. How do I test that race condition without sleeps?", "expect": "verification-strategy", "notOneOf": ["vitest", "qa-suite"], "note": "race test"}
+{"prompt": "This integration test is flaky on CI. A teammate says to just add retries. What is the real cause?", "expect": "verification-strategy", "notOneOf": ["qa-suite", "agent-browser"], "note": "flaky root cause, never retries"}
+{"prompt": "We renamed a field in the event and the consumer broke. Add a consumer-driven contract test so schema compatibility is checked.", "expect": "verification-strategy", "notOneOf": ["api-documenter"], "note": "contract and schema compatibility"}
+{"prompt": "How should integration tests isolate the database between tests? Transactions, truncation or containers?", "expect": "verification-strategy", "notOneOf": ["database-engineering", "vitest"], "note": "database isolation"}
+{"prompt": "Should the parser tests use property-based testing or mutation testing?", "expect": "verification-strategy", "notOneOf": ["vitest"], "note": "property and mutation"}
+{"prompt": "Write a risk-based test plan for this pull request and say which parts need tools we have not installed.", "expect": "verification-strategy", "notOneOf": ["qa-suite"], "note": "native vs optional vs unavailable"}
