@@ -35,7 +35,7 @@ It never runs load or failure-injection tests against shared or production syste
 | Entry | Use |
 |---|---|
 | `/pro-testing:strategy` | Plan the verification for a change |
-| `test-strategy` skill | The procedure, the level table and the coverage states. Sidecars load on demand |
+| `verification-strategy` skill | The procedure, the level table and the coverage states. Sidecars load on demand |
 | `vitest` skill | Vitest v4 syntax and patterns for TypeScript React and Next.js |
 | `agent-browser` skill | A one-off, interactive browser check |
 | `storybook-interactions` skill | Storybook interaction tests |
@@ -44,7 +44,7 @@ It never runs load or failure-injection tests against shared or production syste
 
 ## References
 
-All inside `skills/test-strategy/`, each read only when its risk applies.
+All inside `skills/verification-strategy/`, each read only when its risk applies.
 
 - `contracts.md`
 - `integration-and-database.md`
@@ -61,16 +61,16 @@ All inside `skills/test-strategy/`, each read only when its risk applies.
 - Optional through the `qa-skills` registry row (`/pro-core:pro-dev install`): `playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-reliability`, `test-strategy` and `risk-based-testing` (product and quarter level, not this plugin's per-change skill), `test-planning`, `qa-do`, `qa-start`, `qa-project-context`.
 - Proposed row additions at the same pin, not yet applied: `database-testing`, `test-data-management`, `performance-testing`, `chaos-engineering`. See `REGISTRY-ROW.proposed.json`.
 - Project dependencies the plan may recommend and the project must adopt: Pact, fast-check, Hypothesis, Stryker, mutmut, PIT, Testcontainers, k6, oasdiff.
-- Adjacent plugins: `pro-execution` (test-driven development, systematic debugging with `find-polluter.sh`), `pro-quality` (the read-only `test-engineer` reviewer), `pro-ship` (the single-mutant check in `/pro-ship:pr-check`), `pro-database` (migration design).
+- Adjacent plugins: `pro-execution` (test-driven development, systematic debugging with `find-polluter.sh`, which finds the test file that creates an unwanted file and does not bisect order-dependent victims), `pro-quality` (the read-only `test-engineer` reviewer), `pro-ship` (the single-mutant check in `/pro-ship:pr-check`), `pro-database` (migration design).
 
 ## Coverage table
 
 | Capability | Where it lives | Status | Evidence | Demonstrated |
 |---|---|---|---|---|
-| Risk-based plan for one change | test-strategy `SKILL.md` | native | test-strategy-cheapest-level | fixture: yes. live: not yet |
-| Level choice, cheapest sufficient | test-strategy `SKILL.md` level table | native | test-strategy-cheapest-level, test-strategy-clean-control | fixture: yes. live: not yet |
-| Knowing when testing is enough | test-strategy `SKILL.md` hard rules | native | test-strategy-clean-control | live: not yet |
-| Does the existing suite see the defect | test-strategy procedure step 5, `worked-test-plan.md` | native | `tests/unit/testing-fixture.test.mjs` | fixture: yes. live: not yet |
+| Risk-based plan for one change | verification-strategy `SKILL.md` | native | verification-strategy-cheapest-level | fixture: yes. live: not yet |
+| Level choice, cheapest sufficient | verification-strategy `SKILL.md` level table | native | verification-strategy-cheapest-level, verification-strategy-clean-control | fixture: yes. live: not yet |
+| Knowing when testing is enough | verification-strategy `SKILL.md` hard rules | native | verification-strategy-clean-control | live: not yet |
+| Does the existing suite see the defect | verification-strategy procedure step 5, `worked-test-plan.md` | native | `tests/unit/testing-fixture.test.mjs` | fixture: yes. live: not yet |
 | Retry that creates a duplicate | `concurrency-and-races.md` idempotency checklist | native | fixture test 1, same unit test | fixture: yes. live: not yet |
 | Race on a shared counter | `concurrency-and-races.md` | native | fixture tests 2 and 3 | fixture: yes. live: not yet |
 | Consumer-driven contract and rename | `contracts.md` | native for the pattern | fixture tests 4 and 5 | fixture: yes. live: not yet |
@@ -81,8 +81,8 @@ All inside `skills/test-strategy/`, each read only when its risk applies.
 | Bridged database and data tests | upstream `database-testing`, `test-data-management` | optional once the row is widened | none | not yet |
 | Property-based tests | `property-and-mutation.md` | native pattern, library optional | fixture test 3 | fixture: yes. live: not yet |
 | Mutation testing | `property-and-mutation.md` | unavailable as a score until a tool is adopted. Hand mutation is native | fixture shows a surviving mutant | fixture: yes. live: not yet |
-| Flaky test diagnosis, no retries | `flaky-diagnosis.md` | native | test-strategy-fires-flaky-root-cause | live: not yet |
-| Bisect to a polluting test | `flaky-diagnosis.md`, pro-execution `find-polluter.sh` | native guidance | none | not yet |
+| Flaky test diagnosis, no retries | `flaky-diagnosis.md` | native | verification-strategy-fires-flaky-root-cause | live: not yet |
+| Bisect to a polluting test | `flaky-diagnosis.md` (manual halving for order-dependent victims; pro-execution `find-polluter.sh` only finds which file creates an unwanted file) | native guidance | none | not yet |
 | Performance baselines | `performance-and-resilience.md` | native method. Load tests optional | none | not yet |
 | Resilience tests with boundary fakes | `performance-and-resilience.md` | native | fixture transport that loses a response | fixture: yes. live: not yet |
 | Chaos experiments on running systems | bridged `chaos-engineering` | optional once the row is widened. Unavailable without an environment | none | not yet |
@@ -100,7 +100,7 @@ All inside `skills/test-strategy/`, each read only when its risk applies.
 - The idempotency fix has a known gap: two requests with the same key in flight at once. It is listed as residual risk in the worked plan and is not tested.
 - No skill here runs a mutation tool, a load test or a chaos experiment. They are named as optional or unavailable.
 - Shuffle and seed flags for Vitest, Jest and pytest are named from memory of their documentation and need checking against the project's version.
-- The per-change `test-strategy` shares a name with the bridged upstream skill. The plugin namespace tells them apart and the descriptions say which plans what.
+- The per-change `verification-strategy` shares a name with the bridged upstream skill. The plugin namespace tells them apart and the descriptions say which plans what.
 
 ## Ranked gaps
 

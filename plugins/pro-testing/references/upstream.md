@@ -29,7 +29,7 @@ re-pull/re-copy/version-bump sync tax. See `docs/plans/QA-SKILLS-BRIDGE-PLAN.md`
 
 ## Native pro-testing skills (NOT bridged)
 
-- **`test-strategy`** (original to this marketplace) — per-change risk-based plan with sidecars on contracts, database isolation, races, property and mutation testing, flaky-test diagnosis, performance and resilience. Not the upstream skill of the same name, which plans a product or a quarter and is reachable through the bridge.
+- **`verification-strategy`** (original to this marketplace) - per-change risk-based plan with sidecars on contracts, database isolation, races, property and mutation testing, flaky-test diagnosis, performance and resilience. Not the upstream skill of the same name, which plans a product or a quarter and is reachable through the bridge.
 - **`vitest`** (PaulRBerg/agent-skills, MIT) — focused Vitest v4 unit/component testing.
 - **`agent-browser`** (vercel-labs, Apache-2.0) — interactive verification axis (vs.
   `playwright-automation`'s committed-regression-suite axis, now installed via the bridge).

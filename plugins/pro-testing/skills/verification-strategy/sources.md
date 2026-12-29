@@ -6,7 +6,7 @@ Checked for reachability on 2026-12-29 (HTTP 200). Reading was not repeated for 
 - Martin Fowler, Consumer-Driven Contracts: https://martinfowler.com/articles/consumerDrivenContracts.html
 - Martin Fowler, The Practical Test Pyramid: https://martinfowler.com/articles/practical-test-pyramid.html
 - Martin Fowler, Eradicating Non-Determinism in Tests: https://martinfowler.com/articles/nonDeterminism.html
-- Software Engineering at Google, Unit Testing chapter: https://abseil.io/resources/swe-book/html/ch11.html
+- Software Engineering at Google, Unit Testing chapter: https://abseil.io/resources/swe-book/html/ch12.html
 - Google Testing Blog: https://testing.googleblog.com/
 - Google SRE book, Testing for Reliability: https://sre.google/sre-book/testing-reliability/
 - fast-check: https://fast-check.dev/

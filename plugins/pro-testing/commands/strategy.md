@@ -3,7 +3,7 @@ description: Plan the verification for a change - risks, the cheapest test level
 argument-hint: '[the change, branch, PR or area to plan tests for]'
 ---
 
-Use the `test-strategy` skill on `$ARGUMENTS`.
+Use the `verification-strategy` skill on `$ARGUMENTS`.
 
 Read the diff and the tests that already touch it before proposing anything.
 Rank the risks of this change, pick the lowest level that can observe each one and check whether the current suite would fail if the defect were present.

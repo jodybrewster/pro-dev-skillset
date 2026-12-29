@@ -39,7 +39,9 @@ When a test fails only after others:
 
 For tests inside one file, do the same with the test names.
 A script that automates the halving is worth writing once per repo.
-The `systematic-debugging` skill in pro-execution ships `find-polluter.sh` for the file-level case when that plugin is installed.
+The `systematic-debugging` skill in pro-execution ships `find-polluter.sh`, which runs test files one at a time and reports the first that creates an unwanted file or directory.
+It does not bisect an order-dependent victim, because it never runs a victim after a set of other tests.
+For that case halve the list by hand as above.
 
 ## Retries
 

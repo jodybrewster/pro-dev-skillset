@@ -63,7 +63,7 @@ test("every regression test passes on the fixed service", () => {
 test("each defect is caught for its own reason", () => {
   const out = regressionBuggy.output;
   assert.match(out, /one logical order must be one stored order/, "retry duplicate");
-  assert.match(out, /expected: 1\s+actual: 2/, "oversold last unit");
+  assert.match(out, /oversold: both concurrent orders for the last unit succeeded/, "oversold last unit");
   assert.match(out, /seed 1: sold 5 of 4/, "property run names the seed that fails");
   assert.match(out, /missing field "totalCents"/, "renamed field");
   assert.match(out, /order\.placed has no integer totalCents/, "consumer reads the renamed field");

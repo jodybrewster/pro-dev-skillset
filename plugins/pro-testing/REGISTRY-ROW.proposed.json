@@ -22,5 +22,5 @@
     { "file": "skills/performance-testing/SKILL.md", "scopes": ["project", "user"] },
     { "file": "skills/chaos-engineering/SKILL.md", "scopes": ["project", "user"] }
   ],
-  "note_replacement": "--skill must stay last because it consumes every name after it. The full library has 50 skills; vitest, agent-browser, storybook-interactions and test-strategy are native pro-testing skills. Pinned to commit 5087a34 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
+  "note_replacement": "--skill must stay last because it consumes every name after it. The full library has 50 skills; vitest, agent-browser, storybook-interactions and verification-strategy are native pro-testing skills. Pinned to commit 5087a34 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program."
 }

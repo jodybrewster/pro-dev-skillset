@@ -11,7 +11,7 @@ high-quality tests, debug failures, and maintain test suites efficiently.
 **When NOT to use this skill.** `vitest` is the focused Vitest v4 skill for TypeScript
 React/Next.js unit and component tests. To decide which level a test belongs at, or for races,
 contracts, database isolation, property and mutation testing or flaky-test diagnosis, use
-`test-strategy`. The upstream `unit-testing` skill of the `qa-skills` library is not in the
+`verification-strategy`. The upstream `unit-testing` skill of the `qa-skills` library is not in the
 curated install subset. For end-to-end browser tests use the bridged `playwright-automation`
 (via `qa-suite`); for interactive one-off browser verification use `agent-browser`.
 

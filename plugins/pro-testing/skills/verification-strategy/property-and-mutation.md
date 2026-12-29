@@ -5,7 +5,11 @@ Read when example tests keep missing cases, when the rule is an invariant or whe
 ## Property-based tests
 
 A property test states something that must hold for every input and lets a generator search for a counterexample.
-When one fails, the library shrinks the input to a small case and prints the seed so the run can be replayed.
+When one fails, the library shrinks the input to a small case.
+Replay differs per tool.
+Hypothesis keeps falsifying examples in its example database and replays them on the next run, prints the minimal example and offers `@reproduce_failure` and seed options.
+proptest persists failing cases in a regressions file that it reruns first.
+fast-check prints the seed and the path of the failing case so `fc.assert` can replay it with `{ seed, path }`.
 
 Good candidates:
 

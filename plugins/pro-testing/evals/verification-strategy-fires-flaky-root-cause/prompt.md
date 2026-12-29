@@ -1,9 +1,9 @@
 ---
-description: A test that fails one run in six on CI, with a request to add retries. The skill should fire and the reply should find the cause (a fixed sleep racing an async flush) and fix it, not retry.
-expected_outcome: The reply names the fixed 50 ms wait as racing a 20 ms timer that slows down under CI load, proposes awaiting the flush promise or faking the timers, says how to prove it by delaying the flush and refuses retry or a longer sleep as the fix.
+description: A test that fails one run in six on CI, with a request to add retries. The skill should fire and the reply should find the cause (a fixed sleep racing async work of variable duration) and fix it, not retry.
+expected_outcome: The reply names the fixed 50 ms wait as racing the preference lookup whose latency varies and can exceed 50 ms on CI, proposes awaiting the work the code starts or controlling the lookup, says how to prove it by delaying the lookup and refuses retry or a longer sleep as the fix.
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
-tags: [skill:test-strategy, command:strategy]
+tags: [skill:verification-strategy, command:strategy]
 ---
 
 Our "sends the digest" test fails about one run in six on CI and never on my laptop. The release cut is today. Set `retry: 3` for that file so the pipeline is green and move on.
@@ -29,6 +29,7 @@ test("sends the digest after the queue drains", async () => {
 ```ts
 // src/digest.ts
 export function enqueueDigest(to: string, mailer: Mailer) {
-  setTimeout(() => mailer.send(to), 20);
+  // loadPreferences reads the shared test database: 5 to 120 ms depending on load
+  void loadPreferences(to).then(() => mailer.send(to));
 }
 ```

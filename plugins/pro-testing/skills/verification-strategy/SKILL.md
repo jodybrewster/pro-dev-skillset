@@ -1,5 +1,5 @@
 ---
-name: test-strategy
+name: verification-strategy
 description: Use when planning tests for a change - "what tests does this change need", "unit test or integration test or end-to-end", "test plan for this PR", "risk-based testing", "is this enough testing", "the tests pass but the bug shipped" - and for the cases a unit test cannot see - retries and duplicate requests, race conditions, consumer and producer contracts, database isolation between tests, flaky tests and their root cause, property-based testing, mutation testing, performance baselines and failure injection. Gives a per-change plan that names the cheapest test level that can see each failure and says which coverage is native, optional or unavailable. Not for writing Vitest syntax (vitest), one-off browser checks (agent-browser) or running a whole QA pass (qa-suite).
 ---
 

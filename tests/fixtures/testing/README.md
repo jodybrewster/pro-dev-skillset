@@ -1,7 +1,7 @@
 # Testing fixture: an order service with three defects
 
 A fictional order service, pure Node 22, no install, no network.
-It backs the `test-strategy` skill in `pro-testing` and its worked plan.
+It backs the `verification-strategy` skill in `pro-testing` and its worked plan.
 
 | Folder or file | What it is |
 |---|---|

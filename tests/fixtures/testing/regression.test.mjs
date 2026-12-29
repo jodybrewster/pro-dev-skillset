@@ -32,7 +32,7 @@ test(`[${variant}] two concurrent orders for the last unit: one wins and nothing
     service.placeOrder({ sku: "widget", qty: 1 }),
     service.placeOrder({ sku: "widget", qty: 1 }),
   ]);
-  assert.equal(results.filter((r) => r.ok).length, 1);
+  assert.equal(results.filter((r) => r.ok).length, 1, "oversold: both concurrent orders for the last unit succeeded");
   const { orders, stock } = store.snapshot();
   assert.equal(orders.length, 1);
   assert.equal(stock.widget, 0);

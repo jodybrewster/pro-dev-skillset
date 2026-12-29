@@ -17,7 +17,7 @@ Level of test:
 
 - A micro-benchmark for one function, with the warm-up the runtime needs.
 - A query count or query plan assertion for N+1 and missing-index risks. This is deterministic and cheap.
-- A load test for capacity and tail latency. It needs an environment that matches production closely enough and permission to load it. The bridged `performance-testing` (k6) covers this when installed.
+- A load test for capacity and tail latency. It needs an environment that matches production closely enough and permission to load it. The bridged `performance-testing` (k6) would cover this, but the current qa-skills row does not install it. It is proposed for the row and not available until the row changes.
 
 Never run a load test against production or a shared environment without the owner's say.
 Never quote latency, throughput or cost figures that were not measured here.
@@ -41,11 +41,11 @@ Test these as unit or integration tests with fakes at the boundary.
 They are deterministic and run on every commit.
 
 Chaos experiments on running systems are a different thing: they need an environment, a blast radius, a stop condition and the owner's approval.
-The bridged `chaos-engineering` covers them when installed.
+The bridged `chaos-engineering` would cover them, but the current qa-skills row does not install it. It is proposed for the row and not available until the row changes.
 From a coding session without such an environment they are unavailable. Say so.
 
 ## Native, optional or unavailable
 
 - Native: baseline method, budgets from the owner, query-count assertions and boundary fakes for resilience.
-- Optional: bridged `performance-testing` and `chaos-engineering`, once the qa-skills row carries them.
+- Not installed by the current qa-skills row, proposed only: bridged `performance-testing` and `chaos-engineering`. Treat both as unavailable until the row carries them.
 - Unavailable: load numbers and chaos results without an environment to run them in.
