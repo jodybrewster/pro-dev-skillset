@@ -79,7 +79,7 @@ The recovery has five parts:
 2. Use point-in-time restore where the engine or service gives it: PostgreSQL with a base backup and archived write-ahead log, SQL Server with the full recovery model and log backups (`RESTORE LOG ... WITH STOPAT`) or a managed service inside its retention window.
    Say what the recovery point is when none exists.
 3. Pick the target time just before the damage.
-4. Reconcile the rows written after the restore point, because the live database kept taking writes: copy only the lost rows back by key, or cut over and replay the later writes from a log, queue or outbox.
+4. Reconcile the rows written after the restore point, because the live database kept taking writes: copy only the lost rows back by key or cut over and replay the later writes from a log, queue or outbox.
    Count the rows in the window and name an owner for each gap.
 5. Verify before re-pointing traffic: row counts and checksums, constraints and indexes, sequences set above the largest restored key and a smoke test of the application against the restored copy.
 

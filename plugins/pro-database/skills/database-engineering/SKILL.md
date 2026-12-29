@@ -118,7 +118,8 @@ A one-statement add can rewrite the table under an exclusive lock for the whole 
 
 Rollback: on Path A drop the column.
 On Path B steps 1 to 3 are undone by dropping the column or ignoring it.
-After step 5 the rollback is to drop the constraint, which is safe.
+After step 4 the rollback is to drop the check constraint, which is safe.
+After step 5 the check is gone, so the rollback is `ALTER TABLE ... ALTER COLUMN ... DROP NOT NULL`, which is also safe.
 Dropping the old column or table later is a different kind of step: rename it aside first, because a committed drop can only be undone by a restore.
 Verification: run the whole sequence on a copy of production data, watch lock waits and replica lag while it runs and record the longest lock held.
 For SQL Server and MySQL, check current documentation for which column adds are metadata-only.

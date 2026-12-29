@@ -39,18 +39,21 @@ Never write an SLA figure as if it were measured availability or as if it were t
 Microsoft's guidance says the same: an SLA is a contractual agreement with possible financial consequences for the provider, SLOs are how an organisation judges tolerable downtime, the two are controlled independently and published SLAs should be an input to an SLO and not used as is without understanding what they cover.
 It also says SLAs do not guarantee an offering as a whole, so check which operations and conditions a given SLA covers before leaning on it.
 
-### What the product of SLAs is
+### What the product of availabilities is
 
 For services in series on the critical path, the product of their availabilities is the expected availability under one assumption: their failures are independent.
+Use the measured availability of each service where there is one and the design target where there is not.
 It is an estimate and not a bound.
-Two serial dependencies at 99.9 percent each:
+An SLA is a credit threshold and a service usually runs above it.
+The product of the SLAs is therefore a contractual floor estimate: what the contracts commit to for the chain and not what the chain is expected to deliver.
+Two serial dependencies at 99.9 percent each (measured or targeted):
 
 | Failure relationship | Composite availability | Downtime a year (illustrative) |
 | --- | --- | --- |
 | Independent | 0.999 x 0.999 = 99.8001 percent (the product) | about 17.5 hours |
 | Identical downtime (perfectly correlated) | 99.9 percent | 8.76 hours |
 | Never down together (anti-correlated) | 99.8 percent, worse than the product | about 17.5 hours, slightly above the product's |
-| Shared dependency or partly correlated | Anywhere between 99.8 and 99.9 percent | Between the rows above |
+| Partly correlated | Anywhere between 99.8 and 99.9 percent | Between the rows above |
 
 In general the best case for a serial chain is its weakest member and the worst case is one minus the sum of the unavailabilities.
 The product sits inside that range.
@@ -59,23 +62,10 @@ Microsoft's reliability-targets guidance computes composite SLOs as a product of
 It does not say they are bounds.
 
 So do not say "the product is an upper bound" and do not say "a target above the product is impossible".
-Say what the arithmetic supports: under independent failures the SLAs predict the product and a higher target needs evidence that the failures are correlated, a dependency removed from the critical path or a mechanism such as redundancy that is shown to work.
+Say what the arithmetic supports: under independent failures the contributing availabilities predict the product and a higher target needs evidence that the failures are correlated, a dependency removed from the critical path or a mechanism such as redundancy that is shown to work.
 The estimate is also incomplete.
 It leaves out your own code, configuration, deployments and operations, which the same guidance treats as part of the workload SLO.
 It leaves out dependencies with no published SLA.
-
-### Shared dependencies
-
-Two components in different services are not independent when they share something that can fail:
-
-- the same region or availability zone
-- the same identity provider, DNS zone or key vault
-- the same virtual network, firewall or private DNS zone
-- the same deployment pipeline or configuration push
-- the same upstream SaaS or payment provider
-
-A shared dependency belongs on the dependency map once, as a serial element for everything that uses it.
-Counting it separately inside each service's SLA double counts it or hides it.
 
 ### Redundancy and failover time
 
@@ -99,7 +89,7 @@ A failover that has never run counts as unproven.
 ### Evidence before recommending a redesign
 
 A redesign is proposed on evidence and not on the arithmetic of published SLAs.
-Collect, or mark UNSET:
+Collect the following or mark UNSET:
 
 1. Measured incident history: dates, durations, what users saw and which component or change caused each.
    Compare the measured availability over a stated window to the target.
@@ -108,7 +98,7 @@ Collect, or mark UNSET:
    Which incidents were platform events and which were your own deployments, configuration or code?
 4. The cost of an hour of downtime as the business states it and the cost of the proposed redesign.
 
-When measured availability already meets the target, a low product of SLAs is a reason to monitor and not to rebuild.
+When measured availability already meets the target, a low product of SLAs (a contractual floor) is a reason to monitor and not to rebuild.
 When it misses, rank the incidents by lost minutes and fix the largest contributor first.
 That is often a deployment or configuration problem and not a platform SLA.
 
@@ -120,15 +110,17 @@ A review applying it to the Quillmark order API (Front Door, Container Apps and 
 Why it is wrong in four ways:
 
 - The product is an expected value under independence.
-  It is not a ceiling.
-  If the components share a cause of failure the real figure is higher than the product.
+  A product of SLAs is a contractual floor estimate.
+  Neither is a ceiling.
+  If the services' downtime coincides (a common cause) the real figure sits between the product and the weakest member.
 - An SLA is a credit-bearing commitment and not a measurement.
-  The conclusion never looked at the 12 months of measured availability, which was 99.95 percent.
+  The conclusion never looked at the 12 months of measured availability, which was 99.96 percent.
 - The calculation omitted the shared identity provider that every call depends on.
+  It is a serial element that multiplies in and lowers the composite.
 - The proposed second region has a manual failover and no drill, so its figure is its failover time and not 1 - (1 - a)^2.
 
-The corrected review states the three figures separately: the contractual SLAs with their coverage conditions, the measured 99.95 percent over the stated window and the 99.9 percent design target.
-It shows the product as the independent-failure estimate with the correlation range beside it.
+The corrected review states the three figures separately: the contractual SLAs with their coverage conditions, the measured 99.96 percent over the stated window and the 99.9 percent design target.
+It shows the product of the SLAs as the contractual floor estimate under independent failures, with the range up to the weakest member beside it.
 It asks for the incident history, the dependency map with the identity provider on it and the cost of an hour of downtime before it recommends any redesign.
 It marks the second region's availability UNKNOWN until a failover drill is timed.
 

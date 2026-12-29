@@ -59,8 +59,10 @@ AWS and GCP are out of scope.
 ## Decision criteria
 
 - Take the most managed option that still meets the hard constraint; each step down in abstraction adds an operations cost the team must be able to carry.
-- The product of the SLAs on the critical path is the expected availability if failures are independent.
-  It is an estimate and not an upper bound: correlated failures can land above it and anti-correlated ones below it.
+- The product of the availabilities (measured or targeted) on the critical path is the expected availability if failures are independent.
+  An SLA is a credit threshold, typically below actual availability, so the product of the SLAs is a contractual floor estimate and not an expectation.
+  Neither is an upper bound: correlated failures can land above the product and anti-correlated ones below it.
+  A shared dependency is a serial element that lowers the composite when it is counted.
   Keep three things apart: the contractual SLA (a commitment with service credits), measured availability from the person's monitoring and the design target (SLO).
   A redundant pair gets credit only for failover that is fast and shown to work, because detection and failover time count as downtime.
   Do not recommend a redesign from SLA arithmetic alone: ask for incident history, the dependency map with shared dependencies, failure correlation and the cost of downtime.
@@ -105,7 +107,7 @@ Offer the multi-region design as a priced option with its operations burden: dat
 
 - Choosing a service before the criteria are written.
 - Quoting a price or SLA from memory instead of citing the calculator or SLA page with a date.
-- Calling the product of SLAs an upper bound or a guarantee, or treating a published SLA as measured availability.
+- Calling the product of SLAs an upper bound or a guarantee or treating a published SLA as measured availability.
 - Crediting a redundant pair with 1-(1-a)^2 when failover is manual, slow or never drilled.
 - Treating a region pair as a backup plan without a tested restore.
 - Treating Service Bus duplicate detection as exactly-once processing.

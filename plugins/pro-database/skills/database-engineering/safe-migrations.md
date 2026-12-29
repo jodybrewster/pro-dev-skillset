@@ -38,7 +38,7 @@ Run the previous release's tests against the expanded schema.
 | Add nullable column | Add column with no default | Drop column |
 | Add NOT NULL column with a constant default (PostgreSQL 11 or later) | One `ALTER TABLE ... ADD COLUMN ... NOT NULL DEFAULT <constant>`: metadata-only, no rewrite, short lock. Set `lock_timeout` and retry. | Drop column |
 | Add NOT NULL column with a volatile or computed default, or on an older version (PostgreSQL, large table) | Add nullable. Ship writers that set it on every insert and update. Backfill in batches that cannot overwrite a writer's value. Add check constraint NOT VALID. Sweep the rows that arrived late. Validate. Set NOT NULL. Drop the check. Full sequence in [The NOT NULL transition](#the-not-null-transition). | Drop constraint, then column |
-| Add NOT NULL column (SQL Server, Azure SQL) | Add nullable. Backfill in batches. Set NOT NULL after verifying no nulls. Check current documentation for online behaviour. | Alter back to nullable |
+| Add NOT NULL column (SQL Server, Azure SQL) | Add nullable. Backfill in batches. Add a `CHECK (col IS NOT NULL)` constraint `WITH NOCHECK` first, sweep, make it trusted, then `ALTER COLUMN`: a bare check for nulls followed by `ALTER COLUMN` is a check-then-act race. See [SQL Server and Azure SQL](#sql-server-and-azure-sql). | Alter back to nullable |
 | Add index | PostgreSQL: `CREATE INDEX CONCURRENTLY` outside a transaction, then check it is valid. SQL Server: `WITH (ONLINE = ON)` where the edition supports it. MySQL: online DDL with `ALGORITHM=INPLACE, LOCK=NONE` where supported. | Drop index concurrently |
 | Add foreign key | PostgreSQL: add `NOT VALID`, then `VALIDATE CONSTRAINT`. Index the child column first. | Drop constraint |
 | Add unique constraint | Build a unique index concurrently, then attach it as a constraint. Deduplicate data first. | Drop constraint |
@@ -65,16 +65,24 @@ Run the previous release's tests against the expanded schema.
 ## Backfills under concurrent writers
 
 A table that stays live during the backfill has three kinds of rows: old rows the job must fill, rows inserted after the job started and rows the application updates while the job runs.
-A job that handles only the first kind leaves a hole or overwrites good data.
+A job that handles only the first kind leaves a hole.
+A write path that never maintains the new column leaves stale values.
 
 How the race goes wrong:
 
 - Insert race: the job walks a key range up to the maximum id it saw at the start.
   Rows inserted afterward carry a NULL in the new column.
   Keys that are not monotonic (random UUIDs, ids from several writers) can also land below the job's cursor.
-- Stale overwrite: the job reads a row, computes the new value from a source column and writes it.
-  The application changes the source column between the read and the write.
-  The job's write puts a value derived from the old source into the new column and nothing repairs it.
+- Unmaintained write path: the application updates the source column and never touches the new column.
+  Every change after the job passed a row leaves the derived value stale and nothing repairs it.
+  A backfill fixes a row once, so the writers have to keep it right afterward.
+- Stale overwrite, only for a job that reads rows into the application and writes them back: the application changes the source column between the read and the write.
+  The job's write puts a value derived from the old source into the new column.
+  A single `UPDATE t SET new_col = f(source_col) WHERE ...` has no such window.
+  On PostgreSQL under READ COMMITTED a row changed by a concurrent transaction is re-evaluated against its latest committed version before the update applies.
+  SQL Server takes update locks while it reads.
+  Under a stricter isolation level the engine may raise a serialization error instead, so the batch retries.
+  Check current documentation for the isolation level and engine in use.
 - Rolling deploy: during the rollout the previous release still inserts rows without the new column.
   The count of unfilled rows rises after the job finished.
 
@@ -90,7 +98,9 @@ Keep new rows populated while the backfill runs, in this order:
 3. Only after step 2 is live everywhere, start the backfill.
    From then on the set of rows needing a fill only shrinks.
 4. Write each batch so it cannot overwrite a value a writer set: `UPDATE ... SET new_col = <derived> WHERE <key range> AND new_col IS NULL`.
-   Where the derived value depends on a mutable source column and no trigger exists, update with the source value as a compare-and-set condition or lock the batch rows (`SELECT ... FOR UPDATE`, with `SKIP LOCKED` if skipped rows are picked up on the next pass).
+   A job that reads rows into the application and writes them back needs more: update with the source value as a compare-and-set condition or lock the batch rows (`SELECT ... FOR UPDATE`, with `SKIP LOCKED` if skipped rows are picked up on the next pass).
+   A single-statement `UPDATE` computed from the row needs neither.
+   It still needs step 2 so later changes to the source column reach the new column.
 5. Loop on the query `count(*) WHERE new_col IS NULL`, not on a key high-water mark.
    Stop only when it returns zero after the previous release has fully drained.
    An index on `(id) WHERE new_col IS NULL` (PostgreSQL partial index) keeps that query and the batches cheap; drop it at contract.
@@ -100,7 +110,7 @@ Keep new rows populated while the backfill runs, in this order:
 
 The goal is a NOT NULL column on a large live table with no long exclusive lock.
 The sequence below is for PostgreSQL.
-For other engines see the notes after it.
+For SQL Server, Azure SQL and other engines see the notes after it.
 
 1. Add the column nullable.
 2. Ship writers that set it and a trigger where a writer cannot be changed.
@@ -127,11 +137,25 @@ The command scans the table under an ACCESS EXCLUSIVE lock, blocking reads and w
 It fails and rolls back when the scan reaches a NULL, so the wait buys nothing.
 The `NOT VALID` check in step 5 closes the gap because it refuses new NULLs before the final sweep and validation.
 
-Other engines (check current documentation for the version in use):
+### SQL Server and Azure SQL
 
-- SQL Server and Azure SQL: `ALTER COLUMN ... NOT NULL` scans the table under a schema modification lock.
-  Whether a trusted check constraint lets it skip the scan is UNVERIFIED here.
-  Add a `CHECK (col IS NOT NULL)` constraint `WITH NOCHECK`, sweep, then `WITH CHECK CHECK CONSTRAINT` to make it trusted and time the `ALTER COLUMN` on a production-sized copy before choosing a window.
+`ALTER COLUMN ... NOT NULL` scans the table under a schema modification lock.
+Verifying that no NULL exists and then running `ALTER COLUMN` is a check-then-act race: a writer can insert a NULL between the two statements and the `ALTER` fails after its scan or waits on the lock and blocks traffic behind it.
+Close the gap the way the PostgreSQL sequence does:
+
+1. Add `CHECK (col IS NOT NULL)` `WITH NOCHECK`.
+   New and changed rows must satisfy it from now on, so a stray writer fails loudly.
+2. Sweep the rows that are still NULL with batched updates.
+3. `ALTER TABLE t WITH CHECK CHECK CONSTRAINT c` to validate the existing rows and make the constraint trusted.
+4. Run `ALTER COLUMN ... NOT NULL` with a lock timeout set (`SET LOCK_TIMEOUT`), then drop the check.
+
+Whether a trusted check constraint lets `ALTER COLUMN` skip the scan is UNVERIFIED here.
+Time the `ALTER COLUMN` on a production-sized copy before choosing a window.
+
+### Other engines
+
+Check current documentation for the version in use.
+
 - MySQL: the change runs in place with a table rebuild.
   Run it through an online schema change tool or in a window and measure the rebuild on a copy.
 - Oracle: `ENABLE NOVALIDATE` then `VALIDATE` is the equivalent of the PostgreSQL pair.
@@ -174,7 +198,7 @@ Before the destructive step and again during the incident, the plan needs these:
    - PostgreSQL: a base backup plus a continuous archive of write-ahead log files gives point-in-time recovery to a chosen time after the base backup.
      It needs an unbroken run of archived files from the base backup forward.
    - SQL Server: the full recovery model with log backups gives point-in-time restore through `RESTORE LOG ... WITH STOPAT`.
-     Under the simple recovery model only the last full or differential backup is available.
+     Under the simple recovery model there are no log backups, so any retained full or differential backup can be restored but there is no point-in-time restore between them.
    - Managed services: point-in-time restore inside the retention window, for example Azure SQL Database, which restores into a new database and cannot overwrite the existing one.
      Check the retention window and restore options for the service and tier in use.
    - Only nightly dumps: the recovery point is the last dump and the writes since it are lost unless they can be replayed.
@@ -193,7 +217,7 @@ Before the destructive step and again during the incident, the plan needs these:
 5. Verify before re-pointing traffic:
    - Row counts and checksums on key tables match expectations.
    - Foreign keys, constraints and indexes are present and valid.
-   - Sequences and identity counters are set above the largest key in the restored data, or the first insert collides.
+   - Sequences and identity counters are set above the largest key in the restored data or the first insert collides.
    - A copy of the application passes a smoke test against the restored target.
 6. Re-point deliberately, with the old database kept until the owner signs off.
    Keep the scratch copy and the evidence until the reconciliation is closed.
@@ -226,27 +250,37 @@ The corrected plan has two migrations, weeks apart:
    Rollback after this step is the recovery procedure above: restore to scratch, reconcile the rows written after the restore point, verify and then re-point.
    The change note says "roll-forward only" for this step.
 
-### The backfill that leaves NULLs
+### The backfill that leaves NULLs and stale values
 
 The old plan for `orders.region_code`, derived from `shipping_country`:
 
 ```
 UPDATE orders SET region_code = region_for(shipping_country)
- WHERE id <= 41000000 AND region_code IS NULL;   -- in batches, 41000000 = max id at the start
+ WHERE id <= 41000000;   -- in batches, 41000000 = max id at the start
 ALTER TABLE orders ALTER COLUMN region_code SET NOT NULL;   -- the next morning
 ```
+
+The order service's update path is `UPDATE orders SET shipping_country = $2 WHERE id = $1`.
+It never touches `region_code`.
 
 Why it is wrong:
 
 - Rows inserted after the job started have ids above 41000000.
-  The previous release still inserts rows without `region_code` during the rolling deploy.
-- A customer who corrects a shipping country between a batch's read and write ends up with a `region_code` computed from the old country.
+  The previous release and the bulk importer still insert rows without `region_code`.
+- The write path does not maintain the column.
+  A customer who corrects a shipping country after the job passed the row leaves a `region_code` for the old country.
+  No later step repairs it.
+  The batch statement itself is not the problem: a single `UPDATE` computed from the row sees the latest committed `shipping_country` for each row it touches.
+  The defect is that the application never sets `region_code` when the country changes.
 - `SET NOT NULL` scans every row under an ACCESS EXCLUSIVE lock.
   It blocks orders for the length of the scan and then fails on the first stray NULL.
+  Adding the guard does not fix the stale values either: a constraint that says the column is not NULL says nothing about it being right.
 
 The corrected plan follows [The NOT NULL transition](#the-not-null-transition).
-The code (or a trigger) sets `region_code` on every insert and update before the backfill starts.
-The backfill loops on `WHERE region_code IS NULL` until it returns zero after the old release drains.
+First the writers change: the insert sets `region_code` and the country update becomes `SET shipping_country = $2, region_code = region_for($2)`.
+The importer's `COPY` column list gains the column or a trigger computes it on insert and update, which also covers the previous release during the rollout.
+This is live everywhere before the backfill starts.
+The backfill then fills only NULL rows (`WHERE region_code IS NULL`) and loops until the count of NULL rows is zero after the old release drains.
 Then the `NOT VALID` check, a final sweep, `VALIDATE CONSTRAINT`, `SET NOT NULL` and the check's removal.
 Rows inserted between the end of the backfill and the check are found by the sweep because the check refuses any new NULL from that point.
 
