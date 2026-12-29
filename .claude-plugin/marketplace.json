@@ -48,7 +48,7 @@
       "name": "pro-quality",
       "source": "./plugins/pro-quality",
       "description": "Quality gate skills: requesting + receiving code review, verification-before-completion, user-validation. A Stop hook suggests /pro-quality:validate after repo changes; /pro-quality:validate writes a validation handoff (what changed, what was verified, what needs your eyes) to .pro-dev/validation/latest.md. Ships three documentation subagents (technical-writer, documentation-engineer, api-documenter) with /pro-quality:document and /pro-quality:api-docs, adapted from VoltAgent/awesome-codex-subagents. Nudges api-documenter when an OpenAPI/GraphQL/proto contract changes, and blocks plan saves outside the project directory. A floor guard warns on git push and gh pr create when a diff lowers the bar; /pro-quality:constraints writes a repo's CONSTRAINTS.md. A code-reviewer agent (Opus, read-only) reviews with fresh context from a four-field handoff.",
-      "version": "0.22.1",
+      "version": "0.23.0",
       "category": "development",
       "strict": true
     },
@@ -96,7 +96,7 @@
       "name": "pro-database",
       "source": "./plugins/pro-database",
       "description": "Opt-in database architecture, engineering and administration across engines. /pro-database:design chooses a store and models data from access patterns: relational, document and graph in depth, then key-value, search, vector, time-series and analytical stores, with partition and shard keys, hot partitions, consistency, tenant isolation and the case where one relational store beats adding another. /pro-database:engineering drafts indexes, reads query plans, untangles locking, isolation and deadlocks, sizes connection pools and plans safe expand-and-contract migrations and batched backfills with rollback. /pro-database:operations reviews backups and restore drills against RTO and RPO, replication and failover, monitoring, maintenance, least privilege, ownership and retention. Engine notes cover SQL Server and Azure SQL, PostgreSQL, MySQL, Cosmos DB, MongoDB and Neo4j. The read-only database-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Drafts only: nothing here runs DDL or changes a database. Prisma and Drizzle schema work stays in pro-data.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -272,7 +272,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.6.0",
+      "version": "3.7.0",
       "category": "development",
       "strict": true
     },

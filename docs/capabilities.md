@@ -17,13 +17,13 @@ Kinds: default (pulled in by `pro-dev-starter`), opt-in stack, opt-in method, sp
 | `pro-ai-sdlc` | opt-in method | 0.27.0 | 1 | 9 | 4 | 15 | 1/1 | yes | yes (4/4 agent twins) | no |
 | `pro-ai-sdlc-egm` | opt-in method | 0.9.0 | 2 | 9 | 4 | 14 | 2/2 | yes | yes (4/4 agent twins) | no |
 | `pro-execution` | default | 0.8.0 | 4 | 0 | 0 | 9 | 2/4 | yes | yes | no |
-| `pro-quality` | default | 0.22.1 | 5 | 6 | 6 | 6 | 5/5 | yes | yes (6/6 agent twins) | no |
+| `pro-quality` | default | 0.23.0 | 5 | 6 | 6 | 10 | 5/5 | yes | yes (6/6 agent twins) | no |
 | `pro-nextjs` | opt-in stack | 0.13.0 | 5 | 1 | 0 | 0 | 3/5 | yes | yes | no |
 | `pro-astro` | opt-in stack | 0.1.3 | 4 | 0 | 0 | 0 | 4/4 | yes | yes | no |
 | `pro-electron` | opt-in stack | 0.1.4 | 3 | 1 | 0 | 6 | 3/3 | yes | yes | no |
 | `pro-architecture` | specialist | 0.2.1 | 4 | 4 | 1 | 13 | 4/4 | yes | yes (1/1 agent twins) | yes |
 | `pro-azure` | specialist | 0.3.0 | 4 | 4 | 1 | 15 | 4/4 | yes | yes (1/1 agent twins) | yes |
-| `pro-database` | specialist | 0.3.0 | 3 | 3 | 1 | 16 | 3/3 | yes | yes (1/1 agent twins) | yes |
+| `pro-database` | specialist | 0.3.1 | 3 | 3 | 1 | 16 | 3/3 | yes | yes (1/1 agent twins) | yes |
 | `pro-dotnet` | specialist | 0.3.0 | 5 | 4 | 1 | 13 | 5/5 | yes | yes (1/1 agent twins) | yes |
 | `pro-python` | specialist | 0.2.1 | 4 | 4 | 1 | 13 | 4/4 | yes | yes (1/1 agent twins) | yes |
 | `pro-platform` | specialist | 0.3.0 | 4 | 4 | 1 | 11 | 4/4 | yes | yes (1/1 agent twins) | yes |
@@ -45,7 +45,7 @@ Kinds: default (pulled in by `pro-dev-starter`), opt-in stack, opt-in method, sp
 | `pro-security` | default | 0.4.1 | 2 | 2 | 2 | 0 | 2/2 | yes | yes (2/2 agent twins) | no |
 | `pro-legal` | opt-in other | 0.2.1 | 1 | 1 | 1 | 0 | 1/1 | yes | yes (1/1 agent twins) | no |
 | `pro-starter` | default | 1.14.6 | 0 | 0 | 0 | 0 | 0/0 | yes | no | no |
-| `pro-dev-starter` | default | 3.6.0 | 0 | 0 | 0 | 0 | 0/0 | yes | no | no |
+| `pro-dev-starter` | default | 3.7.0 | 0 | 0 | 0 | 0 | 0/0 | yes | no | no |
 | `pro-marketing` | specialist | 0.3.1 | 8 | 8 | 1 | 24 | 8/8 | yes | yes (1/1 agent twins) | yes |
 
 Evals counts the case folders under the plugin's `evals/`.
@@ -140,7 +140,7 @@ Deferred: nothing recorded.
 
 ### Databases and data
 
-Shipped by `pro-database` 0.3.0 (specialist): 3 skills (`database-design`, `database-engineering`, `database-operations`), 3 commands (`/pro-database:design`, `/pro-database:engineering`, `/pro-database:operations`) and 1 agent (`database-reviewer`).
+Shipped by `pro-database` 0.3.1 (specialist): 3 skills (`database-design`, `database-engineering`, `database-operations`), 3 commands (`/pro-database:design`, `/pro-database:engineering`, `/pro-database:operations`) and 1 agent (`database-reviewer`).
 Optional upstream: none, there is no registry row for this plugin.
 Tested: 16 eval case folders defined, 3 of 3 skills with a routing case.
 The evals are defined but a live run is manual and paid.
