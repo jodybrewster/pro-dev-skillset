@@ -1,5 +1,5 @@
 ---
-description: "[local test] Lead-research a company/domain/ICP → scored, cited lead profiles. Dev shim for the pro-research plugin's /lead-research."
+description: "[local test] Lead-research a company/domain/ICP → scored, cited lead profiles. Dev shim for /pro-research:lead-research."
 argument-hint: "<company | domain | ICP description>"
 ---
 
@@ -39,7 +39,7 @@ Agents: `plugins/pro-research/agents/{company,signals,people}-researcher.md`.
    its entity + run dir + scripts dir. They append to `.research/<run-id>/*.jsonl`.
 3. **Verify, then score.**
    `node .../scripts/verify_citations.mjs .research/<run-id>` then `node .../scripts/score.mjs .research/<run-id>`
-   (use the absolute scripts path above). Drop/label failed claims.
+   (the scripts path above, run from the repo root). Drop/label failed claims.
 4. **Output.** Per entity: `.research/<run-id>/<entity>/lead_profile.json` (schema in
    `plugins/pro-research/skills/lead-research/templates/lead_profile.json`) + a markdown brief
    (summary, dated signals, contacts, ICP score + rationale, citations, honest unverified note). If

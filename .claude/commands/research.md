@@ -1,5 +1,5 @@
 ---
-description: "[local test] Deep-research any topic → cited report. Dev shim for the pro-research plugin's /research."
+description: "[local test] Deep-research any topic → cited report. Dev shim for /pro-research:research."
 argument-hint: "<research question or topic>"
 ---
 
