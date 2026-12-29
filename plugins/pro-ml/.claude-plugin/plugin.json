@@ -1,6 +1,6 @@
 {
   "name": "pro-ml",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opt-in predictive machine learning engineering, kept apart from generative AI application work (pro-ai). /pro-ml:frame decides whether ML is needed, sets a rules baseline and the cost of each error, checks data quality and prevents leakage with time-based and group splits, preprocessing fitted on training data only and features shared between training and serving. /pro-ml:validate makes experiments reproducible (seeds, data and environment versions, tracking), ties metrics to the decision and the operating threshold, analyses errors by slice, checks fairness across groups and writes model cards. /pro-ml:deploy covers batch or online serving, registry and promotion, shadow and canary releases, rollback, data and concept drift with delayed labels, retraining triggers and runbooks. The read-only ml-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant.",
   "author": {
     "name": "pro-dev-skillset"
