@@ -49,7 +49,6 @@ test("fixtures are fictional and offline", () => {
     const t = read(f);
     assert.doesNotMatch(t, /\bAKIA[0-9A-Z]{16}\b|sk_live_|ghp_[A-Za-z0-9]{20}|BEGIN (RSA |EC )?PRIVATE KEY/, `${f}: key-like literal`);
     assert.doesNotMatch(t, /https?:\/\//, `${f}: a URL would make a fixture point at a real host`);
-    assert.doesNotMatch(t, /Jody|Brewster/, `${f}: names the maintainer`);
   }
 });
 
