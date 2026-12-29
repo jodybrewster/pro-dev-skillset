@@ -25,10 +25,11 @@ re-pull/re-copy/version-bump sync tax. See `docs/plans/QA-SKILLS-BRIDGE-PLAN.md`
 
 `qa-do`, `qa-start`, `qa-project-context`, `playwright-automation`, `visual-testing`,
 `api-testing`, `contract-testing`, `test-reliability`, `test-strategy`, `risk-based-testing`,
-`test-planning`. The full upstream library has 43 skills.
+`test-planning`. The full upstream library has 50 skills at the pinned commit (5087a34).
 
 ## Native pro-testing skills (NOT bridged)
 
+- **`test-strategy`** (original to this marketplace) — per-change risk-based plan with sidecars on contracts, database isolation, races, property and mutation testing, flaky-test diagnosis, performance and resilience. Not the upstream skill of the same name, which plans a product or a quarter and is reachable through the bridge.
 - **`vitest`** (PaulRBerg/agent-skills, MIT) — focused Vitest v4 unit/component testing.
 - **`agent-browser`** (vercel-labs, Apache-2.0) — interactive verification axis (vs.
   `playwright-automation`'s committed-regression-suite axis, now installed via the bridge).
@@ -40,8 +41,8 @@ Some upstream skills are intentionally left to other plugins; prefer the owner a
 route to the bridged version when one exists:
 
 - `unit-testing` → `vitest` (this plugin) owns focused Vitest TS/React.
-- `security-testing` → planned `pro-security`.
-- `ci-cd-integration`, `release-readiness` → planned `pro-ship`.
+- `security-testing` → `pro-security` (shipped).
+- `ci-cd-integration`, `release-readiness` → `pro-ship` (shipped).
 - `accessibility-testing` → `pro-design`.
 
 ## Maintenance

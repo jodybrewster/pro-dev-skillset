@@ -1,0 +1,11 @@
+{
+  "consumer": "billing",
+  "provider": "order-service",
+  "message": "order.placed",
+  "required": {
+    "orderId": "string",
+    "sku": "string",
+    "qty": "integer",
+    "totalCents": "integer"
+  }
+}
