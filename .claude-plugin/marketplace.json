@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.135.0"
+    "version": "1.136.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -40,7 +40,7 @@
       "name": "pro-execution",
       "source": "./plugins/pro-execution",
       "description": "Execution discipline skills: TDD, systematic debugging, git worktrees and subagent-driven development. Depends on pro-core for universal guardrails and repo safety.",
-      "version": "0.7.2",
+      "version": "0.8.0",
       "category": "development",
       "strict": true
     },
@@ -272,7 +272,7 @@
       "name": "pro-dev-starter",
       "source": "./plugins/pro-dev-starter",
       "description": "Meta-plugin: installs the default pro dev stack (core, pdd, execution, quality, design, motion, testing, data, research, security and ship). Run /pro-core:pro-dev install after it. pro-ai-sdlc, pro-nextjs, pro-astro and pro-electron are opt-in and installed by hand.",
-      "version": "3.3.0",
+      "version": "3.4.0",
       "category": "development",
       "strict": true
     },
