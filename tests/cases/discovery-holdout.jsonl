@@ -1,0 +1,117 @@
+{"prompt": "we're splitting the monolith into services and I need a target architecture doc: context, containers, the main data flows and the tradeoffs vs a modular monolith", "expect": "pro-architecture", "note": "solution architecture design"}
+{"prompt": "can you review our architecture before the board signs off? it's in docs/design/payments-v2.md", "expect": "pro-architecture", "note": "architecture review of a doc"}
+{"prompt": "need a capability map for the whole org, which systems overlap, what should we retire", "expect": "pro-architecture", "note": "enterprise architecture"}
+{"prompt": "how should we do the event backbone? kafka vs service bus, and who owns the schemas", "expect": "pro-architecture", "note": "technical architecture decision"}
+{"prompt": "write the ADR for choosing CQRS in the orders service", "expect": "pro-architecture", "note": "architecture decision record"}
+{"prompt": "set up managed identity for the function app so it can read from key vault without secrets", "expect": "pro-azure", "note": "azure identity"}
+{"prompt": "review our landing zone, we have 14 subscriptions and no clear management group hierarchy", "expect": "pro-azure", "note": "landing zone review"}
+{"prompt": "design the azure side for a multi-region web app with front door and cosmos", "expect": "pro-azure", "note": "azure solution design"}
+{"prompt": "entra app registration keeps failing with AADSTS7000215, what's wrong", "expect": "pro-azure", "note": "entra identity error"}
+{"prompt": "which azure policy assignments should sit at the platform management group vs the workload one", "expect": "pro-azure", "note": "landing zone governance"}
+{"prompt": "design the schema for a multi-tenant billing system, postgres, we need audit history on invoices", "expect": "pro-database", "note": "database design"}
+{"prompt": "this query does a seq scan on orders even though there's an index on customer_id, explain output attached", "expect": "pro-database", "note": "query tuning"}
+{"prompt": "plan the backup and restore for our primary, RPO 5 minutes", "expect": "pro-database", "note": "database operations"}
+{"prompt": "how do I add a NOT NULL column to a 400M row table without locking it", "expect": "pro-database", "note": "online migration"}
+{"prompt": "should this be a junction table or a jsonb array? we query by tag a lot", "expect": "pro-database", "note": "data modeling"}
+{"prompt": "our ASP.NET Core API deadlocks under load, I think it's .Result somewhere in the middleware", "expect": "pro-dotnet", "note": "async dotnet"}
+{"prompt": "upgrade this .NET Framework 4.8 service to .NET 8, where do we start", "expect": "pro-dotnet", "note": "modernisation"}
+{"prompt": "EF Core is generating N+1 queries in OrdersController.cs", "expect": "pro-dotnet", "note": "ef core data"}
+{"prompt": "how do I run a background worker with IHostedService and graceful shutdown", "expect": "pro-dotnet", "note": "hosting"}
+{"prompt": "convert Startup.cs to minimal APIs with Program.cs", "expect": "pro-dotnet", "note": "dotnet web"}
+{"prompt": "my fastapi endpoint blocks the event loop when I call the pandas code, how do I fix it", "expect": "pro-python", "note": "python async"}
+{"prompt": "migrate this repo from setup.py and requirements.txt to pyproject.toml with uv", "expect": "pro-python", "note": "python packaging"}
+{"prompt": "add type hints to utils/parse.py and get mypy strict passing", "expect": "pro-python", "note": "python typing"}
+{"prompt": "pytest fixtures are leaking state between tests in tests/test_ingest.py", "expect": "pro-python", "note": "python testing"}
+{"prompt": "write a dataclass or pydantic model for this config? which is better here", "expect": "pro-python", "note": "python modeling"}
+{"prompt": "our kubernetes pods keep getting OOMKilled, help me set sensible requests and limits", "expect": "pro-platform", "note": "k8s platform"}
+{"prompt": "design the internal developer platform: golden paths, self-service environments", "expect": "pro-platform", "note": "platform engineering"}
+{"prompt": "terraform state is a mess across 6 teams, how should we structure modules and backends", "expect": "pro-platform", "note": "iac"}
+{"prompt": "set up SLOs and burn rate alerts for the checkout service", "expect": "pro-platform", "note": "reliability"}
+{"prompt": "our GitHub Actions pipeline takes 40 minutes, restructure it with caching and a deployment gate", "expect": "pro-platform", "note": "ci cd platform"}
+{"prompt": "how do I type a function that takes a key of an object and returns the matching value type", "expect": "pro-typescript", "note": "generics"}
+{"prompt": "tsconfig strict mode turned on 300 errors, what order should I fix them in", "expect": "pro-typescript", "note": "ts strictness migration"}
+{"prompt": "write a discriminated union for the API result and narrow it in the handler", "expect": "pro-typescript", "note": "ts types"}
+{"prompt": "Type 'string | undefined' is not assignable to type 'string' in src/lib/user.ts line 44", "expect": "pro-typescript", "note": "ts error"}
+{"prompt": "set up project references so the monorepo builds incrementally", "expect": "pro-typescript", "note": "ts config"}
+{"prompt": "build a RAG pipeline over our support docs, chunking and retrieval, what should I watch for", "expect": "pro-ai", "note": "rag"}
+{"prompt": "my agent loops calling the same tool over and over, how do I constrain it", "expect": "pro-ai", "note": "agents"}
+{"prompt": "how do I evaluate prompt changes before shipping? we have no test set yet", "expect": "pro-ai", "note": "llm evals"}
+{"prompt": "add tool use and structured output to the summarizer service using the anthropic sdk", "expect": "pro-ai", "note": "llm app"}
+{"prompt": "prompt injection through retrieved documents, how do we defend", "expect": "pro-ai", "note": "llm safety"}
+{"prompt": "training loss goes down but validation accuracy is flat, features in notebooks/churn.ipynb", "expect": "pro-ml", "note": "model debugging"}
+{"prompt": "set up experiment tracking and a model registry, we're on mlflow", "expect": "pro-ml", "note": "mlops"}
+{"prompt": "how do I avoid train/test leakage with time series features", "expect": "pro-ml", "note": "ml methodology"}
+{"prompt": "deploy the sklearn model behind an endpoint with drift monitoring", "expect": "pro-ml", "note": "model serving"}
+{"prompt": "class imbalance 1:200, what metric and what resampling should I use", "expect": "pro-ml", "note": "ml evaluation"}
+{"prompt": "expo build fails on ios with a pod install error after adding react-native-reanimated", "expect": "pro-mobile", "note": "expo build"}
+{"prompt": "push notifications work on android but not on ios release builds", "expect": "pro-mobile", "note": "mobile push"}
+{"prompt": "the FlatList janks when scrolling 500 items, app is react native", "expect": "pro-mobile", "note": "rn performance"}
+{"prompt": "how do I handle deep links and universal links in our RN app", "expect": "pro-mobile", "note": "deep links"}
+{"prompt": "plan the app store release and phased rollout for the iOS app", "expect": "pro-mobile", "note": "mobile release"}
+{"prompt": "build utm links for the spring campaign across google, linkedin and email, use our naming convention", "expect": "pro-marketing", "note": "utm"}
+{"prompt": "audit our google ads account, lots of wasted spend on broad match", "expect": "pro-marketing", "note": "ads audit"}
+{"prompt": "GA4 isn't recording the purchase event, check the tag setup", "expect": "pro-marketing", "note": "tracking audit"}
+{"prompt": "make the monthly campaign report from this csv export, include cpa and roas by channel", "expect": "pro-marketing", "note": "campaign report"}
+{"prompt": "check this bulk upload sheet for the ads before I push it, 800 rows", "expect": "pro-marketing", "note": "ad sheet preflight"}
+{"prompt": "useQuery refetches every time the window focuses, how do I turn that off just for this query", "expect": "pro-tanstack", "note": "tanstack query"}
+{"prompt": "set up tanstack router with file based routes and a typed search params schema", "expect": "pro-tanstack", "note": "tanstack router"}
+{"prompt": "build a sortable server-paginated table with tanstack table", "expect": "pro-tanstack", "note": "tanstack table"}
+{"prompt": "migrate from react-router to tanstack start", "expect": "pro-tanstack", "note": "tanstack start"}
+{"prompt": "optimistic update with useMutation and rollback on error", "expect": "pro-tanstack", "note": "tanstack query mutation"}
+{"prompt": "server component is fetching on every request, how do I get it cached in app router", "expect": "pro-nextjs", "note": "next caching"}
+{"prompt": "hydration mismatch in app/layout.tsx after I added a theme toggle", "expect": "pro-nextjs", "note": "next hydration"}
+{"prompt": "move the pages router routes to the app directory", "expect": "pro-nextjs", "note": "next migration"}
+{"prompt": "write a route handler in app/api/webhook/route.ts that verifies the stripe signature", "expect": "pro-nextjs", "note": "next route handler"}
+{"prompt": "when do I use a server action vs an api route", "expect": "pro-nextjs", "note": "next server actions"}
+{"prompt": "add a content collection for blog posts with a zod schema in astro", "expect": "pro-astro", "note": "astro content"}
+{"prompt": "which components should be islands and which client: directive do I use", "expect": "pro-astro", "note": "astro islands"}
+{"prompt": "deploy my astro site to cloudflare with the adapter, ssr for some pages", "expect": "pro-astro", "note": "astro cloudflare"}
+{"prompt": "astro.config.mjs view transitions flash on navigation", "expect": "pro-astro", "note": "astro transitions"}
+{"prompt": "convert this react page into an .astro file with minimal js", "expect": "pro-astro", "note": "astro conversion"}
+{"prompt": "how do I expose a safe api from preload to the renderer with contextBridge", "expect": "pro-electron", "note": "electron ipc"}
+{"prompt": "auto update for the electron app with code signing on mac and windows", "expect": "pro-electron", "note": "electron release"}
+{"prompt": "our electron app memory grows to 2GB after a day, main process or renderer?", "expect": "pro-electron", "note": "electron performance"}
+{"prompt": "enable sandbox and disable nodeIntegration without breaking the file picker", "expect": "pro-electron", "note": "electron security"}
+{"prompt": "package with electron-builder, the notarization step fails", "expect": "pro-electron", "note": "electron packaging"}
+{"prompt": "make the button on the settings page have rounded corners and a hover state", "expect": null, "note": "css"}
+{"prompt": "center this div vertically", "expect": null, "note": "css"}
+{"prompt": "the campaign page hero image is blurry on retina", "expect": null, "note": "marketing vocab, image fix"}
+{"prompt": "make the tables in the docs wider", "expect": null, "note": "docs layout"}
+{"prompt": "rename the index variable to idx in the loop", "expect": null, "note": "database vocab"}
+{"prompt": "add a rollback button to the admin screen", "expect": null, "note": "database vocab"}
+{"prompt": "squash my last three commits", "expect": null, "note": "git"}
+{"prompt": "git rebase says conflict in package.json, what now", "expect": null, "note": "git"}
+{"prompt": "undo the last commit but keep the changes", "expect": null, "note": "git"}
+{"prompt": "extract this function into its own file", "expect": null, "note": "refactor"}
+{"prompt": "rename getUserData to fetchUser everywhere", "expect": null, "note": "refactor"}
+{"prompt": "add a unit test for the parseDate helper", "expect": null, "note": "testing"}
+{"prompt": "this jest test is flaky, can you look", "expect": null, "note": "testing"}
+{"prompt": "fix the typo in the README intro", "expect": null, "note": "copy"}
+{"prompt": "tighten the copy on the pricing page headline", "expect": null, "note": "copy edit not campaign"}
+{"prompt": "rewrite this error message so it's friendlier", "expect": null, "note": "copy"}
+{"prompt": "the architecture diagram png in the readme is out of date, swap in the new file", "expect": null, "note": "vocab architecture, trivial"}
+{"prompt": "remove the unused imports in this file", "expect": null, "note": "lint"}
+{"prompt": "why is eslint complaining about the arrow function here", "expect": null, "note": "lint"}
+{"prompt": "add a dark mode toggle to the header", "expect": null, "note": "ui"}
+{"prompt": "what does this regex do", "expect": null, "note": "explain"}
+{"prompt": "write a bash script to rename all .jpeg files to .jpg", "expect": null, "note": "shell"}
+{"prompt": "add a loading spinner while the form submits", "expect": null, "note": "ui"}
+{"prompt": "bump the version in package.json to 2.1.0", "expect": null, "note": "chore"}
+{"prompt": "make the model dropdown in the settings form keyboard accessible", "expect": null, "note": "ml vocab, ui"}
+{"prompt": "rename the azure_blue color token to brand_blue", "expect": null, "note": "azure vocab, css"}
+{"prompt": "the python logo in the footer is too big", "expect": null, "note": "python vocab, css"}
+{"prompt": "add a platform field to the user profile form", "expect": null, "note": "platform vocab, form"}
+{"prompt": "the mobile nav menu overlaps the logo under 400px", "expect": null, "note": "mobile vocab, css"}
+{"prompt": "explain what a closure is", "expect": null, "note": "general"}
+{"prompt": "delete the old feature flag and its dead code", "expect": null, "note": "refactor"}
+{"prompt": "add a docstring to the helper in utils.py", "expect": null, "note": "python file but trivial"}
+{"prompt": "sort this list of objects by date in javascript", "expect": null, "note": "js"}
+{"prompt": "rename the column header in the csv export to Customer Name", "expect": null, "note": "database vocab, trivial"}
+{"prompt": "the email campaign subject line has a typo, fix it in templates/welcome.html", "expect": null, "note": "marketing vocab, typo"}
+{"prompt": "add a tooltip to the info icon", "expect": null, "note": "ui"}
+{"prompt": "what's the difference between let and const", "expect": null, "note": "general"}
+{"prompt": "write a commit message for this diff", "expect": null, "note": "git"}
+{"prompt": "add a migration comment header to the sql file saying who wrote it", "expect": null, "note": "database vocab, trivial"}
+{"prompt": "make the next button disabled until the form is valid", "expect": null, "note": "next vocab, ui"}
+{"prompt": "fix the off by one in my pagination loop", "expect": null, "note": "bug"}
+{"prompt": "convert this callback to async await", "expect": null, "note": "js"}

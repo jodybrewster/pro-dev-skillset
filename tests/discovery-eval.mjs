@@ -33,13 +33,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPTS = join(ROOT, "plugins", "pro-core", "scripts");
 
 const argv = process.argv.slice(2);
-const usage = (msg) => { console.error(`discovery-eval: ${msg}\nusage: node tests/discovery-eval.mjs [--verbose] [--min-precision N] [--min-recall N] [--max-fpr N]`); process.exit(2); };
+const usage = (msg) => { console.error(`discovery-eval: ${msg}\nusage: node tests/discovery-eval.mjs [--verbose] [--holdout] [--min-precision N] [--min-recall N] [--max-fpr N]`); process.exit(2); };
 const GATES = { "--min-precision": "precision", "--min-recall": "recall", "--max-fpr": "fpr" };
 const gates = { precision: null, recall: null, fpr: null };
 let verbose = false;
+let holdout = false;
 for (let i = 0; i < argv.length; i++) {
   const [name, inline] = argv[i].startsWith("--") && argv[i].includes("=") ? [argv[i].slice(0, argv[i].indexOf("=")), argv[i].slice(argv[i].indexOf("=") + 1)] : [argv[i], undefined];
   if (name === "--verbose" && inline === undefined) { verbose = true; continue; }
+  if (name === "--holdout" && inline === undefined) { holdout = true; continue; }
   if (!(name in GATES)) usage(`unknown argument ${argv[i]}`);
   const raw = inline !== undefined ? inline : argv[++i];
   if (raw === undefined || raw.trim() === "" || raw.startsWith("--") || !Number.isFinite(Number(raw))) usage(`${name} needs a number, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
@@ -47,8 +49,11 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 const jsonl = (p) => readFileSync(p, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-const singles = jsonl(join(ROOT, "tests", "cases", "discovery.jsonl"));
-const convs = jsonl(join(ROOT, "tests", "cases", "discovery-conversations.jsonl"));
+// --holdout scores the blind set, written without seeing the discovery metadata. It is
+// reported, never gated and never used for tuning, so it stays an honest estimate.
+const singles = jsonl(join(ROOT, "tests", "cases", holdout ? "discovery-holdout.jsonl" : "discovery.jsonl"));
+const convs = holdout ? [] : jsonl(join(ROOT, "tests", "cases", "discovery-conversations.jsonl"));
+if (holdout && Object.values(gates).some((g) => g !== null)) usage("--holdout reports only; it takes no gates");
 
 // A fake marketplace: only the files that carry discovery metadata, copied from the real plugins.
 const work = mkdtempSync(join(tmpdir(), "discovery-eval-"));
@@ -210,7 +215,7 @@ convs.forEach((c, ci) => {
 const pct = (x) => (100 * x).toFixed(1) + "%";
 console.log(`single prompts: ${singles.length} (${singles.filter((c) => c.expect).length} positive, ${negs} expect nothing)`);
 console.log(`  precision ${pct(precision)} (${tp}/${tp + fp})  recall ${pct(recall)} (${tp}/${tp + fn})  false-positive rate on negatives ${pct(fpr)} (${negHits}/${negs})`);
-console.log(`conversations: ${convs.length} sessions, ${turns} turns, ${turnOk} correct (${pct(turnOk / turns)})`);
+if (convs.length) console.log(`conversations: ${convs.length} sessions, ${turns} turns, ${turnOk} correct (${pct(turnOk / turns)})`);
 if (verbose || misses.length || convMisses.length) {
   for (const m of misses) console.log(`  ${m.kind}: "${m.prompt}" expected ${m.expect} got ${m.got}`);
   for (const m of convMisses) console.log(`  conversation: ${m}`);

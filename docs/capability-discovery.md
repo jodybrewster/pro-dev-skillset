@@ -140,7 +140,14 @@ It prints precision, recall and the false-positive rate on prompts that expect n
 A conversation turn that differs from its expectation fails the run with or without a gate.
 The caller's `PRO_DEV_DISCOVERY_*` variables are not passed on.
 It takes a few seconds and needs no key.
-The case files are the development set the blocks were tuned against, so their numbers are optimistic; a fresh set of prompts scores lower on recall.
+The case files are the development set the blocks were tuned against, so their numbers are optimistic.
+
+`node tests/discovery-eval.mjs --holdout` scores [`tests/cases/discovery-holdout.jsonl`](../tests/cases/discovery-holdout.jsonl) instead.
+Those 117 prompts were written by an agent that never saw the discovery blocks or the development set.
+The hold-out is reported, never gated and never used for tuning, so it stays an honest estimate.
+On 2026-12-29 it scored precision 96.8 percent (61/63), recall 81.3 percent (61/75) and a false-positive rate of 2.4 percent (1/42).
+Most misses are short questions that name the technology but none of its strong phrases, such as a TypeScript compiler error pasted on its own.
+When a hold-out miss is fixed, move that prompt into the development set and write a fresh replacement for the hold-out.
 
 ## Related
 
