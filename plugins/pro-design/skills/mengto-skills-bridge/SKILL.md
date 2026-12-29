@@ -1,12 +1,12 @@
 ---
 name: mengto-skills-bridge
-description: Bridge to MengTo/Skills, a 130-skill technique library for scroll-driven and immersive web design - cinematic scroll storytelling, GSAP ScrollTrigger and Lenis motion systems, Three.js/WebGL scroll worlds, shader and particle backgrounds, cursor trails, dozens of named style recipes, plus workflow skills such as video-to-superprompt, which turns a screen recording into a prompt. Use when the ask names a scroll story, an immersive effect, a technique or style recipe from this collection, turning a reference video into a prompt, optimizing web animations, or Meng To by name. This is a BRIDGE (not vendored); install via the /pro-core:pro-dev command. build-awwwards-quality-sites (vendored here) is the principles layer, pro-motion's gsap and hyperframes are for hand-written timelines, animate for functional product UI motion.
+description: Bridge to MengTo/Skills, a 310-skill technique library for scroll-driven and immersive web design - cinematic scroll storytelling, GSAP ScrollTrigger and Lenis motion systems, Three.js/WebGL scroll worlds, shader and particle backgrounds, cursor trails, dozens of named style recipes, plus workflow skills such as video-to-superprompt, which turns a screen recording into a prompt. Use when the ask names a scroll story, an immersive effect, a technique or style recipe from this collection, turning a reference video into a prompt, optimizing web animations, or Meng To by name. This is a BRIDGE (not vendored); install via the /pro-core:pro-dev command. build-awwwards-quality-sites (vendored here) is the principles layer, pro-motion's gsap and hyperframes are for hand-written timelines, animate for functional product UI motion.
 ---
 
 # mengto-skills-bridge
 
 This is a **bridge, not a vendored skill.**
-The library is [`MengTo/Skills`](https://github.com/MengTo/Skills) (MIT, copyright 2026 Meng To) - 130 skills across roughly 890 files, laid out as `agent-skills/<group>/<name>/SKILL.md`.
+The library is [`MengTo/Skills`](https://github.com/MengTo/Skills) (MIT, copyright 2026 Meng To) - 310 skills across roughly 2,500 files, laid out as `agent-skills/<group>/<name>/SKILL.md`.
 That tree is **deliberately not copied into this marketplace**.
 pro-design vendors exactly one skill from it, `build-awwwards-quality-sites`, which carries the principles.
 This bridge routes to the rest, which is a technique library: each skill is a concrete recipe for one effect, one layout system, or one workflow.
@@ -70,12 +70,12 @@ The mengto collection is optional: `/pro-core:pro-dev install` and `/pro-core:pr
 
 - `/pro-core:pro-dev check` - report which install names are present and at which scope, and diff against the live upstream skill list.
 - `/pro-core:pro-dev install` - install the collection skills.
-  Installing all 130 is possible and almost never what you want.
+  Installing all 310 is possible and almost never what you want.
 - `/pro-core:pro-dev update` - re-run the install; the newer files replace the older ones in place.
 
 ## Why a bridge, not a fork
 
-130 skills across roughly 890 files is an order of magnitude larger than everything `pro-design` vendors put together, and Meng To adds to it continuously.
+310 skills across roughly 2,500 files is an order of magnitude larger than everything `pro-design` vendors put together, and Meng To adds to it continuously.
 Forking it would drown this plugin's own skills in a catalog nobody loads all of, and it would be stale within weeks.
 The bridge keeps `pro-design` light, keeps the one skill worth vendoring (`build-awwwards-quality-sites`) close at hand, and gives the pro-dev lifecycle a discoverable entry point for the rest.
 

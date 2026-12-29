@@ -599,7 +599,14 @@
         "https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills",
         "-a",
         "claude-code",
-        "-y"
+        "-y",
+        "-s",
+        "next-cache-components-adoption",
+        "next-cache-components-optimizer",
+        "next-partial-prefetching-adoption",
+        "next-partial-prefetching-optimizer",
+        "next-bundle-optimizer",
+        "next-dev-loop"
       ],
       "update": [
         "npx",
@@ -609,13 +616,20 @@
         "https://github.com/vercel/next.js/tree/038bada18562e9fbc3485306c97cfda058c8496e/skills",
         "-a",
         "claude-code",
-        "-y"
+        "-y",
+        "-s",
+        "next-cache-components-adoption",
+        "next-cache-components-optimizer",
+        "next-partial-prefetching-adoption",
+        "next-partial-prefetching-optimizer",
+        "next-bundle-optimizer",
+        "next-dev-loop"
       ],
       "why": "The six official Next.js agent skills from vercel/next.js.",
       "upstream": [
         "gh api 'repos/vercel/next.js/git/trees/canary?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
       ],
-      "note": "Point at the skills/ folder URL, not at vercel/next.js alone: the repo root also holds maintainer skills under .agents/skills/. Pinned to commit 038bada so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from b8e68eb on 2026-12-29. Six skills changed in wording only: installs of companion skills now need consent, browser output is treated as data and agent feedback is disclosed and opt-in. The folder now also holds next-performance (one markdown file that drives the local next experimental-request-insights command); this row has no -s filter, so it installs too."
+      "note": "Point at the skills/ folder URL, not at vercel/next.js alone: the repo root also holds maintainer skills under .agents/skills/. Pinned to commit 038bada so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from b8e68eb on 2026-12-29. Six skills changed in wording only: installs of companion skills now need consent, browser output is treated as data and agent feedback is disclosed and opt-in. The folder also holds next-performance (one markdown file that drives the local next experimental-request-insights command); the row names the six skills with -s, so next-performance is not installed and a later pin move cannot add skills unreviewed. Add it to the -s list and to detect in a reviewed change if wanted."
     },
     {
       "id": "garden",
@@ -767,7 +781,7 @@
       "upstream": [
         "gh api repos/MengTo/Skills/git/trees/HEAD?recursive=1 --jq '.tree[] | select(.path | endswith(\"SKILL.md\")) | .path'"
       ],
-      "note": "Installs the seven notable skills only, not all 130. The repo lays skills out as agent-skills/<group>/<name>/. -s stays last because it consumes every name after it. Pinned to commit e822e1e so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from a5b1d3d on 2026-12-29. The seven installed skill folders are byte-identical and no added SKILL.md reuses their names."
+      "note": "Installs the seven notable skills only, not all 310. The repo lays skills out as agent-skills/<group>/<name>/. -s stays last because it consumes every name after it. Pinned to commit e822e1e so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from a5b1d3d on 2026-12-29. The seven installed skill folders are byte-identical and no added SKILL.md reuses their names."
     },
     {
       "id": "tastemaker",
@@ -859,7 +873,7 @@
       "upstream": [
         "gh api repos/emilkowalski/skills/git/trees/HEAD?recursive=1 --jq '.tree[] | select(.path | endswith(\"SKILL.md\")) | .path'"
       ],
-      "note": "Some of these skills are forked in pro-design (emil-design-eng, animate, apple-design, animation-vocabulary); the external copy is redundant but harmless. Pinned to commit 3ee2f06 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 64eb3de on 2026-12-29. Upstream merged animate, animation-performance, find-animation-opportunities, remove-animations and review-animations into emil-design-eng and improve-animations. It also added fix-layout-shift and ui-research (markdown only, no scripts). The pro-design forks keep their own animate."
+      "note": "Some of these skills are forked in pro-design (emil-design-eng, animate, apple-design, animation-vocabulary); the external copy covers the review, find, remove, interrupt and performance modes of improve-animations plus the rest of the collection, which the pro-design forks do not. Pinned to commit 3ee2f06 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 64eb3de on 2026-12-29. Upstream merged animate, animation-performance, find-animation-opportunities, remove-animations and review-animations into emil-design-eng and improve-animations. It also added fix-layout-shift and ui-research (markdown only, no scripts). The pro-design forks keep their own animate. The skills CLI add and update commands do not remove folders of skills deleted upstream (1.9.0 only prunes in its node_modules sync, and its update command skips deletions when run non-interactively), so installs that predate this pin still hold review-animations, find-animation-opportunities, animation-performance, remove-animations and the old animate. Delete those folders by hand from .claude/skills/ (project) or the user skills folder after the update."
     },
     {
       "id": "jakub",
@@ -906,7 +920,7 @@
       "upstream": [
         "gh api repos/jakubkrehel/skills/git/trees/HEAD?recursive=1 --jq '.tree[] | select(.path | endswith(\"SKILL.md\")) | .path'"
       ],
-      "note": "Install all 11 for full coverage out of interface-review; the three pro-design forks alone leave most domains unreviewed. Pinned to commit 0c1a632 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 672ae44 on 2026-12-29. Upstream added the viewport-audit skill (user-invoked only; its sweep.mjs and measure.js make no network calls and it saves screenshots to the desktop) and edited the other skills' markdown."
+      "note": "Install all 17 for full coverage out of interface-review; the three pro-design forks alone leave most domains unreviewed. Pinned to commit 0c1a632 so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 672ae44 on 2026-12-29. Upstream added the viewport-audit skill (user-invoked only; its sweep.mjs and measure.js make no network calls and it saves screenshots to the desktop, outside the project folder) and edited the other skills' markdown."
     },
     {
       "id": "elaya",
@@ -1320,7 +1334,7 @@
       ],
       "why": "React performance rules and Vercel cost tuning from vercel-labs/agent-skills. vercel-optimize runs authenticated Vercel CLI calls, so the bridge keeps the token in the environment.",
       "upstream": [
-        "gh api 'repos/vercel-labs/agent-skills/git/trees/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
+        "gh api 'repos/vercel-labs/agent-skills/git/trees/18e8440f8e9eebe072fe1617bf19af957e942a97?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
       ],
       "note": "-s filters on the frontmatter name, not the folder name (composition-patterns installs as vercel-composition-patterns). The source is pinned to commit 18e8440 so /pro-core:pro-dev update does not pull new upstream steps unreviewed. Moving the pin rereads the upstream SKILL.md files and updates the folder digest in tests/bridge-install-smoke.mjs. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 1a2c79d on 2026-12-29. Upstream renamed each compiled AGENTS.md to REFERENCE.md and edited the one line that points to it; deploy-to-vercel is byte-identical, so its folder digest in tests/bridge-install-smoke.mjs still holds. Upstream web-design-guidelines now bundles its rules; this row does not install it."
     },
@@ -1369,7 +1383,7 @@
       ],
       "why": "The upstream deploy-to-vercel skill can fire on \"deploy\" prompts without the bridge, may stage with git add . and can fall back to a public temporary deploy; the bridge's rules apply only when the bridge loads. .claude/skills/deploy-to-vercel/ is not to be committed, so /pro-core:pro-dev adds it to the repo's .git/info/exclude.",
       "upstream": [
-        "gh api 'repos/vercel-labs/agent-skills/git/trees/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
+        "gh api 'repos/vercel-labs/agent-skills/git/trees/18e8440f8e9eebe072fe1617bf19af957e942a97?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
       ],
       "note": "-s filters on the frontmatter name, not the folder name (composition-patterns installs as vercel-composition-patterns). The source is pinned to commit 18e8440 so /pro-core:pro-dev update does not pull new upstream steps unreviewed. Moving the pin rereads the upstream SKILL.md files and updates the folder digest in tests/bridge-install-smoke.mjs. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 1a2c79d on 2026-12-29. Upstream renamed each compiled AGENTS.md to REFERENCE.md and edited the one line that points to it; deploy-to-vercel is byte-identical, so its folder digest in tests/bridge-install-smoke.mjs still holds. Upstream web-design-guidelines now bundles its rules; this row does not install it.",
       "gitExclude": [
@@ -1430,7 +1444,7 @@
       ],
       "why": "React composition patterns and view transition guidance from vercel-labs/agent-skills.",
       "upstream": [
-        "gh api 'repos/vercel-labs/agent-skills/git/trees/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
+        "gh api 'repos/vercel-labs/agent-skills/git/trees/18e8440f8e9eebe072fe1617bf19af957e942a97?recursive=1' --jq '.tree[] | select(.path | test(\"^skills/[^/]+/SKILL.md$\")) | .path'"
       ],
       "note": "-s filters on the frontmatter name, not the folder name (composition-patterns installs as vercel-composition-patterns). The source is pinned to commit 18e8440 so /pro-core:pro-dev update does not pull new upstream steps unreviewed. Moving the pin rereads the upstream SKILL.md files and updates the folder digest in tests/bridge-install-smoke.mjs. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 1a2c79d on 2026-12-29. Upstream renamed each compiled AGENTS.md to REFERENCE.md and edited the one line that points to it; deploy-to-vercel is byte-identical, so its folder digest in tests/bridge-install-smoke.mjs still holds. Upstream web-design-guidelines now bundles its rules; this row does not install it."
     },
