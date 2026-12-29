@@ -110,7 +110,8 @@ sys.exit(0)
 
 const QA_FILES = ["qa-do", "qa-start", "playwright-automation", "visual-testing", "api-testing",
   "contract-testing", "test-reliability", "test-strategy", "risk-based-testing", "test-planning",
-  "qa-project-context"].map((n) => `.claude/skills/${n}/SKILL.md`);
+  "qa-project-context", "database-testing", "test-data-management", "performance-testing",
+  "chaos-engineering"].map((n) => `.claude/skills/${n}/SKILL.md`);
 const LAVISH_FILE = ".claude/skills/lavish/SKILL.md";
 const MS = "pro-dev-skillset";
 
