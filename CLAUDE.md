@@ -34,7 +34,7 @@ The loop commands (`/pro-ai-sdlc:intent`, `/pro-ai-sdlc:spec`, `/pro-ai-sdlc:pla
 ## Model selection and delegation
 
 This section is the source of truth for the models and subagents used to develop this repo; [docs/subagents.md](./docs/subagents.md) has the detail.
-In this repo it replaces any broader model split.
+For subagents that develop this repo it replaces the broader default model split; it loosens no approval rule.
 Pick the model for the task and pass `model` as an alias (`opus`, `sonnet`, `haiku`) plus `effort` on every subagent.
 
 - Opus: orchestration, architecture, complex implementation, difficult diagnosis, security-sensitive engineering, synthesis and independent critical review.
@@ -48,7 +48,7 @@ Make a small coherent change directly.
 Delegate substantial independent pieces in parallel, with every independent Agent call in one turn.
 Add an independent review where it adds real assurance.
 
-The `model:` each shipped agent declares in its frontmatter is a product decision for the people who install the plugin, separate from the policy above: read-only researchers on haiku, verifiers, simplifiers and documentation writers on sonnet, reviewers and auditors on opus.
+The `model:` each shipped agent declares in its frontmatter is a product decision for the people who install the plugin, separate from the policy above: the usual pattern is read-only researchers on haiku, verifiers, simplifiers and documentation writers on sonnet and reviewers, auditors and other judgement-heavy specialists on opus. `pro-egm`'s `goldfish-reviewer` declares `inherit` on purpose so it runs on the host's model.
 `pro-ai-sdlc`'s `/pro-ai-sdlc:execute` runs on Opus as the builder and dispatches subagents when a step needs one.
 
 ## The laws

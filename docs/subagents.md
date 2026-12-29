@@ -38,13 +38,5 @@ Don't paste whole files or the conversation into the prompt when a path will do.
 
 ## Model
 
-Choose by task and pass `model` as an alias (`opus`, `sonnet`, `haiku`) plus `effort` on every Agent call, so the choice follows the current model of each tier without a pinned version.
-
-| Model | Use it for |
-|---|---|
-| Opus | Orchestration, architecture, complex implementation, difficult diagnosis, security-sensitive engineering, synthesis and independent critical review |
-| Sonnet | Routine implementation, straightforward coding, plugin development, documentation, fixtures and validation |
-| Haiku | Bounded research, discovery and extraction |
-
-Escalate a piece to Opus when it needs substantial judgement, has significant consequences or carries unresolved ambiguity.
-Fable is never used without the maintainer's explicit approval.
+The task-to-model table, the escalation rule and the Fable rule live only in `CLAUDE.md` under "Model selection and delegation", so there is one copy to change.
+Pass `model` as an alias (`opus`, `sonnet`, `haiku`) plus `effort` on every Agent call, so the choice follows the current model of each tier without a pinned version.
