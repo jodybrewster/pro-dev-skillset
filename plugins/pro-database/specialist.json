@@ -158,11 +158,11 @@
         "why": "a query plan node"
       },
       {
-        "re": "\\bcost=\\d+(?:\\.\\d+)?\\.\\.\\d+",
+        "re": "\\bcost=\\d{1,9}\\.\\d{1,9}\\.\\.\\d{1,9}",
         "why": "EXPLAIN cost output"
       },
       {
-        "re": "\\brows=\\d+ width=\\d+",
+        "re": "\\brows=\\d{1,9} width=\\d{1,9}",
         "why": "EXPLAIN row estimates"
       },
       {
@@ -170,7 +170,7 @@
         "why": "EXPLAIN ANALYZE timings"
       },
       {
-        "re": "\\bnested loop (?:left |inner )?join\\b",
+        "re": "\\bnested loop (?:left |inner |)join\\b",
         "why": "a query plan join"
       }
     ],

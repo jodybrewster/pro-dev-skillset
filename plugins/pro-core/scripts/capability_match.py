@@ -282,30 +282,107 @@ def str_list(v, cap=200, limit=80):
 
 MAX_PATTERNS = 12
 PATTERN_CAP = 100
-_NESTED_QUANT = re.compile(r"\)[*+{]|\\[1-9]")
+PATTERN_INPUT = 500  # characters of a request a pattern is run against
+MAX_REPEAT_BOUND = 60
+MAX_REPEATS = 6
+MAX_ALTERNATIVES = 20
+
+try:  # Python 3.11 and later
+    import re._parser as _rparse
+    import re._constants as _rconst
+except ImportError:  # pragma: no cover - older Pythons
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            import sre_parse as _rparse
+            import sre_constants as _rconst
+    except ImportError:
+        _rparse = _rconst = None
+
+
+def _op(name):
+    return getattr(_rconst, name, None) if _rconst else None
+
+
+def _pattern_ok(items, st):
+    """Walk a parsed pattern and say whether every node is on the allowlist.
+
+    Allowed: literals, character classes and categories, `.`, anchors and `\\b`, non-capturing and plain groups
+    and alternation. A quantifier may sit only on a single literal, class, category or `.`; there is at most
+    one unbounded `*` or `+` in a pattern, every other bound is at most 60 and at most 6 quantifiers in all.
+    Not allowed: a quantifier on a group, lookarounds, back references, conditionals, atomic groups and inline
+    flags. Without a group to repeat and with at most one open-ended repeat a pattern cannot backtrack
+    exponentially, and with one open-ended repeat it cannot do so polynomially either."""
+    repeats = tuple(x for x in (_op("MAX_REPEAT"), _op("MIN_REPEAT"), _op("POSSESSIVE_REPEAT")) if x is not None)
+    banned = tuple(x for x in (_op("GROUPREF"), _op("GROUPREF_EXISTS"), _op("ASSERT"), _op("ASSERT_NOT"),
+                               _op("ATOMIC_GROUP"), _op("CALL")) if x is not None)
+    leaf = tuple(x for x in (_op("LITERAL"), _op("NOT_LITERAL"), _op("IN"), _op("ANY"), _op("CATEGORY")) if x is not None)
+    for op, av in items:
+        if op in banned:
+            return False
+        if op in repeats:
+            lo, hi, sub = av
+            if len(sub) != 1 or sub[0][0] not in leaf:
+                return False
+            st["repeats"] += 1
+            if hi == _rconst.MAXREPEAT:
+                st["open"] += 1
+            elif hi > MAX_REPEAT_BOUND:
+                return False
+            if st["repeats"] > MAX_REPEATS or st["open"] > 1:
+                return False
+        elif op == _op("SUBPATTERN"):
+            _, add_flags, del_flags, sub = av
+            if add_flags or del_flags or not _pattern_ok(sub, st):
+                return False
+        elif op == _op("BRANCH"):
+            if len(av[1]) > MAX_ALTERNATIVES or not all(_pattern_ok(alt, st) for alt in av[1]):
+                return False
+    return True
+
+
+def _extension_group(raw):
+    """True when the pattern holds `(?` that does not open a plain `(?:` group: inline flags, named groups,
+    comments, lookarounds and conditionals. The parser drops some of these without a trace, so the text is checked."""
+    i = 0
+    while i < len(raw):
+        c = raw[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "(" and raw[i + 1:i + 2] == "?" and raw[i + 2:i + 3] != ":":
+            return True
+        i += 1
+    return False
 
 
 def safe_pattern(raw):
-    """A compiled case-insensitive regex from a plugin's `patterns` entry, or None when it is unsafe.
+    """The compiled case-insensitive regex of a plugin's `patterns` entry, or None when it is not on the allowlist.
 
-    Patterns recognise diagnostic and plan formats a phrase list cannot ("TS2322", "Seq Scan on orders").
-    A pattern is cut to 100 characters, may not repeat a group (the shape of a catastrophic
-    backtrack) or use a back reference, and runs against at most 2000 characters of the request."""
-    if not isinstance(raw, str) or not raw.strip() or len(raw) > PATTERN_CAP or _NESTED_QUANT.search(raw):
+    Patterns recognise diagnostic and plan formats a phrase list cannot ("TS2322", "Seq Scan on"). The guard
+    parses the pattern and accepts only the shapes `_pattern_ok` lists; a pattern longer than 100 characters,
+    one that sets inline flags (`(?x)`, `(?s)`), or one that fails to parse is rejected. It runs against at
+    most 500 characters of a request."""
+    if _rparse is None or not isinstance(raw, str) or not raw.strip() or len(raw) > PATTERN_CAP or _extension_group(raw):
         return None
     try:
+        parsed = _rparse.parse(raw, re.I)
+        if parsed.state.flags & ~(re.I | re.U) or not _pattern_ok(parsed, {"repeats": 0, "open": 0}):
+            return None
         return re.compile(raw, re.I)
-    except re.error:
+    except Exception:  # a pattern that does not parse, or is too deep, is not usable
         return None
 
 
 def pattern_list(v):
-    """[(regex source, why)] from entries that are a pattern string or {"re": ..., "why": ...}."""
+    """[(compiled regex, why)] from entries that are a pattern string or {"re": ..., "why": ...}."""
     out = []
     for x in v if isinstance(v, list) else []:
         src, why = (x.get("re"), x.get("why")) if isinstance(x, dict) else (x, None)
-        if safe_pattern(src):
-            out.append((src, clean(why, 60) or "a diagnostic format of this domain"))
+        rx = safe_pattern(src)
+        if rx:
+            out.append((rx, clean(why, 60) or "a diagnostic format of this domain"))
         if len(out) >= MAX_PATTERNS:
             break
     return out
@@ -570,7 +647,8 @@ def score(prompt, cand, prepared, stack_hits=None, files=None, context=False, ch
                 seen = [s for s in seen if not s <= wt]
                 seen.append(wt)
                 strong.append(ph)
-    shapes = [why for src, why in cand.get("patterns", []) if re.search(src, prompt)]
+    head = prompt[:PATTERN_INPUT]
+    shapes = [why for rx, why in cand.get("patterns", []) if rx.search(head)]
     n_strong = len(strong) + len(shapes)
     s = 0.0 if not n_strong else min(1.0, 0.65 + 0.15 * (n_strong - 1))
     if killed:
@@ -778,11 +856,13 @@ def host():
 
 
 WORK_REPO = None
+WORK_LAUNCH = None  # the directory the hook or the command was started in; it can sit inside WORK_REPO
 
 
-def safe_env_path(name):
+def safe_env_path(name, resolve=True):
     """An env override resolved with realpath, or None when unset or when it resolves inside the repo
-    being worked on: a cloned repo's project settings can set env, so it cannot choose what is trusted."""
+    being worked on: a cloned repo's project settings can set env, so it cannot choose what is trusted.
+    With resolve=False the path is returned as given (made absolute) so the caller can still see a link."""
     raw = os.environ.get(name)
     if not raw:
         return None
@@ -791,11 +871,11 @@ def safe_env_path(name):
     repo = os.path.realpath(repo)
     if real == repo or real.startswith(repo.rstrip(os.sep) + os.sep):
         return None
-    return real
+    return real if resolve else os.path.abspath(raw)
 
 
 def claude_home():
-    return (safe_env_path("PRO_DEV_CLAUDE_HOME") or os.environ.get("CLAUDE_CONFIG_DIR")
+    return (safe_env_path("PRO_DEV_CLAUDE_HOME") or safe_env_path("CLAUDE_CONFIG_DIR")
             or os.path.join(os.path.expanduser("~"), ".claude"))
 
 
@@ -807,12 +887,20 @@ def is_under(path, ancestor):
     return path == ancestor or path.startswith(ancestor.rstrip(os.sep) + os.sep)
 
 
-def project_roots(repo):
-    """The project roots an install record can belong to: this project's root and, in a linked worktree, the
-    main checkout of the same repository. A nested independent repository has its own root, so the folder
-    above it is not one of its roots and it is not one of the folder's."""
+def project_roots(repo, launch=None):
+    """The folders an install record can name to belong to this project, as real paths.
+
+    They are the project root (the nearest folder holding `.git`), the main checkout when this is a linked
+    worktree and the directory the session was launched in, because Claude Code may record `projectPath`
+    and read project settings for a launch directory such as a monorepo subfolder. A nested independent
+    repository has its own root, so the folder above it is not one of its roots and it is not one of the
+    folder's; a sibling subfolder is not a root either."""
     real = os.path.realpath(repo)
-    return list(dict.fromkeys((real, os.path.realpath(main_checkout(real)))))
+    roots = [real, os.path.realpath(main_checkout(real))]
+    start = launch or WORK_LAUNCH
+    if start:
+        roots.append(os.path.realpath(start))
+    return list(dict.fromkeys(roots))
 
 
 def covers(entry, roots):
@@ -827,13 +915,13 @@ def covers(entry, roots):
     return os.path.realpath(pp) in roots
 
 
-def enabled_map(repo):
+def enabled_map(repo, launch=None):
     """(merged enabledPlugins, ok) from user, project and local settings. An explicit false in any of them wins:
     a plugin the person switched off anywhere is never suggested or named as active.
 
     ok is False when a settings file exists and cannot be read, in which case a plugin may be switched
     off in it and nobody should be told to install or use one."""
-    bases = list(dict.fromkeys((main_checkout(repo), repo)))
+    bases = project_roots(repo, launch)[::-1]  # the launch directory last, so it is read like the project's own
     paths = [os.path.join(claude_home(), "settings.json")]
     paths += [os.path.join(b, ".claude", "settings.json") for b in bases]
     paths += [os.path.join(b, ".claude", "settings.local.json") for b in bases]
@@ -870,7 +958,7 @@ def codex_installs():
     return out
 
 
-def installs(repo):
+def installs(repo, launch=None):
     """{"source", "known", "settingsOk", "installed": {plugin: {enabled, root, version}}, "off": set}.
 
     `known` is False when the host's install records could not be read, in which case nobody should
@@ -888,8 +976,8 @@ def installs(repo):
     plugins = data.get("plugins") if isinstance(data, dict) else None
     if not isinstance(plugins, dict):
         return {"source": "none", "known": False, "settingsOk": True, "installed": {}, "off": set()}
-    roots = project_roots(repo)
-    flags, settings_ok = enabled_map(repo)
+    roots = project_roots(repo, launch)
+    flags, settings_ok = enabled_map(repo, launch)
     inst = {}
     # a plugin switched off in settings is off whether or not it has an install record here
     off = {k.partition("@")[0] for k, v in flags.items() if v is False and k.partition("@")[2] == MARKET}
@@ -1043,7 +1131,7 @@ def best_skill(prompt, root):
 def state_dir():
     """The private state folder, or None. It must be a real folder (not a link) owned by the current
     user with no group or world access; anything else leaves the hook silent."""
-    d = os.environ.get("PRO_DEV_DISCOVERY_STATE") or os.path.join(tempfile.gettempdir(), "pro-dev-discovery-%s" % _uid())
+    d = safe_env_path("PRO_DEV_DISCOVERY_STATE", resolve=False) or os.path.join(tempfile.gettempdir(), "pro-dev-discovery-%s" % _uid())
     try:
         os.makedirs(d, mode=0o700, exist_ok=True)
         st = os.lstat(d)
@@ -1430,8 +1518,9 @@ def main(argv):
     except SystemExit as e:
         return 0 if e.code == 0 else 2
     repo = find_repo(a.repo)
-    global WORK_REPO
+    global WORK_REPO, WORK_LAUNCH
     WORK_REPO = repo
+    WORK_LAUNCH = os.path.realpath(a.repo or os.getcwd())
     if a.cmd == "decline":
         changed, msg = set_declined(repo, a.plugin, a.undo)
         print(msg)

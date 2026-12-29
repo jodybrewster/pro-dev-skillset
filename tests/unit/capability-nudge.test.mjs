@@ -773,7 +773,7 @@ test("the subject lasts three prompts, survives acknowledgements and then expire
   assert.equal(hook(b, PART, "e2"), null, "four prompts later the subject has expired");
 });
 
-test("context never overrides a disabled or declined plugin, nor an installed one that was not active at the start", { skip }, () => {
+test("context never overrides a disabled or declined plugin", { skip }, () => {
   const off = world({ off: ["pro-database"] });
   hook(off, PG, "x1", HOLD);
   assert.equal(hook(off, PART, "x1"), null);
@@ -811,6 +811,7 @@ function installedAt(w, cwd, records, extra = {}) {
   const r = spawnSync("python3", ["-c", `import importlib.util, json, os, sys
 spec = importlib.util.spec_from_file_location("cm", ${JSON.stringify(MATCH)})
 cm = importlib.util.module_from_spec(spec); spec.loader.exec_module(cm)
+cm.WORK_LAUNCH = os.path.realpath(os.getcwd())
 inst = cm.installs(cm.find_repo(os.getcwd()))
 print(json.dumps({"installed": sorted(inst["installed"]), "enabled": {k: v["enabled"] for k, v in inst["installed"].items()}, "off": sorted(inst["off"])}))`],
     { cwd, encoding: "utf8", env: cleanEnv({ ...w.env, ...extra }) });
@@ -956,16 +957,18 @@ test("a soft noun is a chore object only outside a schema: a text column or a ty
   assert.deepEqual(top(w, "Add an index on the comments table to speed up the slow query."), ["pro-database"]);
 });
 
-test("the chore rule is off for long documents scored by the design loop", { skip }, () => {
+test("the chore rule applies to prompts and is off for the long documents the design loop scores", { skip }, () => {
   const out = pyEval(`
-import importlib.util, json, os
+import os
 os.environ["PRO_DEV_DISCOVERY_CATALOG"] = ${JSON.stringify(CATALOG)}
 cands = m.catalog_candidates(None)[0]
 c = next(x for x in cands if x["plugin"] == "pro-database")
 prep = m.prepare([c])
-text = "Fix the schema so the deadlock between the two transactions stops. Add a comment to the isolation level choice."
-print(json.dumps([m.score(text, c, prep)[2]["chore"], m.score(text, c, prep, chore_check=False)[2]["chore"]]))`);
-  assert.deepEqual(out, [false, false]);
+doc = "Change the Postgres retention wording: the nightly archive job and the billing exports keep two years of rows."
+stack = ["**/*.sql"]
+conf, why, sig = m.score_document(doc, c, prep, stack)
+print(json.dumps([m.score(doc, c, prep, stack)[2]["chore"], m.score(doc, c, prep, stack, chore_check=False)[2]["chore"], conf >= 0.62, sig]))`);
+  assert.deepEqual(out, [true, false, true, 2], "a chore as a prompt, not as a document: the name and the SQL files are two signals");
 });
 
 // ---------- vocabulary tier ----------
@@ -1011,4 +1014,176 @@ test("discovery-vocab proposes candidates from a plugin's own files and skips wh
   const known = new Set([...block.strong, ...block.weak, ...block.terms].map((t) => t.toLowerCase()));
   assert.ok(terms.every((t) => !known.has(t)), "a term the block already lists is not proposed again");
   assert.equal(spawnSync("node", [join(ROOT, "tests", "discovery-vocab.mjs"), "--bogus"], { encoding: "utf8" }).status, 2);
+});
+
+// ---------- review fixes ----------
+
+const shippedPatterns = () => pyEval(`
+import glob, os
+out = []
+for f in sorted(glob.glob(os.path.join(${JSON.stringify(ROOT)}, "plugins", "*", "specialist.json")) + glob.glob(os.path.join(${JSON.stringify(ROOT)}, "plugins", "*", "discovery.json"))):
+    d = json.load(open(f)).get("discovery") or {}
+    declared = d.get("patterns") or []
+    cand = m.normalize_discovery(d)
+    out.append({"file": os.path.relpath(f, ${JSON.stringify(ROOT)}), "declared": len(declared), "kept": len(cand["patterns"]) if cand else 0,
+                "sources": [rx.pattern for rx, why in (cand["patterns"] if cand else [])]})
+print(json.dumps(out))`);
+
+test("the pattern guard is an allowlist: the known bypasses are rejected", { skip }, () => {
+  const bad = ["(?x)(a+) +$", "(?x)(a|a) *$", "\\d*\\d*\\d*x", "\\w*\\w*\\w*\\w*!", "(a+)+$", "(a|b)*c", "(?i)abc", "(?i:abc)", "a(?=b)", "a(?!b)", "(?<=a)b", "(a)\\1", "a{1,100}", "a{2,}b{2,}", "x" + "y".repeat(120), "(", "", "(?P<n>a)", "(?#c)a", "(?>a+)", "a*b+", "[a-z]+ [0-9]+", "(?:ab)+"];
+  const good = ["\\bTS\\d{4}\\b", "Seq Scan on", "cost=\\d{1,9}\\.\\d{1,9}", "(?:seq|index) scan on\\b", "\\bAADSTS\\d{4,7}\\b", "error: Incompatible (?:types|return value type)", "exit code 137", "\\bobject is possibly '?(?:null|undefined)'?"];
+  const out = pyEval(`print(json.dumps([[bool(m.safe_pattern(x)) for x in json.loads(${JSON.stringify(JSON.stringify(bad))})], [bool(m.safe_pattern(x)) for x in json.loads(${JSON.stringify(JSON.stringify(good))})]]))`);
+  assert.deepEqual(out[0].map((ok, i) => ok ? bad[i] : null).filter(Boolean), [], "rejected");
+  assert.deepEqual(out[1].map((ok, i) => ok ? null : good[i]).filter(Boolean), [], "accepted");
+});
+
+test("every shipped pattern passes the guard and costs under 20 ms on adversarial 2000-character input", { skip }, () => {
+  const rows = shippedPatterns();
+  const total = rows.reduce((n, r) => n + r.declared, 0);
+  assert.ok(total >= 10, `expected shipped patterns, got ${total}`);
+  for (const r of rows) assert.equal(r.kept, r.declared, `${r.file}: the guard dropped a shipped pattern`);
+  const worst = pyEval(`
+import glob, os, re, time
+shapes = []
+for f in glob.glob(os.path.join(${JSON.stringify(ROOT)}, "plugins", "*", "specialist.json")) + glob.glob(os.path.join(${JSON.stringify(ROOT)}, "plugins", "*", "discovery.json")):
+    d = m.normalize_discovery((json.load(open(f)).get("discovery") or {}))
+    shapes += [rx for rx, why in (d["patterns"] if d else [])]
+slowest = 0.0
+for rx in shapes:
+    lits = " ".join(re.findall(r"[A-Za-z0-9=:.'\\-]{2,}", re.sub(r"\\\\.|\\[[^\\]]*\\]|\\{[^}]*\\}", " ", rx.pattern))) or "x"
+    inputs = ["a" * 2000, "1" * 2000, " " * 2000, ("a1 _-." * 400)[:2000], (lits + " ") * (2000 // (len(lits) + 1) + 1), ("1" * 7 + "." ) * 250, ("TS" + "1" * 3) * 400]
+    for text in inputs:
+        text = text[:2000]
+        best = min((lambda t0: (rx.search(text), time.perf_counter() - t0)[1])(time.perf_counter()) for _ in range(3))
+        slowest = max(slowest, best)
+print(json.dumps([len(shapes), slowest]))`);
+  assert.ok(worst[0] === total, `${worst[0]} compiled of ${total}`);
+  assert.ok(worst[1] < 0.02, `slowest pattern search took ${(worst[1] * 1000).toFixed(1)} ms`);
+});
+
+test("patterns match case-insensitively through the compiled object", { skip }, () => {
+  const w = world();
+  for (const [p, plugin] of [["Exit code 137 on the worker pod", "pro-platform"], ["the pod is stuck in crashloopbackoff", "pro-platform"], ["error ts2322 in the build", "pro-typescript"], ["aadsts50058 on sign in", "pro-azure"]]) {
+    const r = suggest(w, p).results.find((x) => x.plugin === plugin);
+    assert.ok(r && /looks like/.test(r.reason), `${p}: ${JSON.stringify(r)}`);
+  }
+});
+
+test("a pending entry keeps its session key so one session can dismiss without touching another", { skip }, () => {
+  const w = world();
+  const azure = "Our Azure Function cannot reach the storage account after we added a private endpoint.";
+  const noteA = hook(w, azure, "A");
+  const keyA = (noteA.match(/dismiss pro-azure --session ([0-9a-f]{16})/) || [])[1];
+  assert.ok(keyA);
+  assert.ok(hook(w, "Set up Entra ID single sign-on for the internal portal.", "B"));
+  const both = JSON.parse(readFileSync(pendingFile(w, "pro-azure"), "utf8")).entries;
+  assert.equal(both.length, 2);
+  assert.ok(both.every((e) => /^[0-9a-f]{16}$/.test(e.key || "")), "every entry carries its key");
+  const r = match(w, ["dismiss", "pro-azure", "--session", keyA, "--repo", w.repo]);
+  assert.equal(r.code, 0, r.err);
+  const left = JSON.parse(readFileSync(pendingFile(w, "pro-azure"), "utf8")).entries;
+  assert.equal(left.length, 1);
+  assert.match(left[0].excerpt, /Entra ID/, "the other session's entry is kept");
+  // a wait note rewrites the file: the keys survive that too
+  install(w, "pro-azure");
+  hook(w, "carry on", "B");
+  assert.ok(JSON.parse(readFileSync(pendingFile(w, "pro-azure"), "utf8")).entries.every((e) => /^[0-9a-f]{16}$/.test(e.key || "")));
+});
+
+test("a dismissal made before any suggestion holds for the session", { skip }, () => {
+  const w = world();
+  const key = pyEval(`print(json.dumps(m.session_key(m.find_repo(${JSON.stringify(w.repo)}), "pre")))`);
+  assert.equal(match(w, ["dismiss", "pro-database", "--session", key, "--repo", w.repo]).code, 0);
+  assert.equal(hook(w, PROMPTS.database, "pre"), null, "dismissed before it was ever suggested");
+  assert.ok(hook(w, PROMPTS.database, "pre2"), "another session is not affected");
+});
+
+test("PRO_DEV_DISCOVERY_MAX takes a whole number and floors a fraction", { skip }, () => {
+  const w = world();
+  const env = { PRO_DEV_DISCOVERY_MAX: "2.5" };
+  assert.ok(hook(w, PROMPTS.azure, "m1", env));
+  for (const c of CHORES.slice(0, 3)) hook(w, c, "m1", env);
+  assert.ok(hook(w, PROMPTS.python, "m1", env));
+  for (const c of CHORES.slice(0, 3)) hook(w, c, "m1", env);
+  assert.equal(hook(w, PROMPTS.mobile, "m1", env), null, "a cap of 2.5 is a cap of 2");
+});
+
+test("the Claude home and the state folder are ignored when they sit inside the repository", { skip }, () => {
+  const w = world();
+  const inside = join(w.repo, "cfg");
+  write(join(inside, "settings.json"), JSON.stringify({ enabledPlugins: { [`pro-database@${MKT}`]: false } }));
+  const out = pyEval(`m.WORK_REPO = ${JSON.stringify(w.repo)}
+print(json.dumps([m.claude_home().startswith(${JSON.stringify(inside)}), m.state_dir().startswith(${JSON.stringify(w.repo)})]))`,
+  { CLAUDE_CONFIG_DIR: inside, PRO_DEV_CLAUDE_HOME: "", PRO_DEV_DISCOVERY_STATE: join(w.repo, "state-in-repo"), TMPDIR: join(w.base, "tmpx") });
+  assert.deepEqual(out, [false, false]);
+  assert.equal(existsSync(join(w.repo, "state-in-repo")), false, "nothing is created inside the repository");
+});
+
+// ---------- context yields to a real match; the launch directory is a root ----------
+
+test("a follow-up carried by the subject does not refresh it, and the subject yields to a plugin that clears the floor alone", { skip }, () => {
+  const w = world();
+  hook(w, PG, "cx", HOLD);
+  const turnOf = () => JSON.parse(readFileSync(sessionFile(w)[0], "utf8")).ctx.turn;
+  assert.equal(turnOf(), 1);
+  assert.equal(noteFor(hook(w, PART, "cx")), "pro-database", "carried by the subject");
+  assert.equal(turnOf(), 1, "a match that leads only because of the subject does not restart its window");
+  hook(w, PG, "cx", HOLD);
+  assert.equal(turnOf(), 3, "a clear direct match does");
+  const w2 = world();
+  hook(w2, PG, "cy", HOLD);
+  const azure = hook(w2, "Should the paired region and the availability zone setup partition it by customer or month?", "cy");
+  assert.equal(noteFor(azure), "pro-azure", "Azure clears the floor alone, so the database subject takes nothing from it");
+});
+
+function monorepo(w) {
+  const mono = repoAt(join(w.base, "mono"));
+  for (const d of ["packages/app", "packages/other"]) mkdirSync(join(mono, d), { recursive: true });
+  return { mono, app: join(mono, "packages", "app"), other: join(mono, "packages", "other") };
+}
+
+test("scope: the launch directory is a root, so a monorepo subfolder install counts there and a sibling's does not", { skip }, () => {
+  const w = world();
+  const { mono, app, other } = monorepo(w);
+  assert.deepEqual(installedAt(w, app, [{ scope: "project", projectPath: app }]).installed, ["pro-database"], "recorded for the launch folder");
+  assert.deepEqual(installedAt(w, app, [{ scope: "project", projectPath: mono }]).installed, ["pro-database"], "recorded for the repository root");
+  assert.deepEqual(installedAt(w, app, [{ scope: "local", projectPath: app }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, app, [{ scope: "project", projectPath: other }]).installed, [], "a sibling subfolder does not count");
+  assert.deepEqual(installedAt(w, app, [{ scope: "project", projectPath: join(mono, "packages") }]).installed, [], "nor does their parent folder");
+  assert.deepEqual(installedAt(w, mono, [{ scope: "project", projectPath: app }]).installed, [], "an install for a subfolder does not count at the root");
+});
+
+test("scope: a disable in the launch directory's settings is honoured and one elsewhere in the repository is not read", { skip }, () => {
+  const w = world();
+  const { mono, app, other } = monorepo(w);
+  const key = `pro-database@${MKT}`;
+  const rec = [{ scope: "user" }];
+  write(join(app, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  assert.equal(installedAt(w, app, rec).enabled["pro-database"], false, "launched where the disable is");
+  assert.deepEqual(installedAt(w, app, rec).off, ["pro-database"]);
+  assert.equal(installedAt(w, mono, rec).enabled["pro-database"], true, "launched at the root, the subfolder's file is not read");
+  assert.equal(installedAt(w, other, rec).enabled["pro-database"], true);
+  write(join(app, ".claude", "settings.local.json"), JSON.stringify({ enabledPlugins: { [key]: false } }));
+  spawnSync("rm", ["-f", join(app, ".claude", "settings.json")]);
+  assert.equal(installedAt(w, app, rec).enabled["pro-database"], false, "settings.local.json counts too");
+});
+
+test("scope: nested independent repositories do not leak through a launch directory either", { skip }, () => {
+  const w = world();
+  const parent = repoAt(join(w.base, "parent2"));
+  const child = repoAt(join(parent, "packages", "child"));
+  mkdirSync(join(child, "src"), { recursive: true });
+  assert.deepEqual(installedAt(w, join(child, "src"), [{ scope: "project", projectPath: parent }]).installed, []);
+  assert.deepEqual(installedAt(w, join(child, "src"), [{ scope: "project", projectPath: child }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, join(child, "src"), [{ scope: "project", projectPath: join(child, "src") }]).installed, ["pro-database"]);
+  assert.deepEqual(installedAt(w, parent, [{ scope: "project", projectPath: join(child, "src") }]).installed, []);
+});
+
+test("scope: the hook counts an install recorded for the launch folder", { skip }, () => {
+  const w = world();
+  const { app } = monorepo(w);
+  write(join(w.plugins, "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { [`pro-database@${MKT}`]: [{ scope: "project", projectPath: app, version: "1", installPath: join(CATALOG, "plugins", "pro-database") }] } }));
+  const run = (cwd) => spawnSync("python3", [NUDGE], { input: JSON.stringify({ prompt: "Why is this query so slow?", cwd, session_id: "ln-" + cwd.length }), encoding: "utf8", env: cleanEnv({ ...w.env, PRO_DEV_DISCOVERY_FILES: "[]" }) }).stdout;
+  assert.match(run(app), /is installed and enabled/);
+  assert.match(run(join(app, "..", "other")), /and is not installed in this project/);
 });

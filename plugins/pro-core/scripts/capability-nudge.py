@@ -97,10 +97,10 @@ def env_count(name, config_value, fallback, lo=0):
     raw = (os.environ.get(name) or "").strip()
     if raw:
         try:
-            v = int(raw)
+            v = int(float(raw))  # a fraction floors: 2.5 is 2
             if v >= lo:
                 return v
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
     return config_value if config_value is not None and config_value >= lo else fallback
 
@@ -152,7 +152,7 @@ def pending_name(repo_key, plugin):
 
 
 def read_pending(cm, path, plugin, now):
-    """The entries of a pending note that are still fresh: {session, excerpt, ts, noted}, oldest first."""
+    """The entries of a pending note that are still fresh: {session, key, excerpt, ts, noted}, oldest first."""
     raw = load_json(path)
     entries = raw.get("entries") if raw.get("plugin") == plugin and isinstance(raw.get("entries"), list) else []
     out = []
@@ -165,8 +165,11 @@ def read_pending(cm, path, plugin, now):
             continue
         if now - ts > PENDING_TTL:
             continue
-        out.append({"session": e["session"][:200], "excerpt": excerpt(cm, e.get("excerpt") if isinstance(e.get("excerpt"), str) else ""),
-                    "ts": ts, "noted": e.get("noted") is True})
+        entry = {"session": e["session"][:200], "excerpt": excerpt(cm, e.get("excerpt") if isinstance(e.get("excerpt"), str) else ""),
+                 "ts": ts, "noted": e.get("noted") is True}
+        if isinstance(e.get("key"), str) and cm.SESSION_KEY_RE.fullmatch(e["key"]):
+            entry["key"] = e["key"]  # lets `dismiss` find this session's entry; kept when another session rewrites the file
+        out.append(entry)
     return out[-MAX_ENTRIES:]
 
 
@@ -223,7 +226,8 @@ def first_sight(cm, state, inst, now):
     started = []
     if inst["known"] and inst.get("settingsOk", True):
         started = sorted(n for n, r in inst["installed"].items() if r["enabled"] and n not in inst["off"])
-    return {"first_seen": now, "started": started, "suggested": {}, "nudged": {}, "dismissed": {}, "turn": 0, "notes": []}, True
+    earlier = state.get("dismissed") if isinstance(state.get("dismissed"), dict) else {}  # a "not now" can come first
+    return {"first_seen": now, "started": started, "suggested": {}, "nudged": {}, "dismissed": dict(earlier), "turn": 0, "notes": []}, True
 
 
 def run(payload):
@@ -239,7 +243,9 @@ def run(payload):
         return None
 
     cwd = payload.get("cwd")
-    repo = cm.find_repo(cwd if isinstance(cwd, str) and cwd else os.getcwd())
+    launch = cwd if isinstance(cwd, str) and cwd else os.getcwd()
+    repo = cm.find_repo(launch)
+    cm.WORK_REPO, cm.WORK_LAUNCH = repo, os.path.realpath(launch)
     enabled, declined = cm.discovery_config(repo)
     if not enabled:
         return None
@@ -319,34 +325,37 @@ def run(payload):
     if not trivial and inst["known"]:
         hits = cm.stack_matches(repo, cands)
         prepared = cm.prepare(cands)
-        ranked = cm.rank(stripped, cands, hits, floor=0.0, context={ctx_plugin} if ctx_plugin else None, prepared=prepared)
-        top = ranked[0] if ranked else None
-        second = ranked[1]["rank"] if len(ranked) > 1 else 0.0
-        led = bool(top) and top["rank"] - second >= MARGIN
+        settings = cm.discovery_settings(repo)
+        floor = env_number("PRO_DEV_DISCOVERY_MIN", cm.FLOOR_INSTALL)
+        direct = cm.rank(stripped, cands, hits, floor=0.0, prepared=prepared)
 
-        # the subject of this prompt: remembered for a few turns, dropped when the subject clearly changes
-        if led and top["confidence"] >= DOMAIN_MIN:
-            ctx_next = {"plugin": top["plugin"], "turn": turn}
+        # the subject of this prompt comes from what the prompt says on its own: a clear match sets it and
+        # refreshes it, a clear change of subject drops it, a vague follow-up leaves it to expire after a few turns
+        d_top = direct[0] if direct else None
+        d_second = direct[1]["rank"] if len(direct) > 1 else 0.0
+        if d_top and d_top["rank"] - d_second >= MARGIN and d_top["confidence"] >= DOMAIN_MIN:
+            state["ctx"] = {"plugin": d_top["plugin"], "turn": turn}
         elif ctx_plugin:
-            mine = next((r for r in ranked if r["plugin"] == ctx_plugin), None)
+            mine = next((r for r in direct if r["plugin"] == ctx_plugin), None)
             # a coding chore or a request nearer a negative, with none of the domain's own words, is a new subject;
             # an acknowledgement or a vague follow-up is not
             gone = (mine is not None and not mine["parts"]["weakHits"] and not cm.is_chatter(stripped, prepared)
                     and (mine["parts"]["whole_negative"] or cm.is_ordinary_chore(stripped, prepared)))
-            ctx_next = None if gone else {"plugin": ctx_plugin, "turn": ctx["turn"]}
-        else:
-            ctx_next = None
-        if ctx_next:
-            state["ctx"] = ctx_next
-            ctx_plugin = ctx_next["plugin"]
+            if gone:
+                state.pop("ctx", None)
         else:
             state.pop("ctx", None)
-            ctx_plugin = None
+
+        # the subject helps an ambiguous follow-up only when no plugin clears the floor on its own
+        ranked = direct
+        if ctx_plugin and not any(r["confidence"] >= floor for r in direct):
+            ranked = cm.rank(stripped, cands, hits, floor=0.0, context={ctx_plugin}, prepared=prepared)
+        top = ranked[0] if ranked else None
+        second = ranked[1]["rank"] if len(ranked) > 1 else 0.0
+        led = bool(top) and top["rank"] - second >= MARGIN
 
         if led:
             c = by[top["plugin"]]
-            settings = cm.discovery_settings(repo)
-            floor = env_number("PRO_DEV_DISCOVERY_MIN", cm.FLOOR_INSTALL)
             cap = env_count("PRO_DEV_DISCOVERY_MAX", settings["max"], None)
             budget = env_count("PRO_DEV_DISCOVERY_NOTES", settings["notes"], DEFAULT_NOTES)
             window = env_count("PRO_DEV_DISCOVERY_WINDOW", settings["window"], DEFAULT_WINDOW, lo=1)
