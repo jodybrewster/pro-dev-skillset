@@ -461,3 +461,38 @@ print(json.dumps([s.clean("a\\u202ab\\u00adc\\ue000d\\u2028e\`f", 50), bool(s.NA
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), ["a b c d e f", false]);
 });
+
+for (const [domain, design, file, change] of [
+  ["marketing", "Calculate campaign ROAS by channel and compare ad spend.", "reports/campaigns.csv", "campaign,spend\nA,30\n"],
+  ["tanstack", "Scope TanStack Query query keys per tenant.", "src/orders.ts", "import { useQuery } from '@tanstack/react-query';\nuseQuery({queryKey: ['orders']});\n"],
+]) {
+  test(`shipped ${domain} reviewer joins EGM design and diff only when relevant`, { skip }, t => {
+    const w = world({});
+    t.after(() => rmSync(w.base, { recursive: true, force: true }));
+    const installs = {};
+    for (const name of ["pro-marketing", "pro-tanstack"]) {
+      installs[`${name}@${MKT}`] = [{ scope: "user", installPath: join(ROOT, "plugins", name) }];
+    }
+    write(join(w.env.PRO_DEV_PLUGINS_ROOT, "installed_plugins.json"), JSON.stringify({ version: 2, plugins: installs }));
+    const select = (...args) => {
+      const result = run(["select", "--repo", w.repo, ...args], w.env, w.repo);
+      assert.equal(result.code, 0, result.err);
+      return result.out.selected.map(s => s.dispatch);
+    };
+    const expected = [`pro-${domain}:${domain}-reviewer`];
+    gitRepo(w.repo);
+    write(join(w.repo, "design.md"), design);
+    assert.deepEqual(select("--stage", "design", "--target", "design.md"), expected);
+    write(join(w.repo, "design.md"), "Adjust the dashboard query button padding and the campaign title color.");
+    assert.deepEqual(select("--stage", "design", "--target", "design.md"), []);
+    const adjacent = domain === "marketing"
+      ? "Change analytics attribution window label to sentence case."
+      : "import {useQuery,useMutation} from '@apollo/client';";
+    write(join(w.repo, "design.md"), adjacent);
+    assert.deepEqual(select("--stage", "design", "--target", "design.md"), []);
+    commit(w.repo, { [file]: change });
+    assert.deepEqual(select("--stage", "review", "--base", "main"), expected);
+    write(join(w.repo, ".claude/settings.json"), JSON.stringify({ enabledPlugins: { [`pro-${domain}@${MKT}`]: false } }));
+    assert.deepEqual(select("--stage", "review", "--base", "main"), []);
+  });
+}

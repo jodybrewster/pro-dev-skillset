@@ -235,3 +235,5 @@
 {"prompt": "Build a churn model and check the features for label leakage.", "expect": "ml-problem-framing-and-data", "notOneOf": ["applied-data-analysis", "data-pipelines"]}
 {"prompt": "Which index should I add for this slow query? Here is the EXPLAIN ANALYZE output.", "expect": "database-engineering", "notOneOf": ["data-pipelines", "analytical-modelling"]}
 {"prompt": "Is the A/B test on the landing page headline significant? Visitors and conversions per arm are below.", "expect": "experiment-design", "notOneOf": ["applied-data-analysis"]}
+{"prompt":"Give this EGM design an independent read-only marketing reviewer pass on campaign measurement and paid media calculations.","expect":"marketing-reviewer"}
+{"prompt":"Have an independent TanStack reviewer check this EGM implementation diff for TanStack Query cache isolation and TanStack Start server functions.","expect":"tanstack-reviewer"}

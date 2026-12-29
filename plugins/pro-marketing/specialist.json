@@ -20,7 +20,12 @@
       "campaign report",
       "attribution",
       "ad creative",
-      "conversion tracking"
+      "conversion tracking",
+      "incrementality",
+      "campaign spend",
+      "conversion lag",
+      "ad impressions",
+      "cost per acquisition"
     ]
   },
   "discovery": {
@@ -92,5 +97,11 @@
       "**/ads_*.csv",
       "**/*utm*.csv"
     ]
+  },
+  "design": {
+    "agent": "marketing-reviewer"
+  },
+  "review": {
+    "agent": "marketing-reviewer"
   }
 }
