@@ -1,6 +1,6 @@
 {
   "name": "pro-architecture",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Opt-in architecture expertise with four entry points. /pro-architecture:enterprise maps business capabilities to systems, owners, data and costs across explicitly scoped repositories, finds duplication and portfolio risk and writes current, target and transition states with retirement criteria. /pro-architecture:solution turns outcomes and constraints into compared options (keeping the existing system is always one), boundaries, integration contracts, data ownership, quality targets, recovery objectives and rollout. /pro-architecture:technical works at module and runtime level: dependencies, API compatibility, concurrency, failure handling, consistency, idempotency, observability and deployability. /pro-architecture:review dispatches the read-only architecture-reviewer agent to challenge a proposal, repository or diff with evidence, severity, remediation and a verification step per finding, listing unknowns apart from defects and never approving. References cover domain modelling, distributed systems, API and event design, sync versus async integration, idempotency, modernisation, technology selection, capacity estimates, fitness checks and C4-style Mermaid diagrams. Decisions are recorded with /pro-ai-sdlc:adr and designs feed /pro-ai-sdlc-egm:design when those are installed; neither is required. Ships specialist.json so pro-ai-sdlc-egm can choose its reviewer when a design or diff is relevant.",
   "skills": "./skills/"
 }

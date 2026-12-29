@@ -1,6 +1,6 @@
 {
   "name": "pro-mobile",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Opt-in mobile expertise for Android, iOS and React Native. /pro-mobile:architecture covers platform-neutral design: offline-first data with sync queues, idempotency keys and conflict resolution, OAuth with PKCE and secure token storage, deep and universal links that never bypass auth, push, accessibility, performance and release readiness. /pro-mobile:android covers Kotlin and Jetpack Compose (ViewModel and StateFlow, coroutines, Compose state, Room, WorkManager, testing and Play release). /pro-mobile:ios covers Swift and SwiftUI (Observation, Swift concurrency, navigation, persistence, accessibility, testing and TestFlight). /pro-mobile:react-native covers React Native and Expo (Expo or bare, Expo Router, EAS Build and Update with runtime versions, config plugins, testing). The read-only mobile-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. mobile-skills-bridge routes to Callstack's React Native skills and Expo's official skills, pinned and installed with /pro-mobile:install.",
   "author": {
     "name": "pro-dev-skillset"
