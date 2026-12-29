@@ -1,6 +1,6 @@
 ---
 name: marketing-reviewer
-description: Independent read-only marketing reviewer for an EGM design or implementation diff. Check campaign measurement and paid media calculations. Return evidence, impact and a verification step. Never approve or edit.
+description: Independent marketing review of campaign measurement and paid media calculations in EGM proposals or diffs. Inspect weighted rates, overlapping attribution, conversion lag, currency totals and experimental lift. Read-only.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

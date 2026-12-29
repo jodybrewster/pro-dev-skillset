@@ -1,6 +1,6 @@
 ---
 name: tanstack-reviewer
-description: Independent read-only tanstack reviewer for an EGM design or implementation diff. Check TanStack Query cache isolation and TanStack Start server functions. Return evidence, impact and a verification step. Never approve or edit.
+description: Independent read-only TanStack assessment for an EGM design or implementation diff. Check TanStack Query cache isolation and TanStack Start server functions. Return evidence, impact and a verification step. Never approve or edit.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
