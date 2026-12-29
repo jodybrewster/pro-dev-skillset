@@ -20,7 +20,7 @@ It is a manifest the plugin owns, not a registry; nothing outside the plugin lis
 `pro-ai-sdlc-egm/scripts/specialists.py` selects:
 
 - Candidates are plugins from this marketplace that are installed and enabled for the repo and ship a valid `specialist.json`.
-- A candidate is relevant when one path glob matches the design file, a file it names or a changed file, or when two distinct keywords appear in the design text or the added lines of the diff.
+- A candidate is relevant when one path glob matches the design file, a file it names or a changed file, when two distinct keywords appear in the design text or the added lines of the diff, or at review when one of its content rules trips: a rule names path globs and regular expressions for the lines the change added, optionally limited to a named enclosing block such as an async def.
 - A candidate that carries a `discovery` block (ADR-0034) is also relevant when the block scores 0.6 or more with two independent signals in one paragraph: two distinct strong phrases, or one strong phrase and a similarity to an intent that holds without the phrase's own words.
   A negative that dominates the paragraph cancels it.
   One strong word alone is never enough, so discovery keeps the two-signal rule that two keywords keep.

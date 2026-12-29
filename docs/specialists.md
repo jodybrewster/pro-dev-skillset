@@ -15,13 +15,35 @@ It tells the loop when the plugin is relevant and which agent to dispatch.
 - `domain` and `label`: the short id and the name shown to the person and used as the Source of a finding.
 - `covers`: one sentence on what the specialist looks at.
 - `triggers.paths`: path globs matched against the design file and the changed files.
-- `triggers.keywords`: phrases matched against the design text, the intent summary and the diff.
+- `triggers.keywords`: phrases matched against the design text, the intent summary and the lines the change added.
 - `design.agent` and `review.agent`: the agent in the same plugin that runs at each stage.
+- `review.content` (optional): rules that match the content of the lines a change added, described below.
 
 `plugins/pro-architecture/specialist.json` is the worked example.
-Its `triggers.paths` include `docs/designs/**`, `docs/adr/**`, `**/*.proto` and `**/openapi*.{yaml,yml,json}`.
+Its `triggers.paths` include `docs/architecture/**`, `docs/adr/**`, `docs/decisions/**`, `**/*.proto` and `**/openapi*.{yaml,yml,json}`.
 Its `triggers.keywords` include "service boundary", "idempotency", "outbox", "breaking change" and "failover".
 Both `design.agent` and `review.agent` are `architecture-reviewer`.
+
+## Content rules
+
+A path or a keyword cannot see a blocking call inside an async function or a `:latest` image tag in a compose file.
+`review.content` is a list of at most 20 rules for that.
+A rule has an `id`, `paths` (globs for the files it looks at), `added` (regular expressions) and an optional `reason`.
+It trips when a line the change added to a matching file matches one of the `added` expressions.
+An optional `enclosing` object gives an `opener` and a `match` expression.
+The rule then trips only inside the block it names.
+The script walks up from the added line through lines with less indentation.
+A line that is not an opener (an `if`, `for`, `with` or `try`) lowers the level and the walk goes on.
+The first line that matches `opener` must also match `match`.
+A call under a module-level `if __name__ == "__main__":` after an `async def` is outside it, because no opener is left to find.
+That is how `pro-python` limits `requests.post(` and `time.sleep(` to the inside of an `async def`: the script reads the file at the head commit, so the `async def` line need not be part of the diff.
+One rule that trips makes the specialist relevant on its own and adds 3 to its score.
+A rule only looks at added lines, so deleting a pattern never selects anything.
+A file with no matching pattern selects nothing: a plain `.cs`, `.py` or `.yaml` file does not dispatch a reviewer by its extension and a plain `.tf` file does not dispatch `pro-azure`.
+The shipped rules are `sync-over-async` in `pro-dotnet`, `blocking-call-in-async-def` in `pro-python`, `compose-latest-tag` and `compose-privileged` in `pro-platform` and `terraform-azurerm` in `pro-azure`.
+`pro-platform` also keeps its older path triggers, so any Terraform or Dockerfile change selects it.
+Content rules run only at review.
+A malformed rule makes the plugin invalid and `list` reports it.
 
 ## The discovery block
 
@@ -40,16 +62,50 @@ A plugin that is not a specialist ships the same block as `discovery.json` at it
 
 `scripts/specialists.py select` runs at two points.
 At design review it runs with `--stage design` against the design file and a one-line summary of the intent.
-At review it runs with `--stage review` against the diff from the review's base.
-A specialist is relevant when one path glob matches or two distinct keywords match or its discovery block scores 0.6 or more with two independent signals in one paragraph.
+At review it runs with `--stage review` against exactly the change the review reads.
+A specialist is relevant when one path glob matches, two distinct keywords match, one content rule trips or its discovery block scores 0.6 or more with two independent signals in one paragraph.
 At most three are selected.
 Zero is normal: an ordinary change with nothing relevant runs no specialist.
+
+### The evidence at review
+
+The range is the merge base of `--base` and `--head` up to `--head`, the same as `base...head`.
+`--head` defaults to `HEAD`.
+The review command always passes it, so another branch or a PR head that is already in the local repository is read from any checkout.
+The review command does not fetch.
+A PR or fork head that has not been fetched (no local commit for that sha) comes back as unavailable evidence, never as an empty diff.
+What the target gained after the branch point never counts.
+With `--since <sha>` the range is `<sha>..<head>` and `<sha>` must be an ancestor of the head.
+With `--uncommitted` the staged and unstaged changes against `HEAD` and the untracked files are added, but only when the head is the checked-out commit.
+The result says `skipped` in `evidence.uncommitted` when it is not.
+Grading of the open-findings ledger is a separate step and always covers every `open` or `not fixed` row.
+Keywords and discovery read the added lines only.
+
+A missing ref, a `--since` that is not an ancestor, a directory that is not a git repository, a failed or timed-out git command and a design file that cannot be read are unavailable evidence.
+The result then has `evidence.status: "unavailable"` with a reason, selects nothing and says so in its `summary`.
+That is never reported as "none relevant".
+The person sees that the expertise check could not run and the review itself goes on.
+The result of a readable range has `evidence.status: "ok"` with the range, the number of changed files and how uncommitted work was treated.
+
+### Whose install counts
+
+A user-scope install counts in every project.
+A project or local install counts only when the real path of its `projectPath` is the directory the session was launched in, the git top level of the repository being worked on or, for a linked worktree, the main checkout of the same repository.
+A monorepo subfolder is therefore its own project when Claude Code was launched there: its project settings are read and a sibling subfolder is not covered.
+A nested repository with its own `.git` is its own project: a parent's install does not count inside it and its own install does not count in the parent or in a sibling.
+An explicit `enabledPlugins` false in the user, project or local settings wins over any install.
+A settings file that cannot be read makes every plugin count as possibly disabled.
+Only plugins from the pro-dev-skillset marketplace count.
+The catalog never comes from the repository under review.
 
 Selected specialists run as read-only subagents with fresh context, in the same turn as the existing reviewer.
 They get only the design path, the intent path and the scope at design time, or the diff spec and the scope at review time.
 They get no claim from the author (ADR-0012).
 
-At design time the findings are merged with the reviewer's, mapped to Blocker, Major and Minor and added to the design's `## Flagged concerns` table with the specialist's label as Source.
+At design time the findings are merged with the reviewer's, mapped to Blocker, Major and Minor and shown in one list with the specialist's label as a source.
+The person chooses which to act on.
+Only a finding about policy, security or personal data that is left open becomes a row in the design's `## Flagged concerns` table.
+A specialist never adds a row on its own, so it informs a design and never blocks it.
 This happens before the design is committed and before the review is recorded, because an edit after that voids the review.
 At review time the findings go in a separate advisory section and do not change the reviewer's counts unless the session records one through `lessons.py raise` with its source named.
 

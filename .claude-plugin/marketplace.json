@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable pro dev skill stack",
-    "version": "1.143.0"
+    "version": "1.144.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official"
@@ -32,7 +32,7 @@
       "name": "pro-ai-sdlc-egm",
       "source": "./plugins/pro-ai-sdlc-egm",
       "description": "Experimental: the AI-native SDLC loop with Google's Elephant-Goldfish Model as the design step, in three commands. /pro-ai-sdlc:intent records what a person wants (an idea, a bug, a brief or a PRD), with an optional EGM brainstorm first. /pro-ai-sdlc-egm:design writes one living design file per feature under docs/designs/ through EGM's draft, has the goldfish review it and records approvals by role against the exact version approved. /pro-ai-sdlc:execute writes the build ticket from the approved design, builds it test-first in its own worktree and opens the pull request, never merging. A started copy of pro-ai-sdlc: /pro-ai-sdlc:review, /pro-ai-sdlc:pr-babysit, /pro-ai-sdlc:adr, /pro-ai-sdlc:incident, /pro-ai-sdlc:plan and /pro-ai-sdlc:auto ship too, with the same hooks, so enable this plugin or pro-ai-sdlc in a repo and never both. Needs pro-egm and egm@egm for the brainstorm, draft and goldfish review. Installed specialist plugins (ADR-0031) that ship a specialist.json are chosen by relevance at /pro-ai-sdlc-egm:design and /pro-ai-sdlc-egm:review through scripts/specialists.py: at most three, none on an ordinary change, missing ones named and never required. After the build, /pro-ai-sdlc-egm:execute stage 7b runs scripts/design-drift.py and the design-drift-check skill, an advisory scoped comparison of the linked design and touched contracts with the diff that never edits the design or its approvals.",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "category": "development",
       "strict": true
     },
@@ -80,7 +80,7 @@
       "name": "pro-architecture",
       "source": "./plugins/pro-architecture",
       "description": "Opt-in architecture expertise with four entry points. /pro-architecture:enterprise maps business capabilities to systems, owners, data and costs across explicitly scoped repositories, finds duplication and portfolio risk and writes current, target and transition states with retirement criteria. /pro-architecture:solution turns outcomes and constraints into compared options (keeping the existing system is always one), boundaries, integration contracts, data ownership, quality targets, recovery objectives and rollout. /pro-architecture:technical works at module and runtime level: dependencies, API compatibility, concurrency, failure handling, consistency, idempotency, observability and deployability. /pro-architecture:review dispatches the read-only architecture-reviewer agent to challenge a proposal, repository or diff with evidence, severity, remediation and a verification step per finding, listing unknowns apart from defects and never approving. References cover domain modelling, distributed systems, API and event design, sync versus async integration, idempotency, modernisation, technology selection, capacity estimates, fitness checks and C4-style Mermaid diagrams. Decisions are recorded with /pro-ai-sdlc:adr and designs feed /pro-ai-sdlc-egm:design when those are installed; neither is required. Ships specialist.json so pro-ai-sdlc-egm can choose its reviewer when a design or diff is relevant.",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "category": "development",
       "strict": true
     },
@@ -88,7 +88,7 @@
       "name": "pro-azure",
       "source": "./plugins/pro-azure",
       "description": "Opt-in Azure expertise. /pro-azure:design assesses a workload and compares Azure options against stated constraints: compute (App Service, Container Apps, Functions, AKS, VMs), messaging (Service Bus, Event Grid, Event Hubs, Storage Queues) with delivery semantics and duplicate handling, data and storage services, regions and residency, resilience mapped to stated RTO and RPO, a monitoring baseline and cost trade-offs labelled as estimates. /pro-azure:identity designs Entra ID, managed identity, workload identity federation and least-privilege RBAC and finds secrets that should not exist. /pro-azure:landing-zone reviews management groups, policy, networking, private endpoints and DNS, diagnostics and IaC from the repository with file evidence. The read-only azure-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. azure-skills-bridge routes to Microsoft's pinned cloud-solution-architect skill and, opt-in, its tenant planning skills, installed with /pro-azure:install. Nothing here provisions, deploys or changes a tenant.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -120,7 +120,7 @@
       "name": "pro-dotnet",
       "source": "./plugins/pro-dotnet",
       "description": "Opt-in C# and .NET expertise. /pro-dotnet:async covers async and cancellation, sync over async, BackgroundService and hosted services with graceful shutdown, Service Bus consumers that complete after commit and handle redelivery, and DI lifetimes. /pro-dotnet:web covers ASP.NET Core authentication and authorization with tenant isolation, IHttpClientFactory and resilience that never retries a non-idempotent call without a key, structured logging and OpenTelemetry, EF Core versus Dapper and API versioning. /pro-dotnet:modernise ports .NET Framework (System.Web, WCF, config) to modern .NET and carries a C# review checklist. The read-only dotnet-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. dotnet-skills-bridge routes to the official dotnet/skills (Web API, EF Core queries, refactoring, performance, test review; opt-in version migrations and diagnostics), pinned and installed with /pro-dotnet:install.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },
@@ -128,7 +128,7 @@
       "name": "pro-python",
       "source": "./plugins/pro-python",
       "description": "Opt-in Python expertise. /pro-python:typing covers typing with mypy or pyright strict, Protocols, TypedDict versus dataclass versus Pydantic, Any leaks, pyproject.toml, uv and lock files, src layout and ruff. /pro-python:web designs and reviews FastAPI and Django services: Pydantic v2 at boundaries, per-route and object-level authorisation, blocking calls inside async views, SQLAlchemy 2.0 sessions and N+1, Django select_related and prefetch_related, migrations and settings. /pro-python:workers covers task queues (Celery, RQ, Arq, asyncio TaskGroup) with idempotent retries, graceful shutdown, pytest, profiling and production operation with logging and OpenTelemetry. The read-only python-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. python-skills-bridge routes to eight pinned community Python skills from wshobson/agents, installed with /pro-python:install.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "development",
       "strict": true
     },
@@ -136,7 +136,7 @@
       "name": "pro-platform",
       "source": "./plugins/pro-platform",
       "description": "Opt-in platform engineering, DevOps, SRE and observability. /pro-platform:delivery designs and reviews infrastructure as code (Terraform and Bicep state, plan or what-if in CI, drift), containers, Kubernetes (requests and limits, probes, disruption budgets, rollouts, network policies) and CI/CD in GitHub Actions and Azure DevOps (least-privilege tokens, OIDC instead of stored cloud secrets, actions pinned by sha, protected environments). /pro-platform:reliability covers SLOs and error budgets (targets left UNSET until someone sets them), burn-rate alerts on symptoms, OpenTelemetry traces, metrics and logs with context across queues, incident readiness, capacity and recovery drills. /pro-platform:finops makes cost visible from the person's own bill with labelled assumptions and no invented prices. The read-only platform-reviewer agent joins /pro-ai-sdlc-egm:design and review when relevant. Release decisions stay with /pro-ship:ship; nothing here deploys or rolls back.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "development",
       "strict": true
     },

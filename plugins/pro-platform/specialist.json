@@ -44,7 +44,31 @@
     "agent": "platform-reviewer"
   },
   "review": {
-    "agent": "platform-reviewer"
+    "agent": "platform-reviewer",
+    "content": [
+      {
+        "id": "compose-latest-tag",
+        "paths": [
+          "**/compose*.y*ml",
+          "**/docker-compose*.y*ml"
+        ],
+        "added": [
+          "^\\s*(?:-\\s*)?image:\\s*[\\\"']?[^\\s\\\"'#]+:latest\\b"
+        ],
+        "reason": "image pinned to the latest tag"
+      },
+      {
+        "id": "compose-privileged",
+        "paths": [
+          "**/compose*.y*ml",
+          "**/docker-compose*.y*ml"
+        ],
+        "added": [
+          "(?i)^\\s*privileged:\\s*[\\\"']?(?:true|yes|on)(?![A-Za-z0-9_])"
+        ],
+        "reason": "privileged container"
+      }
+    ]
   },
   "discovery": {
     "intents": [

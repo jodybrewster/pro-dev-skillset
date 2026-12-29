@@ -113,6 +113,7 @@ It prints JSON and always exits 0.
 Print its `summary` line to the person as one line: who was chosen and why plus which relevant expertise is not installed (`notInstalled`).
 A relevant specialist that is not installed is shown and never blocks anything.
 When `selected` is empty, say so in that line and go on exactly as without this step.
+When `evidence.status` is `unavailable` (the design file could not be read), say that in the line instead of "none relevant", dispatch no specialist and go on.
 For each item in `selected`, dispatch its `dispatch` agent (`<plugin>:<agent>`) as a read-only subagent with fresh context in the same turn as the reviewer above, so they run in parallel.
 Hand it only the design path, the intent path and the scope "design review", with nothing from this conversation and no claim about the design (ADR-0012).
 There is no review committee: dispatch at most the specialists `selected` names (the script caps them at three) and none for an ordinary change with nothing relevant.

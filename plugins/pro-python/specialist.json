@@ -28,7 +28,24 @@
     "agent": "python-reviewer"
   },
   "review": {
-    "agent": "python-reviewer"
+    "agent": "python-reviewer",
+    "content": [
+      {
+        "id": "blocking-call-in-async-def",
+        "paths": [
+          "**/*.py"
+        ],
+        "added": [
+          "\\b(?:requests|httpx)\\s*\\.\\s*(?:get|post|put|patch|delete|head|options|request)\\s*\\(",
+          "\\btime\\s*\\.\\s*sleep\\s*\\("
+        ],
+        "enclosing": {
+          "opener": "^\\s*(?:async\\s+def|def|class)\\b",
+          "match": "^\\s*async\\s+def\\b"
+        },
+        "reason": "synchronous call inside async def"
+      }
+    ]
   },
   "discovery": {
     "intents": [
