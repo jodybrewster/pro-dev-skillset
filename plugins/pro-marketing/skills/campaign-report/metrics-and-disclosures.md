@@ -17,6 +17,37 @@ In a comparison a group absent from the prior period shows `no_previous`.
 Every metric carries one status: `ok`, `n/a`, `unsupported` or `no_previous`.
 Blended ROAS with all revenue in the numerator is a marketing efficiency ratio and is labelled so.
 
+## Currency
+
+Money is never added across currencies.
+The engine sets a currency bucket for each row from the `currency` column, an ISO code written in the value (`USD 100`) or a symbol that names one currency (the euro sign is EUR).
+A `$`, a yen sign, a pound sign, a won sign or `kr` could be several currencies, so the engine keeps it as "symbol only" (for example `$ (symbol only)`) and never turns it into an ISO code.
+Values with no marker and no currency column form one `(unspecified)` bucket.
+Each bucket carries its own subtotal and the raw cells as evidence.
+
+- One bucket: it totals normally.
+  A bucket of ISO codes is silent.
+  A symbol-only or unstated bucket still totals but raises `ambiguous_currency_symbol` or `currency_unstated` (warnings).
+  The report says "unknown currency" or "$ (symbol only)" and never guesses a code.
+- More than one bucket: the grand total is withheld (`money.grand_total.status` is `withheld`) and `mixed_currency` is raised.
+  Print each currency's subtotal, say that no combined figure exists and give the remedy: add a currency column with ISO codes or write the code in each value.
+  To get one total, convert outside the tool, state the rate source and date and run the report on the converted file.
+  Never add two subtotals by hand.
+  Never write "about 200" for `$100` plus `EUR 100`.
+- A currency in a money column header, such as `Spend (EUR)`, applies to the unmarked values under it.
+- An unmarked cell that takes the currency of a marked cell in its row raises `currency_inherited` (a warning): say so before quoting the figure.
+- A value with a single dot and three digits (`1.500`) raises `ambiguous_decimal_separator` unless the file shows its separator convention.
+  Do not read it as 1.5 or 1500 yourself: ask for the value written unambiguously.
+- A symbol that disagrees with the currency cell, such as a euro value on a USD row, is `currency_conflict` (an issue).
+  A symbol agrees with any currency that no other symbol claims, so `$` with `JMD` is fine and `$` with `EUR` is not.
+  The row is left out of every total and listed under skipped rows with the raw value.
+- Spend and revenue in different currencies on a row (`spend_revenue_currency_mismatch`): each is totalled in its own currency and ROAS, over-claim revenue and any other ratio across them is n/a with the reason.
+- A period comparison runs per currency.
+  A currency missing from one period reads "no observations", never zero and never -100%.
+  A currency only in the current period reads "no prior observations".
+  No blended change is computed.
+  Each period's currency warnings are carried into the comparison.
+
 ## Volume floors
 
 Floors are counts so they work in any currency.
@@ -54,6 +85,7 @@ If one fails, still show the numbers and say which item failed.
 1. Same length in days.
 2. Same weekdays covered, so a week with two weekends is not set against one with one.
 3. Same currency and time zone.
+   The engine matches currencies by label across the two files and never converts, so a USD bucket and a `$ (symbol only)` bucket are different currencies until the file says otherwise.
 4. Same attribution window and counting rule.
 5. Same conversion definition and the same set of campaigns.
 6. Both periods mature: the latest days of the recent period are still receiving conversions when conversion lag exists.

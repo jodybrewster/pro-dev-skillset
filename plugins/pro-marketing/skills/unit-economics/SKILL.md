@@ -39,6 +39,10 @@ Never fill one from a benchmark.
 7. Incrementality from a test, if one exists.
 8. New customers, repeat rate, contribution per customer per month and the lifetime horizon, if LTV is in play.
 9. Budget, dates and daily spend to date, if pacing is in play.
+10. The currency every money input is in.
+    Order value, costs, spend, CAC, LTV and budget must all be in one currency: the engine refuses a value written with a symbol or code and never converts.
+    Name the currency with `--currency <ISO>` (for example `--currency EUR`) so the output carries it.
+    If inputs arrive in two currencies, ask for them converted, with the rate source and date stated, before running the engine.
 
 ## Steps
 

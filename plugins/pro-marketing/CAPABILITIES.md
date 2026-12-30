@@ -93,6 +93,7 @@ Demonstrated is "not yet" for every row because no live eval run is recorded: st
 | Capability | Where it lives | Status | Evidence | Demonstrated |
 |---|---|---|---|---|
 | Weekly performance report from summed counts | `campaign-report`, `report` | shipped | campaign-report-fires | not yet |
+| Mixed and ambiguous currency: per-currency subtotals, grand total withheld, no cross-currency ratio or blended change | `campaign-report/metrics-and-disclosures.md`, `report`, `decompose`, `bulk-diff` | shipped | campaign-report-mixed-currency-fires | not yet |
 | Executive summary | `campaign-report/executive-reporting.md` | shipped | none | not yet |
 | CPA and ROAS decomposition | `ads-audit/cpa-decomposition.md`, `decompose` | shipped | ads-audit-cpa-tracking-break-fires | not yet |
 | Mix against rate and Simpson reversal | `decompose` | shipped | ads-audit-mix-shift-fires | not yet |

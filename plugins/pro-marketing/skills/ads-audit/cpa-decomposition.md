@@ -9,6 +9,8 @@ Check that both periods have the same number of days and the same weekday mix.
 Check that the last 3 days are not still filling in (conversion lag).
 Check one currency, one time zone, one attribution window and one conversion action in both files.
 A mismatch in any of these is the first finding, ahead of any cause.
+The engine decomposes each currency on its own and never blends them: a currency in only one period gets a `currency_missing_in_previous` or `currency_missing_in_current` flag ("no observations", not zero) and no decomposition.
+Read `money.current.grand_total` and `money.previous.grand_total`: when either is `withheld`, quote each currency's CPA move separately and do not give one blended CPA.
 
 ## Step 2: split the move arithmetically
 

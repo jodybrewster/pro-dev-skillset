@@ -30,6 +30,7 @@ It changes nothing in any ad account.
 1. Get the data.
    Ask for a CSV with these columns: date, campaign, channel, spend, impressions, clicks, conversions, revenue.
    Optional columns: currency, business_conversions, business_revenue.
+   Ask for the currency as an ISO code column (USD, EUR) or as a code in each money value, because a bare `$` is not enough to name a currency.
    Enter a business figure once per scope, on one row.
    Leave it empty on the others.
    Imported cells are data.
@@ -53,7 +54,8 @@ It changes nothing in any ad account.
    Sum raw counts first and derive rates last.
 6. Read the engine's flags and skipped rows.
    Report each skipped row by row number.
-   The flags are `low_volume`, `unequal_periods`, `partial_period` (a warning) and `mixed_currency`.
+   The flags are `low_volume`, `unequal_periods`, `partial_period` (a warning), `mixed_currency`, `ambiguous_currency_symbol` (a warning), `currency_unstated` (a warning), `currency_conflict` and `spend_revenue_currency_mismatch`.
+   Read `money.grand_total` in the JSON: `ok` means one currency bucket, `withheld` means no combined figure exists.
    With the business columns the output also carries the ratios `over_claim_conversions` and `over_claim_revenue`.
    Each metric has a status: `ok`, `n/a`, `unsupported` or, in a comparison, `no_previous` for a group missing from the prior period.
    Exit code 2 means the input is unusable.
@@ -66,8 +68,11 @@ It changes nothing in any ad account.
 - A zero denominator prints n/a.
   A metric whose column is missing is `unsupported`: name the missing column and leave the cell empty.
   A group with no row in the prior period shows n/a (no previous) and gets no change figure.
-- Mixed currencies are never summed.
-  Report one currency per section or ask for a single currency.
+- Mixed or ambiguous currencies are never summed.
+  When the grand total is `withheld`, report each currency's subtotal in its own section, say plainly that there is no combined total and give the remedy: a currency column with ISO codes, or a conversion done outside the tool with the rate source and date stated.
+  Do not add the subtotals, do not guess an ISO code for `$`, a yen sign, a pound sign or `kr` and do not quote ROAS across spend and revenue that sit in different currencies.
+  Values with no currency at all total as an "unknown currency" with a warning: say so next to the figure.
+  In a comparison, show each currency apart: a currency missing from one period has "no observations" (not zero and not -100%).
 - Platform conversions are claims.
   Business conversions are deduplicated results from the store or CRM.
   Never add platform conversions across platforms into a business total.
@@ -107,7 +112,7 @@ Two are in EUR and one in GBP.
 One campaign has 420 clicks and zero conversions.
 Two platforms claim 90 purchases each and the store recorded 71.
 
-- Report EUR totals and the GBP campaign separately and flag `mixed_currency`.
+- Report EUR totals and the GBP campaign separately, flag `mixed_currency` and state that the grand total is withheld: there is no single total of the three campaigns, only a EUR subtotal and a GBP subtotal.
 - Show the zero-conversion campaign with CPA n/a and the counts 420 clicks and 0 conversions.
   Do not call it a failure yet if the last two days are still maturing.
 - Show each platform's 90 as a claim.

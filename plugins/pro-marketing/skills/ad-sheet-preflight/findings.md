@@ -9,7 +9,7 @@ Row numbers are 1-based and the header is row 1.
 | `missing_field` | A required column is empty (with a spec), or with no spec a cell is empty in a column that is filled in at least 80 percent of rows | Fill it from the source of truth |
 | `too_long` | Value longer than `max_length` | Shorten it, counting characters as the spec states |
 | `malformed_url` | Not an http or https URL or cannot be parsed | Correct the scheme or the host |
-| `conflicting_budget` | One group carries more than one budget | Ask which value is intended |
+| `conflicting_budget` | One group carries more than one budget, or the same number in two currencies (`$100` and `EUR 100` are two budgets) | Ask which value is intended and which currency |
 | `missing_creative` | A creative cell is empty or its name is not in the supplied list | Fix the spelling or add the asset to the list |
 | `invalid_value` | A value is outside the allowed list or a budget is not a number | Use an allowed value |
 | `missing_column` | A column the spec names is not in the sheet | Fix the column name in the spec or the sheet header |
