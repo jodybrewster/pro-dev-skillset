@@ -58,8 +58,7 @@ All inside `skills/verification-strategy/`, each read only when its risk applies
 ## Dependencies and supporting tools
 
 - Native: a project's own test runner. The worked example uses `node:test` on Node 22 and nothing else.
-- Optional through the `qa-skills` registry row (`/pro-core:pro-dev install`): `playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-reliability`, `test-strategy` and `risk-based-testing` (product and quarter level, not this plugin's per-change skill), `test-planning`, `qa-do`, `qa-start`, `qa-project-context`.
-- Proposed row additions at the same pin, not yet applied: `database-testing`, `test-data-management`, `performance-testing`, `chaos-engineering`. They land in a separate registry PR.
+- Optional through the `qa-skills` registry row (`/pro-core:pro-dev install`): `playwright-automation`, `visual-testing`, `api-testing`, `contract-testing`, `test-reliability`, `test-strategy` and `risk-based-testing` (product and quarter level, not this plugin's per-change skill), `test-planning`, `qa-do`, `qa-start`, `qa-project-context`, `database-testing`, `test-data-management`, `performance-testing`, `chaos-engineering`.
 - Project dependencies the plan may recommend and the project must adopt: Pact, fast-check, Hypothesis, Stryker, mutmut, PIT, Testcontainers, k6, oasdiff.
 - Adjacent plugins: `pro-execution` (test-driven development, systematic debugging with `find-polluter.sh`, which finds the test file that creates an unwanted file and does not bisect order-dependent victims), `pro-quality` (the read-only `test-engineer` reviewer), `pro-ship` (the single-mutant check in `/pro-ship:pr-check`), `pro-database` (migration design).
 
@@ -78,14 +77,14 @@ All inside `skills/verification-strategy/`, each read only when its risk applies
 | Schema diff of an OpenAPI description | `contracts.md` names oasdiff | optional, project dependency | none | not yet |
 | Database isolation and deterministic data | `integration-and-database.md` | native guidance | none | not yet |
 | Real-engine tests, containers | `integration-and-database.md` | optional, project dependency | none | not yet |
-| Bridged database and data tests | upstream `database-testing`, `test-data-management` | optional once the row is widened | none | not yet |
+| Bridged database and data tests | upstream `database-testing`, `test-data-management` | optional through the qa-skills row, used when present | none | not yet |
 | Property-based tests | `property-and-mutation.md` | native pattern, library optional | fixture test 3 | fixture: yes. live: not yet |
 | Mutation testing | `property-and-mutation.md` | unavailable as a score until a tool is adopted. Hand mutation is native | fixture shows a surviving mutant | fixture: yes. live: not yet |
 | Flaky test diagnosis, no retries | `flaky-diagnosis.md` | native | verification-strategy-fires-flaky-root-cause | live: not yet |
 | Bisect to a polluting test | `flaky-diagnosis.md` (manual halving for order-dependent victims; pro-execution `find-polluter.sh` only finds which file creates an unwanted file) | native guidance | none | not yet |
 | Performance baselines | `performance-and-resilience.md` | native method. Load tests optional | none | not yet |
 | Resilience tests with boundary fakes | `performance-and-resilience.md` | native | fixture transport that loses a response | fixture: yes. live: not yet |
-| Chaos experiments on running systems | bridged `chaos-engineering` | optional once the row is widened. Unavailable without an environment | none | not yet |
+| Chaos experiments on running systems | bridged `chaos-engineering` | optional through the qa-skills row, used when present. Unavailable without an environment | none | not yet |
 | Vitest unit and component tests | `vitest` | native | routing cases only | not yet |
 | Interactive browser checks | `agent-browser` | native | routing cases only | not yet |
 | Storybook interaction tests | `storybook-interactions` | native | none | not yet |
@@ -106,7 +105,6 @@ All inside `skills/verification-strategy/`, each read only when its risk applies
 
 1. Live-run evidence: the three eval cases have not been run with a model. Needs the maintainer to approve a paid run.
 2. A real-engine fixture: the same three risks with SQLite or a container, to show the conditional update and the unique constraint.
-3. Widen the `qa-skills` row to carry `database-testing`, `test-data-management`, `performance-testing` and `chaos-engineering` (proposal drafted, owned by pro-core).
-4. A bisect script for test order in the plugin, so the polluter search is one command.
-5. Evals for contracts, performance baselines and the property loop.
-6. A Python and a Java fixture, so the plan is not read as Node-only.
+3. A bisect script for test order in the plugin, so the polluter search is one command.
+4. Evals for contracts, performance baselines and the property loop.
+5. A Python and a Java fixture, so the plan is not read as Node-only.

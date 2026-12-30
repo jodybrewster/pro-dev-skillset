@@ -41,5 +41,5 @@ For migration design itself use the `pro-database` plugin when it is installed.
 ## Native, optional or unavailable
 
 - Native: the isolation and data guidance here, run with the project's own runner.
-- Optional: bridged `database-testing`, `test-data-management` once the qa-skills row carries them.
+- Optional through the `qa-skills` row: `database-testing` and `test-data-management`. Use them when present and check that they are installed first.
 - Unavailable: a container runtime or a real engine in CI that the project has not set up. Say so and mark the integration risk as not proven.

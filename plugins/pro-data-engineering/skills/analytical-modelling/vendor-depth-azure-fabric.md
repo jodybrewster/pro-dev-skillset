@@ -53,7 +53,7 @@ Orchestration and movement.
   The upstream agent skills carry the syntax; this plugin supplies the judgement about idempotency, late data and reconciliation.
 - dbt: models, tests, unit tests, model versions and the semantic layer.
   The upstream dbt agent skills are the better source for project mechanics.
-  A registry row for them is proposed in `REGISTRY-ROW.proposed.json` in the plugin root.
+  They are the opt-in `dbt-agent-skills` row in `plugins/pro-core/registry/engines.json`, installed with `/pro-data-engineering:install`.
 
 ## What to do when the platform detail matters
 

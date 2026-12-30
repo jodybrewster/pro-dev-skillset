@@ -47,8 +47,7 @@ It never connects to a source, a warehouse, a pipeline service or a workspace an
 
 Local: `tests/fixtures/data-engineering/pipeline/` is a pure JavaScript fixture with a loader, a measure layer, a reconciliation and an access boundary, run by `tests/unit/data-engineering.test.mjs`.
 The `data-engineering-reviewer` agent gives a fresh-context review.
-Optional upstream: dbt Labs agent skills (a registry row is proposed in `REGISTRY-ROW.proposed.json`).
-No installer was run.
+Optional upstream: dbt Labs agent skills, the opt-in `dbt-agent-skills` registry row, installed with `/pro-data-engineering:install` or `/pro-core:pro-dev install`.
 
 ## Authoritative references
 
@@ -86,7 +85,7 @@ Listed with URLs in each skill's `sources.md`: Microsoft Learn for Azure Data Fa
 | Databricks and Snowflake specifics | none; upstream skills or documentation | gap | none | not yet |
 | Live platform verification of the mapping | none by design: the plugin never connects | gap | none | not yet |
 
-Counts: 18 shipped, 5 out of scope, 4 gap, 1 optional upstream (dbt agent skills, proposed row).
+Counts: 18 shipped, 5 out of scope, 4 gap, 1 optional upstream (dbt agent skills, opt-in registry row).
 
 ## Ranked gaps
 

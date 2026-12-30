@@ -41,11 +41,11 @@ Test these as unit or integration tests with fakes at the boundary.
 They are deterministic and run on every commit.
 
 Chaos experiments on running systems are a different thing: they need an environment, a blast radius, a stop condition and the owner's approval.
-The bridged `chaos-engineering` would cover them, but the current qa-skills row does not install it. It is proposed for the row and not available until the row changes.
+The upstream `chaos-engineering` skill covers them and installs with the `qa-skills` row. Check that it is present before relying on it.
 From a coding session without such an environment they are unavailable. Say so.
 
 ## Native, optional or unavailable
 
 - Native: baseline method, budgets from the owner, query-count assertions and boundary fakes for resilience.
-- Not installed by the current qa-skills row, proposed only: bridged `performance-testing` and `chaos-engineering`. Treat both as unavailable until the row carries them.
+- Optional through the `qa-skills` row: `performance-testing` and `chaos-engineering`. Use them when present and check that they are installed first.
 - Unavailable: load numbers and chaos results without an environment to run them in.

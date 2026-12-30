@@ -437,6 +437,34 @@
               "project",
               "user"
             ]
+          },
+          {
+            "file": "skills/database-testing/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/test-data-management/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/performance-testing/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/chaos-engineering/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
           }
         ]
       },
@@ -460,7 +488,11 @@
         "test-strategy",
         "risk-based-testing",
         "test-planning",
-        "qa-project-context"
+        "qa-project-context",
+        "database-testing",
+        "test-data-management",
+        "performance-testing",
+        "chaos-engineering"
       ],
       "update": [
         "npx",
@@ -482,10 +514,14 @@
         "test-strategy",
         "risk-based-testing",
         "test-planning",
-        "qa-project-context"
+        "qa-project-context",
+        "database-testing",
+        "test-data-management",
+        "performance-testing",
+        "chaos-engineering"
       ],
       "why": "The curated testing-core subset of petrkindlmann/qa-skills behind qa-suite.",
-      "note": "--skill must stay last because it consumes every name after it. The full library has 50 skills; vitest, agent-browser and storybook-interactions are native pro-testing skills. Pinned to commit 8dc687d so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 5087a34 on 2026-12-29. None of the eleven installed skill folders changed; upstream changes are ai-system-testing, security-testing, site and evidence files that this row does not install."
+      "note": "--skill must stay last because it consumes every name after it. The full library has 50 skills at this pin and fifteen are installed; vitest, agent-browser, storybook-interactions and verification-strategy are native pro-testing skills. Pinned to commit 8dc687d so /pro-core:pro-dev update never pulls new upstream steps unreviewed; moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0` and an install places the same bytes with the same program. Pin moved from 5087a34 on 2026-12-29. None of the eleven original skill folders changed; upstream changes are ai-system-testing, security-testing, site and evidence files that this row does not install. Widened on 2026-12-29 with database-testing, test-data-management, performance-testing and chaos-engineering, all four read at this pin: markdown only (SKILL.md plus references/*.md, no scripts or hooks), no network calls beyond localhost examples, no telemetry and no vendor promotion (Gremlin, Steadybit, Litmus and Grafana k6 appear as neutral tool choices). They show destructive commands as examples (kubectl delete pod, tc netem, TRUNCATE, prisma migrate reset --force against a throwaway test database) and chaos-engineering says to start in staging and get approval before any production run; its reference sample manifest names appns production, which a reader should retarget. Upstream unit-testing is left out because vitest owns it."
     },
     {
       "id": "taste-skill",
@@ -2738,6 +2774,83 @@
         "gh api 'repos/LukasNiessen/kubernetes-skill/git/trees/34f93c1e409156958cc7c410ab1aa88ab512f10f?recursive=1' --jq '.tree[] | .path' | grep -E '(^SKILL.md$|^references/)'"
       ],
       "note": "Pinned to commit 34f93c1 (2026-09-13, v1.0.0; MIT, Copyright 2025 Lukas Niessen, checked in the repo LICENSE). One SKILL.md at the repository root plus 26 markdown files under references/ and no scripts or hooks. Off by default. The skills CLI copies the whole repository folder (about 2.3 MB, including the docs site source) to .claude/skills/kubernetes-skill; the install was run in a scratch directory on 2026-12-28 and detect found skills/kubernetes-skill/SKILL.md. The project is young (one release, one maintainer), so moving the pin needs a full reread. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
+    },
+    {
+      "id": "dbt-agent-skills",
+      "owner": "pro-data-engineering",
+      "bridges": [
+        "data-pipelines",
+        "analytical-modelling"
+      ],
+      "kind": "skills-cli",
+      "default": false,
+      "detect": {
+        "all": [
+          {
+            "file": "skills/using-dbt-for-analytics-engineering/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/building-dbt-semantic-layer/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/adding-dbt-unit-test/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          },
+          {
+            "file": "skills/working-with-dbt-mesh/SKILL.md",
+            "scopes": [
+              "project",
+              "user"
+            ]
+          }
+        ]
+      },
+      "install": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dbt-labs/dbt-agent-skills/tree/b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "using-dbt-for-analytics-engineering",
+        "building-dbt-semantic-layer",
+        "adding-dbt-unit-test",
+        "working-with-dbt-mesh"
+      ],
+      "update": [
+        "npx",
+        "-y",
+        "skills@1.9.0",
+        "add",
+        "https://github.com/dbt-labs/dbt-agent-skills/tree/b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+        "-y",
+        "--agent",
+        "claude-code",
+        "--skill",
+        "using-dbt-for-analytics-engineering",
+        "building-dbt-semantic-layer",
+        "adding-dbt-unit-test",
+        "working-with-dbt-mesh"
+      ],
+      "why": "dbt Labs' own agent skills for dbt project mechanics: modelling with ref and source, unit tests, the semantic layer and model versions with mesh. pro-data-engineering supplies the judgement about idempotency, late data, grain and reconciliation and defers to these for dbt syntax and commands.",
+      "upstream": [
+        "gh api 'repos/dbt-labs/dbt-agent-skills/git/trees/b8facde20b7a92c40ce3e6b86b71c4b92aa44040?recursive=1' --jq '.tree[] | .path' | grep -E 'skills/dbt/skills/(using-dbt-for-analytics-engineering|building-dbt-semantic-layer|adding-dbt-unit-test|working-with-dbt-mesh)/SKILL.md'"
+      ],
+      "note": "Pinned to commit b8facde so /pro-core:pro-dev update never pulls upstream changes unreviewed. Skill names verified on 2026-12-29 against the git tree at that commit (skills/dbt/skills/<name>/SKILL.md, each frontmatter name equal to its folder). Apache-2.0 upstream. Only four of the repo's skills are named: the others cover running dbt commands, the dbt MCP server, documentation upkeep and migrations, which this plugin does not route to. Off by default and only useful in a project that uses dbt. All four skills were read at the pinned commit: markdown only (no scripts or hooks), no telemetry and no vendor promotion. They mention dbt Cloud features (cross-project refs need Enterprise, which working-with-dbt-mesh says to confirm first), the dbt MCP server and `uvx dbt-autofix` as things to offer; using-dbt-for-analytics-engineering allows `Bash(dbt *)` and asks the person before `dbt deps`. --skill must stay last because it consumes every name after it. Moving the pin is a reviewed PR that rereads the upstream SKILL.md files. The fetcher is pinned too: npx resolves `skills` to npm latest on every run, so the row names `skills@1.9.0`."
     }
   ]
 }

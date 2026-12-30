@@ -110,7 +110,8 @@ sys.exit(0)
 
 const QA_FILES = ["qa-do", "qa-start", "playwright-automation", "visual-testing", "api-testing",
   "contract-testing", "test-reliability", "test-strategy", "risk-based-testing", "test-planning",
-  "qa-project-context"].map((n) => `.claude/skills/${n}/SKILL.md`);
+  "qa-project-context", "database-testing", "test-data-management", "performance-testing",
+  "chaos-engineering"].map((n) => `.claude/skills/${n}/SKILL.md`);
 const LAVISH_FILE = ".claude/skills/lavish/SKILL.md";
 const MS = "pro-dev-skillset";
 
@@ -1543,6 +1544,19 @@ CASES.push(
     },
   },
   {
+    id: "owner/profile-save-leaves-a-row-no-profile-names-undecided",
+    run: (s) => {
+      s.setPlugins([s.entry("pro-data-engineering", "project", s.repo), s.entry("pro-platform", "project", s.repo)]);
+      if (s.run(["profile", "website"]).code !== 0) return bad("the profile save failed");
+      for (const [owner, id] of [["pro-data-engineering", "dbt-agent-skills"], ["pro-platform", "kubernetes-skill"]]) {
+        const st = JSON.parse(s.run(["--owner", owner, "status", "--json"]).stdout);
+        const row = st.engines.find((e) => e.id === id);
+        if (!row || row.needsQuestion !== true) return bad(`${id}: a profile save declined a row no profile names (${JSON.stringify(row)})`);
+      }
+      return ok();
+    },
+  },
+  {
     id: "owner/plugins-stale-surface-and-profiles-are-refused",
     run: (s) => {
       s.setPlugins([s.entry("pro-nextjs", "project", s.repo)]);
@@ -2902,7 +2916,8 @@ CASES.push(
       if (f.profile !== "website") return bad(`profile ${f.profile}`);
       const yes = reg.profiles.find((p) => p.id === "website").yes;
       for (const row of reg.engines.filter((e) => !e.default)) {
-        const want = reg.alwaysAsk.includes(row.id) ? undefined : (yes.includes(row.id) ? "yes" : "no");
+        const named = reg.profiles.some((p) => (p.yes ?? []).includes(row.id));
+        const want = reg.alwaysAsk.includes(row.id) || !named ? undefined : (yes.includes(row.id) ? "yes" : "no");
         const got = f.answers?.[row.id]?.answer;
         if (got !== want) return bad(`${row.id}: saved ${got}, want ${want}`);
       }

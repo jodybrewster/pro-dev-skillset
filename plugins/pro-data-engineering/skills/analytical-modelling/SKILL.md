@@ -100,5 +100,5 @@ The grain statement and the model sketch (tables, keys, relationships), the hist
 | Features and leakage for a predictive model | pro-ml |
 | Cloud landing zone, identity and network | pro-azure |
 
-When the upstream dbt agent skills are installed, use them for the dbt semantic layer files and model versions.
+When the upstream dbt agent skills are installed (optional, installed through `/pro-data-engineering:install` or `/pro-core:pro-dev install`), use them for the dbt semantic layer files and model versions.
 The judgement about grain, history and additivity stays here.

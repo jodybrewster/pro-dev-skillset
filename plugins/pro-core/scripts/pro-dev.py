@@ -2301,6 +2301,13 @@ def cmd_profiles(args, repo: str) -> int:
     return 0
 
 
+def profile_named_ids(reg: dict) -> set[str]:
+    """Every engine id that some profile's yes list names."""
+    rows = reg.get("profiles")
+    return {e for r in rows if isinstance(r, dict) and isinstance(r.get("yes"), list)
+            for e in r["yes"] if isinstance(e, str)} if isinstance(rows, list) else set()
+
+
 def cmd_profile(args, repo: str) -> int:
     """Save one profile and the answers it implies. Writes the answers file and nothing else."""
     reg = load_registry()
@@ -2326,6 +2333,8 @@ def cmd_profile(args, repo: str) -> int:
         for eid in optional_ids(reg, repo, installs):
             if eid in asked:
                 continue  # an alwaysAsk row keeps its own answer, which a profile never sets or clears
+            if eid not in found["on"] and eid not in profile_named_ids(reg):
+                continue  # no profile names it, so the owner's own install still asks
             value = "yes" if eid in found["on"] else "no"
             before = answers.get(eid)
             written.append((eid, value, isinstance(before, dict) and before.get("answer") == value))
